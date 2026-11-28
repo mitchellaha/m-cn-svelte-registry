@@ -8,6 +8,7 @@ import FeatureMenuDemo from '$lib/registry/blocks/feature-menu/feature-menu-demo
 import MatrixGridDemo from '$lib/registry/blocks/matrix-grid/matrix-grid-demo.svelte';
 import MetricLedgerDemo from '$lib/registry/blocks/metric-ledger/metric-ledger-demo.svelte';
 import ScopeSwitcherDemo from '$lib/registry/blocks/scope-switcher/scope-switcher-demo.svelte';
+import FilterBarDemo from '$lib/registry/blocks/filter-bar/filter-bar-demo.svelte';
 import InvoiceBoardDemo from '$lib/registry/blocks/invoice-board/invoice-board-demo.svelte';
 import TreasuryWaterfallGridDemo from '$lib/registry/blocks/treasury-waterfall-grid/treasury-waterfall-grid-demo.svelte';
 import CopyButtonDemo from './copy-button-demo.svelte';
@@ -55,6 +56,7 @@ export const demos: Record<string, Demo> = {
 	'period-track': { component: PeriodTrackDemo, height: 240, padded: false },
 	'avatar-label': { component: AvatarLabelDemo, height: 280, padded: false },
 	'invoice-board': { component: InvoiceBoardDemo, height: 1000, padded: true },
+	'filter-bar': { component: FilterBarDemo, height: 620, padded: true },
 	'dashboard-01': { component: Dashboard01Demo, height: 1400, padded: false }
 };
 

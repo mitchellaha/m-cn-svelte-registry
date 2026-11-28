@@ -870,6 +870,64 @@
 					"target": "invoice-board/group-row.svelte"
 				}
 			]
+		},
+		{
+			"name": "filter-bar",
+			"type": "registry:block",
+			"title": "Filter Bar",
+			"description": "A stack of filter rows, each a button group: field, condition, value and a menu to duplicate or remove. Option fields pick one or many tinted chips, number fields compare or take a range, text fields match. Adding a filter opens its condition menu. Exports matchRules() to filter your rows. Ships with a demo data file you can delete.",
+			"dependencies": ["@lucide/svelte"],
+			"devDependencies": [],
+			"registryDependencies": [
+				"button",
+				"button-group",
+				"command",
+				"dropdown-menu",
+				"input",
+				"popover"
+			],
+			"files": [
+				{
+					"path": "src/lib/registry/blocks/filter-bar/filter-bar.svelte",
+					"type": "registry:component",
+					"target": "filter-bar/filter-bar.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/filter-bar-demo.svelte",
+					"type": "registry:component",
+					"target": "filter-bar/filter-bar-demo.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/filter-bar-data.ts",
+					"type": "registry:component",
+					"target": "filter-bar/filter-bar-data.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/types.ts",
+					"type": "registry:component",
+					"target": "filter-bar/types.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/filters.ts",
+					"type": "registry:component",
+					"target": "filter-bar/filters.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/filter-row.svelte",
+					"type": "registry:component",
+					"target": "filter-bar/filter-row.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/value-editor.svelte",
+					"type": "registry:component",
+					"target": "filter-bar/value-editor.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/filter-bar/option-chip.svelte",
+					"type": "registry:component",
+					"target": "filter-bar/option-chip.svelte"
+				}
+			]
 		}
 	]
 }
