@@ -7,4 +7,5 @@
 	<StatusBadge tone="warn">Service due</StatusBadge>
 	<StatusBadge tone="crit">Out of order</StatusBadge>
 	<StatusBadge tone="idle">In yard</StatusBadge>
+	<StatusBadge tone="hold">On hold</StatusBadge>
 </div>

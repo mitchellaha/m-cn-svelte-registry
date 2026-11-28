@@ -8,6 +8,7 @@ import FeatureMenuDemo from '$lib/registry/blocks/feature-menu/feature-menu-demo
 import MatrixGridDemo from '$lib/registry/blocks/matrix-grid/matrix-grid-demo.svelte';
 import MetricLedgerDemo from '$lib/registry/blocks/metric-ledger/metric-ledger-demo.svelte';
 import ScopeSwitcherDemo from '$lib/registry/blocks/scope-switcher/scope-switcher-demo.svelte';
+import InvoiceBoardDemo from '$lib/registry/blocks/invoice-board/invoice-board-demo.svelte';
 import TreasuryWaterfallGridDemo from '$lib/registry/blocks/treasury-waterfall-grid/treasury-waterfall-grid-demo.svelte';
 import CopyButtonDemo from './copy-button-demo.svelte';
 import DataGridDemo from './data-grid-demo.svelte';
@@ -18,6 +19,9 @@ import StarRatingDemo from './star-rating-demo.svelte';
 import StatusBadgeDemo from './status-badge-demo.svelte';
 import IndicatorDemo from './indicator-demo.svelte';
 import SidePanelDemo from './side-panel-demo.svelte';
+import StatCardDemo from './stat-card-demo.svelte';
+import PeriodTrackDemo from './period-track-demo.svelte';
+import AvatarLabelDemo from './avatar-label-demo.svelte';
 
 export type Demo = {
 	component: Component;
@@ -47,6 +51,10 @@ export const demos: Record<string, Demo> = {
 	'metric-ledger': { component: MetricLedgerDemo, height: 520, padded: true },
 	'matrix-grid': { component: MatrixGridDemo, height: 760, padded: true },
 	'app-shell': { component: AppShellDemo, height: 900, padded: false },
+	'stat-card': { component: StatCardDemo, height: 420, padded: false },
+	'period-track': { component: PeriodTrackDemo, height: 240, padded: false },
+	'avatar-label': { component: AvatarLabelDemo, height: 280, padded: false },
+	'invoice-board': { component: InvoiceBoardDemo, height: 1000, padded: true },
 	'dashboard-01': { component: Dashboard01Demo, height: 1400, padded: false }
 };
 

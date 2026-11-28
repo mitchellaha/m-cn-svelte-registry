@@ -218,7 +218,7 @@
 			"name": "status-badge",
 			"type": "registry:ui",
 			"title": "Status Badge",
-			"description": "A badge with four status tones: ok, warn, crit and idle. Adds the matching colour tokens (light and dark) to your stylesheet.",
+			"description": "A badge with five status tones: ok, warn, crit, idle and hold. Adds the matching colour tokens (light and dark) to your stylesheet.",
 			"dependencies": ["tailwind-variants"],
 			"devDependencies": [],
 			"registryDependencies": ["badge"],
@@ -231,7 +231,9 @@
 					"color-crit": "var(--crit)",
 					"color-crit-bg": "var(--crit-bg)",
 					"color-idle": "var(--idle)",
-					"color-idle-bg": "var(--idle-bg)"
+					"color-idle-bg": "var(--idle-bg)",
+					"color-hold": "var(--hold)",
+					"color-hold-bg": "var(--hold-bg)"
 				},
 				"light": {
 					"ok": "oklch(0.5 0.11 162)",
@@ -241,7 +243,9 @@
 					"crit": "oklch(0.52 0.18 27)",
 					"crit-bg": "oklch(0.95 0.03 25)",
 					"idle": "oklch(0.5 0.015 250)",
-					"idle-bg": "oklch(0.94 0.006 250)"
+					"idle-bg": "oklch(0.94 0.006 250)",
+					"hold": "oklch(0.5 0.17 295)",
+					"hold-bg": "oklch(0.95 0.035 295)"
 				},
 				"dark": {
 					"ok": "oklch(0.8 0.12 162)",
@@ -251,7 +255,9 @@
 					"crit": "oklch(0.77 0.13 25)",
 					"crit-bg": "oklch(0.3 0.06 25)",
 					"idle": "oklch(0.73 0.012 250)",
-					"idle-bg": "oklch(0.29 0.006 250)"
+					"idle-bg": "oklch(0.29 0.006 250)",
+					"hold": "oklch(0.8 0.12 295)",
+					"hold-bg": "oklch(0.3 0.07 295)"
 				}
 			},
 			"files": [
@@ -745,6 +751,123 @@
 					"path": "src/lib/registry/blocks/app-shell/app-shell-demo.svelte",
 					"type": "registry:component",
 					"target": "app-shell/app-shell-demo.svelte"
+				}
+			]
+		},
+		{
+			"name": "stat-card",
+			"type": "registry:ui",
+			"title": "Stat Card",
+			"description": "A summary card: a coloured dot and label, a tinted count tag, a large figure and a caption. Becomes a pressable button when given onclick, for use as a filter.",
+			"dependencies": ["tailwind-variants"],
+			"devDependencies": [],
+			"registryDependencies": [],
+			"files": [
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/index.ts",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
+			"name": "period-track",
+			"type": "registry:ui",
+			"title": "Period Track",
+			"description": "A row of thin bars, one per period (months, quarters), with coloured segments that may cross several bars and an optional marker at the end. Takes plain numbers, so any time unit works.",
+			"dependencies": ["tailwind-variants"],
+			"devDependencies": [],
+			"registryDependencies": [],
+			"files": [
+				{
+					"path": "src/lib/registry/ui/period-track/period-track.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/period-track/index.ts",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
+			"name": "avatar-label",
+			"type": "registry:ui",
+			"title": "Avatar Label",
+			"description": "An avatar with a name, an optional second line and an optional presence dot. Falls back to initials on a colour picked from the name. An aside snippet sits after the name.",
+			"dependencies": [],
+			"devDependencies": [],
+			"registryDependencies": ["avatar"],
+			"files": [
+				{
+					"path": "src/lib/registry/ui/avatar-label/avatar-label.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/avatar-label/index.ts",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
+			"name": "invoice-board",
+			"type": "registry:block",
+			"title": "Invoice Board",
+			"description": "A receivables table grouped by next step, owner or status. Each row shows the balance (converted when foreign), a late or due badge, a month or quarter timeline, the expected pay date and outlook, the next step as a button or a wait note, and the owner. Quick scope, search with a shortcut, owner and outlook filters, column toggles, collapsible groups and row selection. Exports summarize() for stat cards and toCsv() for an export button. Ships with a demo data file you can delete.",
+			"dependencies": ["@lucide/svelte"],
+			"devDependencies": [],
+			"registryDependencies": [
+				"button",
+				"checkbox",
+				"dropdown-menu",
+				"kbd",
+				"table",
+				"toggle-group",
+				"tooltip",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/icon-tile.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/status-badge.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/stat-card.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/period-track.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/avatar-label.json"
+			],
+			"files": [
+				{
+					"path": "src/lib/registry/blocks/invoice-board/invoice-board.svelte",
+					"type": "registry:component",
+					"target": "invoice-board/invoice-board.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/invoice-board-demo.svelte",
+					"type": "registry:component",
+					"target": "invoice-board/invoice-board-demo.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/invoice-board-data.ts",
+					"type": "registry:component",
+					"target": "invoice-board/invoice-board-data.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/types.ts",
+					"type": "registry:component",
+					"target": "invoice-board/types.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/invoice.ts",
+					"type": "registry:component",
+					"target": "invoice-board/invoice.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/invoice-row.svelte",
+					"type": "registry:component",
+					"target": "invoice-board/invoice-row.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/invoice-board/group-row.svelte",
+					"type": "registry:component",
+					"target": "invoice-board/group-row.svelte"
 				}
 			]
 		}

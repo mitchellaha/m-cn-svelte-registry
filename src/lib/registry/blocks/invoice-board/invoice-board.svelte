@@ -1,0 +1,382 @@
+<script lang="ts" module>
+	import type {
+		Invoice,
+		InvoiceBoardData,
+		InvoiceColumn,
+		InvoiceGroupBy,
+		InvoiceOutlook,
+		InvoiceRange,
+		InvoiceScope,
+		IsoDate
+	} from './types.js';
+
+	export type InvoiceBoardProps = {
+		data: InvoiceBoardData;
+		/** The day late counts and the timeline are measured from. Pass it for output that matches between server and browser. */
+		today?: IsoDate | Date;
+		/** Currency that foreign balances are converted into. */
+		currency?: string;
+		/** Quick filter in the first menu. Bindable. */
+		scope?: InvoiceScope;
+		/** Bindable. */
+		groupBy?: InvoiceGroupBy;
+		/** Months or quarters on the timeline. Bindable. */
+		range?: InvoiceRange;
+		/** Columns the user has hidden. Bindable. */
+		hidden?: InvoiceColumn[];
+		/** Ids of ticked rows. Bindable. */
+		selected?: string[];
+		/** Search text. Bindable. */
+		query?: string;
+		/** Key that focuses the search with Cmd on Apple platforms or Ctrl elsewhere. false turns it off. */
+		searchShortcut?: string | false;
+		searchPlaceholder?: string;
+		/** Called by the next step button on a row that is your move. */
+		onStep?: (invoice: Invoice) => void;
+		class?: string;
+	};
+</script>
+
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import Columns3Icon from '@lucide/svelte/icons/columns-3';
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import LayersIcon from '@lucide/svelte/icons/layers';
+	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { Kbd } from '#lib/components/ui/kbd/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { cn } from '#lib/utils.js';
+	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
+	import GroupRow from './group-row.svelte';
+	import InvoiceRow from './invoice-row.svelte';
+	import {
+		COLUMNS,
+		GROUP_BYS,
+		OUTLOOKS,
+		SCOPES,
+		dayNumber,
+		inScope,
+		matchesQuery,
+		sections,
+		timelinePeriods
+	} from './invoice.js';
+
+	let {
+		data,
+		today: todayProp,
+		currency = 'USD',
+		scope = $bindable('all'),
+		groupBy = $bindable('stage'),
+		range = $bindable('month'),
+		hidden = $bindable([]),
+		selected = $bindable([]),
+		query = $bindable(''),
+		searchShortcut = 'k',
+		searchPlaceholder = 'Search invoices, customers...',
+		onStep,
+		class: className
+	}: InvoiceBoardProps = $props();
+
+	const today = $derived(dayNumber(todayProp ?? new Date()));
+	const periods = $derived(timelinePeriods(today, range));
+
+	// Filter menu: empty means no filter.
+	let owners = $state<string[]>([]);
+	let outlooks = $state<InvoiceOutlook[]>([]);
+	let collapsed = $state<string[]>([]);
+
+	const ownerNames = $derived([...new Set(data.invoices.map((i) => i.owner.name))].sort());
+	const outlookIds = $derived(
+		(Object.keys(OUTLOOKS) as InvoiceOutlook[]).filter((o) =>
+			data.invoices.some((i) => i.outlook === o)
+		)
+	);
+	const filterCount = $derived(owners.length + outlooks.length);
+
+	const scopeCounts = $derived(
+		Object.fromEntries(
+			SCOPES.map((s) => [s.value, data.invoices.filter((i) => inScope(i, s.value, today)).length])
+		) as Record<InvoiceScope, number>
+	);
+
+	const rows = $derived(
+		data.invoices.filter(
+			(i) =>
+				inScope(i, scope, today) &&
+				matchesQuery(i, query) &&
+				(!owners.length || owners.includes(i.owner.name)) &&
+				(!outlooks.length || outlooks.includes(i.outlook))
+		)
+	);
+	const groups = $derived(sections(rows, data.groups, groupBy, today));
+
+	const shown = (column: InvoiceColumn) => !hidden.includes(column);
+	const columnCount = $derived(2 + COLUMNS.filter((c) => shown(c.id)).length);
+
+	// The header box covers every matching row, collapsed or not.
+	const rowIds = $derived(rows.map((i) => i.id));
+	const selectedCount = $derived(rowIds.filter((id) => selected.includes(id)).length);
+
+	function selectAll(on: boolean) {
+		selected = on
+			? [...new Set([...selected, ...rowIds])]
+			: selected.filter((id) => !rowIds.includes(id));
+	}
+
+	function select(id: string, on: boolean) {
+		selected = on ? [...selected, id] : selected.filter((x) => x !== id);
+	}
+
+	const toggleIn = <T,>(list: T[], value: T, on: boolean) =>
+		on ? [...list, value] : list.filter((x) => x !== value);
+
+	// Cmd on Apple platforms, Ctrl elsewhere, so macOS Ctrl+K (delete to end of line) still works.
+	let apple = $state(true);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	onMount(() => {
+		const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+		apple = /Mac|iPhone|iPad|iPod/i.test(
+			nav.userAgentData?.platform || nav.platform || nav.userAgent
+		);
+	});
+
+	$effect(() => {
+		if (!searchShortcut) return;
+		const key = searchShortcut.toLowerCase();
+		function onKeydown(event: KeyboardEvent) {
+			const mod = apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+			if (event.key.toLowerCase() === key && mod && !event.altKey) {
+				event.preventDefault();
+				searchInput?.focus();
+				searchInput?.select();
+			}
+		}
+		window.addEventListener('keydown', onKeydown);
+		return () => window.removeEventListener('keydown', onKeydown);
+	});
+</script>
+
+<DataGrid.Panel class={cn('flex flex-col gap-3', className)}>
+	<div class="flex flex-wrap items-center gap-2">
+		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline">
+							<ListFilterIcon data-icon="inline-start" />
+							{SCOPES.find((s) => s.value === scope)?.label}
+							<span class="text-muted-foreground tabular-nums">{scopeCounts[scope]}</span>
+							<ChevronDownIcon data-icon="inline-end" class="text-muted-foreground" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="start" class="w-52">
+					<DropdownMenu.RadioGroup bind:value={scope}>
+						{#each SCOPES as s (s.value)}
+							<DropdownMenu.RadioItem value={s.value}>
+								{s.label}
+								<span class="ml-auto pr-5 text-muted-foreground tabular-nums">
+									{scopeCounts[s.value]}
+								</span>
+							</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<DataGrid.Search
+				bind:value={query}
+				bind:ref={searchInput}
+				placeholder={searchPlaceholder}
+				class="min-w-48 flex-1 sm:max-w-xs"
+			>
+				{#if searchShortcut}
+					<Kbd class="pointer-coarse:hidden">
+						{apple ? '⌘' : 'Ctrl+'}{searchShortcut.toUpperCase()}
+					</Kbd>
+				{/if}
+			</DataGrid.Search>
+		</div>
+		<div class="flex flex-wrap items-center gap-2">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline">
+							<SlidersHorizontalIcon data-icon="inline-start" />
+							Filter
+							{#if filterCount}
+								<span class="text-muted-foreground tabular-nums">{filterCount}</span>
+							{/if}
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-52">
+					<DropdownMenu.Group>
+						<DropdownMenu.Label>Owner</DropdownMenu.Label>
+						{#each ownerNames as name (name)}
+							<DropdownMenu.CheckboxItem
+								checked={owners.includes(name)}
+								closeOnSelect={false}
+								onCheckedChange={(on) => (owners = toggleIn(owners, name, on))}
+							>
+								{name}
+							</DropdownMenu.CheckboxItem>
+						{/each}
+					</DropdownMenu.Group>
+					<DropdownMenu.Separator />
+					<DropdownMenu.Group>
+						<DropdownMenu.Label>Expected</DropdownMenu.Label>
+						{#each outlookIds as id (id)}
+							<DropdownMenu.CheckboxItem
+								checked={outlooks.includes(id)}
+								closeOnSelect={false}
+								onCheckedChange={(on) => (outlooks = toggleIn(outlooks, id, on))}
+							>
+								{OUTLOOKS[id].label}
+							</DropdownMenu.CheckboxItem>
+						{/each}
+					</DropdownMenu.Group>
+					{#if filterCount}
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onSelect={() => ((owners = []), (outlooks = []))}>
+							Clear filters
+						</DropdownMenu.Item>
+					{/if}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline">
+							<LayersIcon data-icon="inline-start" />
+							<span class="text-muted-foreground">Group</span>
+							{GROUP_BYS.find((g) => g.value === groupBy)?.label}
+							<ChevronDownIcon data-icon="inline-end" class="text-muted-foreground" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-40">
+					<DropdownMenu.RadioGroup bind:value={groupBy}>
+						{#each GROUP_BYS as g (g.value)}
+							<DropdownMenu.RadioItem value={g.value}>{g.label}</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<ToggleGroup.Root
+				type="single"
+				variant="outline"
+				bind:value={() => range, (v) => v && (range = v as InvoiceRange)}
+				aria-label="Timeline range"
+			>
+				<ToggleGroup.Item value="month">Month</ToggleGroup.Item>
+				<ToggleGroup.Item value="quarter">Quarter</ToggleGroup.Item>
+			</ToggleGroup.Root>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline" size="icon" aria-label="Columns">
+							<Columns3Icon />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-40">
+					<DropdownMenu.Label>Columns</DropdownMenu.Label>
+					{#each COLUMNS as c (c.id)}
+						<DropdownMenu.CheckboxItem
+							checked={shown(c.id)}
+							closeOnSelect={false}
+							onCheckedChange={(on) => (hidden = toggleIn(hidden, c.id, !on))}
+						>
+							{c.label}
+						</DropdownMenu.CheckboxItem>
+					{/each}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</div>
+	</div>
+
+	<DataGrid.Viewport>
+		<Table.Root class="min-w-[1080px]">
+			<Table.Header class="bg-muted/50">
+				<Table.Row class="hover:bg-transparent">
+					<Table.Head class="w-10 pr-0">
+						<Checkbox
+							checked={rowIds.length > 0 && selectedCount === rowIds.length}
+							indeterminate={selectedCount > 0 && selectedCount < rowIds.length}
+							disabled={!rowIds.length}
+							onCheckedChange={(on) => selectAll(on === true)}
+							aria-label="Select all"
+						/>
+					</Table.Head>
+					<Table.Head>Customer</Table.Head>
+					{#if shown('balance')}<Table.Head class="w-32 text-right">Balance</Table.Head>{/if}
+					{#if shown('status')}<Table.Head class="w-48">Status</Table.Head>{/if}
+					{#if shown('timeline')}
+						<Table.Head class="w-[24%] min-w-60">
+							<span class="flex items-center gap-1.5">
+								Timeline
+								<Tooltip.Provider>
+									<Tooltip.Root>
+										<Tooltip.Trigger
+											class="text-muted-foreground hover:text-foreground"
+											aria-label="About the timeline"
+										>
+											<InfoIcon class="size-3.5" />
+										</Tooltip.Trigger>
+										<Tooltip.Content class="max-w-60 text-xs">
+											Grey runs from issue to due date. Once late, the time past due shows in the
+											status colour. The dot is the payment outlook.
+										</Tooltip.Content>
+									</Tooltip.Root>
+								</Tooltip.Provider>
+							</span>
+						</Table.Head>
+					{/if}
+					{#if shown('expected')}<Table.Head class="w-32">Expected</Table.Head>{/if}
+					{#if shown('next')}<Table.Head class="w-48">Next step</Table.Head>{/if}
+					{#if shown('owner')}<Table.Head class="w-44">Owner</Table.Head>{/if}
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each groups as section (section.key)}
+					{@const open = !collapsed.includes(section.key)}
+					{#if groupBy !== 'none'}
+						<GroupRow
+							{section}
+							{open}
+							colspan={columnCount}
+							onToggle={() => (collapsed = toggleIn(collapsed, section.key, !open))}
+						/>
+					{/if}
+					{#if open}
+						{#each section.invoices as invoice (invoice.id)}
+							<InvoiceRow
+								{invoice}
+								{today}
+								{periods}
+								{currency}
+								{shown}
+								selected={selected.includes(invoice.id)}
+								onSelectedChange={(on) => select(invoice.id, on)}
+								{onStep}
+							/>
+						{/each}
+					{/if}
+				{:else}
+					<Table.Row class="hover:bg-transparent">
+						<Table.Cell colspan={columnCount} class="h-24 text-center text-muted-foreground">
+							No invoices match.
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
+	</DataGrid.Viewport>
+</DataGrid.Panel>

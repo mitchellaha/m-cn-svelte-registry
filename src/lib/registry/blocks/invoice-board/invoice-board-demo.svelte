@@ -1,0 +1,83 @@
+<script lang="ts">
+	import DownloadIcon from '@lucide/svelte/icons/download';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { StatCard } from '$lib/registry/ui/stat-card/index.js';
+	import InvoiceBoard from './invoice-board.svelte';
+	import { DEMO_TODAY, invoiceBoardData } from './invoice-board-data.js';
+	import { formatMoney, summarize, toCsv } from './invoice.js';
+	import type { Invoice } from './types.js';
+
+	let selected = $state<string[]>([]);
+	let lastStep = $state('');
+
+	const summary = $derived(summarize(invoiceBoardData, DEMO_TODAY));
+	const plural = (n: number) => `${n} invoice${n === 1 ? '' : 's'}`;
+
+	const CAPTIONS: Record<string, string> = {
+		'needs-you': 'Action required on your end',
+		waiting: 'Awaiting the customer'
+	};
+
+	function exportCsv() {
+		const rows = selected.length
+			? invoiceBoardData.invoices.filter((i) => selected.includes(i.id))
+			: invoiceBoardData.invoices;
+		const url = URL.createObjectURL(
+			new Blob([toCsv(rows, DEMO_TODAY)], { type: 'text/csv;charset=utf-8' })
+		);
+		const link = Object.assign(document.createElement('a'), {
+			href: url,
+			download: 'invoices.csv'
+		});
+		link.click();
+		// Revoking at once can cancel the download in some browsers; give it a moment to start.
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	const onStep = (invoice: Invoice) =>
+		(lastStep = `${invoice.next.label}: ${invoice.customer.name}, ${invoice.number}`);
+</script>
+
+<div class="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+	<div class="flex items-start justify-between gap-4">
+		<div class="min-w-0">
+			<h2 class="font-semibold">Invoices</h2>
+			<p class="text-sm text-muted-foreground">
+				What customers owe, when they will pay and what to do next
+			</p>
+		</div>
+		<Button variant="outline" onclick={exportCsv}>
+			<DownloadIcon data-icon="inline-start" />
+			{selected.length ? `Export ${selected.length}` : 'Export'}
+		</Button>
+	</div>
+
+	<div class="grid gap-3 sm:grid-cols-3">
+		{#each summary.groups as g (g.group.id)}
+			<StatCard
+				label={g.group.label}
+				tone={g.group.tone}
+				count={plural(g.count)}
+				value={formatMoney(g.amount, 'USD')}
+				caption={CAPTIONS[g.group.id]}
+			/>
+		{/each}
+		<StatCard
+			label="Next {summary.forecast.days} days"
+			tone="emerald"
+			count={plural(summary.forecast.count)}
+			value={formatMoney(summary.forecast.amount, 'USD')}
+			caption="From promises and pay habits"
+		/>
+	</div>
+
+	<InvoiceBoard
+		data={invoiceBoardData}
+		today={DEMO_TODAY}
+		bind:selected
+		searchShortcut="/"
+		{onStep}
+	/>
+
+	<p class="min-h-4 text-xs text-muted-foreground" aria-live="polite">{lastStep}</p>
+</div>

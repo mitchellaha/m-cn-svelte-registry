@@ -3,7 +3,7 @@
 	import type { HTMLAnchorAttributes } from 'svelte/elements';
 	import type { WithElementRef } from '#lib/utils.js';
 
-	// Tones read the --ok, --warn, --crit and --idle tokens (and their -bg pairs)
+	// Tones read the --ok, --warn, --crit, --idle and --hold tokens (and their -bg pairs)
 	// that this item adds to the consumer's stylesheet. The dark: repeats beat the
 	// outline badge's dark:bg-input/30.
 	export const statusBadgeVariants = tv({
@@ -13,7 +13,8 @@
 				ok: 'bg-ok-bg text-ok dark:bg-ok-bg',
 				warn: 'bg-warn-bg text-warn dark:bg-warn-bg',
 				crit: 'bg-crit-bg text-crit dark:bg-crit-bg',
-				idle: 'bg-idle-bg text-idle dark:bg-idle-bg'
+				idle: 'bg-idle-bg text-idle dark:bg-idle-bg',
+				hold: 'bg-hold-bg text-hold dark:bg-hold-bg'
 			}
 		},
 		defaultVariants: { tone: 'idle' }

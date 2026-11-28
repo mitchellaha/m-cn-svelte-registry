@@ -1,0 +1,220 @@
+<script lang="ts">
+	import type { Component } from 'svelte';
+	import BuildingIcon from '@lucide/svelte/icons/building-2';
+	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
+	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import CirclePauseIcon from '@lucide/svelte/icons/circle-pause';
+	import ClockIcon from '@lucide/svelte/icons/clock';
+	import FlameIcon from '@lucide/svelte/icons/flame';
+	import ForwardIcon from '@lucide/svelte/icons/forward';
+	import LandmarkIcon from '@lucide/svelte/icons/landmark';
+	import MessageSquareIcon from '@lucide/svelte/icons/message-square';
+	import PauseIcon from '@lucide/svelte/icons/pause';
+	import SmartphoneIcon from '@lucide/svelte/icons/smartphone';
+	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { cn } from '#lib/utils.js';
+	import { AvatarLabel } from '$lib/registry/ui/avatar-label/index.js';
+	import { IconTile } from '$lib/registry/ui/icon-tile/index.js';
+	import { PeriodTrack, type PeriodTrackPeriod } from '$lib/registry/ui/period-track/index.js';
+	import { StatusBadge, type StatusBadgeTone } from '$lib/registry/ui/status-badge/index.js';
+	import {
+		OUTLOOKS,
+		TONE_FILL,
+		formatMoney,
+		invoiceStatus,
+		reportingBalance,
+		shortDate,
+		timelineSegments
+	} from './invoice.js';
+	import type { Invoice, InvoiceColumn, InvoiceOutlook, InvoiceStepKind } from './types.js';
+
+	let {
+		invoice,
+		today,
+		periods,
+		currency,
+		shown,
+		selected,
+		onSelectedChange,
+		onStep
+	}: {
+		invoice: Invoice;
+		/** Day number of today. */
+		today: number;
+		periods: PeriodTrackPeriod[];
+		/** The reporting currency. */
+		currency: string;
+		shown: (column: InvoiceColumn) => boolean;
+		selected: boolean;
+		onSelectedChange: (selected: boolean) => void;
+		onStep?: (invoice: Invoice) => void;
+	} = $props();
+
+	const STATUS_ICONS: Record<StatusBadgeTone, Component> = {
+		crit: FlameIcon,
+		warn: TriangleAlertIcon,
+		idle: ClockIcon,
+		ok: CircleCheckIcon,
+		hold: CirclePauseIcon
+	};
+
+	const MARKER_ICONS: Record<InvoiceOutlook, Component> = {
+		'at-risk': TriangleAlertIcon,
+		'likely-late': TriangleAlertIcon,
+		'might-slip': ClockIcon,
+		promised: CalendarCheckIcon,
+		'on-track': CheckIcon,
+		'on-hold': PauseIcon
+	};
+
+	const STEP_ICONS: Record<InvoiceStepKind, Component> = {
+		collections: LandmarkIcon,
+		call: SmartphoneIcon,
+		dispute: MessageSquareIcon,
+		resend: ForwardIcon,
+		promise: CalendarClockIcon,
+		reminder: ClockIcon
+	};
+
+	const status = $derived(invoiceStatus(invoice, today));
+	const outlook = $derived(OUTLOOKS[invoice.outlook]);
+	const StatusIcon = $derived(STATUS_ICONS[status.tone]);
+	const MarkerIcon = $derived(MARKER_ICONS[invoice.outlook]);
+	const StepIcon = $derived(STEP_ICONS[invoice.next.kind]);
+	const CustomerIcon = $derived(invoice.customer.icon ?? BuildingIcon);
+	// Without onStep a button would do nothing, so the step shows as text.
+	const waiting = $derived(
+		!onStep || invoice.next.kind === 'promise' || invoice.next.kind === 'reminder'
+	);
+
+	// Under the balance: "of <total>" for a part payment, the converted amount for a foreign
+	// currency, otherwise the currency code.
+	const balanceNote = $derived.by(() => {
+		if (invoice.total && invoice.total > invoice.balance)
+			return `of ${formatMoney(invoice.total, invoice.currency)}`;
+		if (invoice.currency !== currency && invoice.rate)
+			return `≈ ${formatMoney(reportingBalance(invoice), currency)}`;
+		return invoice.currency;
+	});
+</script>
+
+<Table.Row data-state={selected ? 'selected' : undefined}>
+	<Table.Cell class="w-10 pr-0">
+		<Checkbox
+			checked={selected}
+			onCheckedChange={(on) => onSelectedChange(on === true)}
+			aria-label="Select {invoice.number}"
+		/>
+	</Table.Cell>
+	<Table.Cell>
+		<div class="flex min-w-0 items-center gap-3">
+			<IconTile size="lg"><CustomerIcon /></IconTile>
+			<div class="flex min-w-0 flex-col gap-0.5">
+				<span class="truncate text-sm font-medium">{invoice.customer.name}</span>
+				<AvatarLabel
+					size="sm"
+					name={invoice.contact.name}
+					src={invoice.contact.avatar}
+					class="text-muted-foreground"
+				>
+					{#snippet aside()}
+						{#if invoice.openCount}
+							<span class="shrink-0 rounded-sm border px-1 text-[0.625rem] leading-4 tabular-nums">
+								{invoice.openCount} open
+							</span>
+						{/if}
+					{/snippet}
+				</AvatarLabel>
+			</div>
+		</div>
+	</Table.Cell>
+	{#if shown('balance')}
+		<Table.Cell class="text-right">
+			<div class="text-sm font-semibold tabular-nums">
+				{formatMoney(invoice.balance, invoice.currency)}
+			</div>
+			<div class="text-xs text-muted-foreground tabular-nums">{balanceNote}</div>
+		</Table.Cell>
+	{/if}
+	{#if shown('status')}
+		<Table.Cell>
+			<StatusBadge tone={status.tone}>
+				<StatusIcon data-icon="inline-start" />
+				{status.label}
+			</StatusBadge>
+			<div class="mt-1 text-xs whitespace-nowrap text-muted-foreground">
+				{status.kind === 'disputed' ? 'Paused' : `Due ${shortDate(invoice.due)}`}
+				<span aria-hidden="true">·</span>
+				{invoice.number}
+			</div>
+		</Table.Cell>
+	{/if}
+	{#if shown('timeline')}
+		<Table.Cell>
+			<PeriodTrack
+				{periods}
+				segments={timelineSegments(invoice, today)}
+				aria-label="Timeline: {status.label}, {outlook.label.toLowerCase()}"
+			>
+				{#snippet marker()}
+					<span
+						class={cn(
+							'flex size-5 items-center justify-center rounded-full text-white [&_svg]:size-3',
+							TONE_FILL[outlook.marker]
+						)}
+						title={outlook.label}
+					>
+						<MarkerIcon />
+					</span>
+				{/snippet}
+			</PeriodTrack>
+		</Table.Cell>
+	{/if}
+	{#if shown('expected')}
+		<Table.Cell>
+			<div
+				class={cn(
+					'text-sm tabular-nums',
+					!invoice.expected && invoice.outlook !== 'on-hold' && 'text-muted-foreground'
+				)}
+			>
+				{invoice.expected
+					? shortDate(invoice.expected)
+					: invoice.outlook === 'on-hold'
+						? 'On hold'
+						: 'No date'}
+			</div>
+			<StatusBadge tone={outlook.tone} class="mt-1">{outlook.label}</StatusBadge>
+		</Table.Cell>
+	{/if}
+	{#if shown('next')}
+		<Table.Cell>
+			{#if waiting}
+				<span class="flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground">
+					<StepIcon class="size-4 shrink-0" />
+					{invoice.next.label}
+				</span>
+			{:else}
+				<Button variant="outline" onclick={() => onStep?.(invoice)}>
+					<StepIcon data-icon="inline-start" />
+					{invoice.next.label}
+				</Button>
+			{/if}
+		</Table.Cell>
+	{/if}
+	{#if shown('owner')}
+		<Table.Cell>
+			<AvatarLabel
+				name={invoice.owner.name}
+				description={invoice.owner.role}
+				src={invoice.owner.avatar}
+				presence={invoice.owner.presence}
+			/>
+		</Table.Cell>
+	{/if}
+</Table.Row>
