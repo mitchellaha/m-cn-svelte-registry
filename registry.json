@@ -939,6 +939,63 @@
 					"target": "filter-bar/option-chip.svelte"
 				}
 			]
+		},
+		{
+			"name": "metric-card",
+			"type": "registry:ui",
+			"title": "Metric Card",
+			"description": "A card with a tinted icon and title, meta text with an optional link chevron, a large figure with unit and a change badge whose tone you set, a caption, and a chart slot that sits on the right from md up.",
+			"dependencies": ["@lucide/svelte", "tailwind-variants"],
+			"devDependencies": [],
+			"registryDependencies": [],
+			"files": [
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/index.ts",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
+			"name": "energy-cards",
+			"type": "registry:block",
+			"title": "Energy Cards",
+			"description": "Home energy cards: each a metric card with a small SVG chart that ships inside the block. The demo builds six (EV charge plan over price, grid price with a cheap window, a week of self-sufficiency, solar output, heat pump efficiency with defrosts, battery charge with reserve), every caption worked out from its series. Ships with a demo data file you can delete.",
+			"dependencies": ["@lucide/svelte"],
+			"devDependencies": [],
+			"registryDependencies": [
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/metric-card.json"
+			],
+			"files": [
+				{
+					"path": "src/lib/registry/blocks/energy-cards/energy-cards.svelte",
+					"type": "registry:component",
+					"target": "energy-cards/energy-cards.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/energy-cards/energy-cards-demo.svelte",
+					"type": "registry:component",
+					"target": "energy-cards/energy-cards-demo.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/energy-cards/energy-cards-data.ts",
+					"type": "registry:component",
+					"target": "energy-cards/energy-cards-data.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/energy-cards/types.ts",
+					"type": "registry:component",
+					"target": "energy-cards/types.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/energy-cards/trend-chart.svelte",
+					"type": "registry:component",
+					"target": "energy-cards/trend-chart.svelte"
+				}
+			]
 		}
 	]
 }
