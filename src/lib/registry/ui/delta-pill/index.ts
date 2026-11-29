@@ -1,4 +1,4 @@
-import Root, { type DeltaPillProps } from './delta-pill.svelte';
+import Root, { type DeltaPillOptions, type DeltaPillProps } from './delta-pill.svelte';
 import {
 	type DeltaFormat,
 	type DeltaChange,
@@ -21,6 +21,7 @@ export {
 	type DeltaChange,
 	type DeltaFormat,
 	type DeltaFormatOptions,
+	type DeltaPillOptions,
 	type DeltaPillProps,
 	type Pill,
 	type PillOptions

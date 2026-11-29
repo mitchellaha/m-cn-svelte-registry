@@ -10,6 +10,7 @@ export type DeltaFormatOptions = {
 };
 
 const DASH = '—';
+const formatters = new Map<string, Intl.NumberFormat>();
 
 /** A figure as text. Null or not finite reads as a dash. `sign` prefixes a plus on a rise. */
 export function formatValue(
@@ -19,14 +20,22 @@ export function formatValue(
 ): string {
 	if (value == null || !Number.isFinite(value)) return DASH;
 	const decimals = options.decimals ?? (format === 'percent' ? 1 : 0);
-	return new Intl.NumberFormat('en-US', {
-		style: format === 'number' ? 'decimal' : format,
-		currency: format === 'currency' ? (options.currency ?? 'USD') : undefined,
-		notation: options.compact ? 'compact' : 'standard',
-		minimumFractionDigits: decimals,
-		maximumFractionDigits: decimals,
-		signDisplay: options.sign ? 'exceptZero' : 'auto'
-	}).format(value);
+	const currency = format === 'currency' ? (options.currency ?? 'USD') : undefined;
+	// One formatter per distinct setting: building one is the slow part, and a grid asks per cell.
+	const key = `${format}|${decimals}|${currency}|${!!options.compact}|${!!options.sign}`;
+	let formatter = formatters.get(key);
+	if (!formatter) {
+		formatter = new Intl.NumberFormat('en-US', {
+			style: format === 'number' ? 'decimal' : format,
+			currency,
+			notation: options.compact ? 'compact' : 'standard',
+			minimumFractionDigits: decimals,
+			maximumFractionDigits: decimals,
+			signDisplay: options.sign ? 'exceptZero' : 'auto'
+		});
+		formatters.set(key, formatter);
+	}
+	return formatter.format(value);
 }
 
 /**
@@ -50,6 +59,8 @@ export type Pill = {
 	text: string;
 	tone: 'good' | 'bad' | 'flat';
 	dir: 'up' | 'down' | 'flat';
+	/** The other reading, for a hover: the gap beside a %, the % beside a gap. Null for a rate, or when there is no ratio. */
+	alt: string | null;
 };
 
 /** How a change reads: against the prior figure ("+23.2%"), or as the gap itself ("+0.5 kW"). */
@@ -78,30 +89,23 @@ export function pillOf(
 	lowerIsBetter = false,
 	{ change = 'relative', unit, formatOptions }: PillOptions = {}
 ): Pill | null {
-	let text: string;
-	let up: boolean;
-	let flat: boolean;
-	if (change === 'absolute') {
-		if (value == null || prior == null || !Number.isFinite(value) || !Number.isFinite(prior))
-			return null;
-		const gap = value - prior;
-		const shown =
-			format === 'percent'
-				? points(gap)
-				: formatValue(format, gap, { ...formatOptions, sign: true });
-		text = unit && format !== 'percent' ? `${shown} ${unit}` : shown;
-		up = gap > 0;
-		// Flat when the gap rounds to nothing at the decimals shown.
-		flat = !/[1-9]/.test(shown);
-	} else {
-		const d = deltaOf(value, prior);
-		if (!d) return null;
-		text = format === 'percent' ? points(d.gap) : formatValue('percent', d.pct, { sign: true });
-		up = d.up;
-		flat = d.flat;
-	}
+	if (value == null || prior == null || !Number.isFinite(value) || !Number.isFinite(prior))
+		return null;
+	const relative = change === 'relative';
+	if (relative && prior === 0) return null;
+	const gap = value - prior;
+	const up = gap > 0;
+	const rate = format === 'percent';
+	const pct = prior === 0 ? null : formatValue('percent', gap / Math.abs(prior), { sign: true });
+	const amount = formatValue(format, gap, { ...formatOptions, sign: true });
+	const withUnit = unit ? `${amount} ${unit}` : amount;
+	const text = rate ? points(gap) : relative ? pct! : withUnit;
+	// Flat: under 0.1% of the prior, or an absolute gap that rounds to nothing at the decimals shown.
+	// The amount, not the text: a unit such as m2 has a digit of its own.
+	const flat = relative ? Math.abs(gap / prior) < 0.001 : !/[1-9]/.test(rate ? text : amount);
 	return {
 		text,
+		alt: rate ? null : relative ? withUnit : pct,
 		tone: flat ? 'flat' : up === !lowerIsBetter ? 'good' : 'bad',
 		dir: flat ? 'flat' : up ? 'up' : 'down'
 	};

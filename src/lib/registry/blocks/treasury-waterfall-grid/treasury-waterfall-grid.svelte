@@ -30,11 +30,8 @@
 	import PiggyBankIcon from '@lucide/svelte/icons/piggy-bank';
 	import ReceiptIcon from '@lucide/svelte/icons/receipt';
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import WalletIcon from '@lucide/svelte/icons/wallet';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -224,23 +221,7 @@
 					onLevelChange={(level) => (expanded = level === 2 ? true : {})}
 					disabled={Boolean(query)}
 				/>
-				<Popover.Root>
-					<Popover.Trigger>
-						{#snippet child({ props })}
-							<Button {...props} variant="outline" size="sm">
-								<SlidersHorizontalIcon data-icon="inline-start" />
-								Display
-							</Button>
-						{/snippet}
-					</Popover.Trigger>
-					<Popover.Content align="end" class="flex w-72 flex-col gap-3 p-3">
-						<span class="text-xs font-medium text-muted-foreground">Table</span>
-						<Field.Field orientation="horizontal">
-							<Field.Label for="treasury-density">Density</Field.Label>
-							<DataGrid.DensitySelect id="treasury-density" align="end" bind:value={density} />
-						</Field.Field>
-					</Popover.Content>
-				</Popover.Root>
+				<DataGrid.DisplayMenu bind:density />
 			</div>
 		</div>
 

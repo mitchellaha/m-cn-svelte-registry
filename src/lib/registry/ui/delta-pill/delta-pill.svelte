@@ -3,10 +3,8 @@
 	import type { WithElementRef } from '#lib/utils.js';
 	import type { DeltaChange, DeltaFormat, DeltaFormatOptions } from './delta.js';
 
-	export type DeltaPillProps = WithElementRef<
-		Omit<HTMLAttributes<HTMLSpanElement>, 'children'>,
-		HTMLSpanElement
-	> & {
+	/** The figures and how the change reads: everything about a pill but its element attributes. */
+	export type DeltaPillOptions = {
 		value: number | null;
 		/** The comparison figure. Missing or not finite draws nothing; so does zero for a relative change (no honest ratio). */
 		prior: number | null;
@@ -22,6 +20,12 @@
 		/** Flips the colour: a fall is good. */
 		lowerIsBetter?: boolean;
 	};
+
+	export type DeltaPillProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLSpanElement>, 'children'>,
+		HTMLSpanElement
+	> &
+		DeltaPillOptions;
 </script>
 
 <script lang="ts">
@@ -30,7 +34,7 @@
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { cn } from '#lib/utils.js';
-	import { deltaOf, formatValue, pillOf } from './delta.js';
+	import { formatValue, pillOf } from './delta.js';
 
 	let {
 		ref = $bindable(null),
@@ -49,14 +53,6 @@
 	const pill = $derived(
 		pillOf(value, prior, format, lowerIsBetter, { change, unit, formatOptions })
 	);
-	// The other reading of the change, for the hover: the gap beside a %, the % beside a gap.
-	const other = $derived.by(() => {
-		if (format === 'percent' || value == null || prior == null) return null;
-		if (change === 'relative')
-			return formatValue(format, value - prior, { ...formatOptions, sign: true });
-		const d = deltaOf(value, prior);
-		return d && formatValue('percent', d.pct, { sign: true });
-	});
 	const pillClass = $derived(
 		cn(
 			'inline-flex items-center gap-1 text-xs font-normal tabular-nums',
@@ -123,12 +119,12 @@
 						<span class="text-right">{formatValue(format, prior, formatOptions)}</span>
 						<span class="opacity-70">Change</span>
 						<span class="text-right">
-							{#if !other}
+							{#if !pill.alt}
 								{pill.text}
 							{:else if change === 'relative'}
-								{other} ({pill.text})
+								{pill.alt} ({pill.text})
 							{:else}
-								{pill.text} ({other})
+								{pill.text} ({pill.alt})
 							{/if}
 						</span>
 					</span>

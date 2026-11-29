@@ -48,10 +48,20 @@
 			"name": "data-grid",
 			"type": "registry:ui",
 			"title": "Data Grid Kit",
-			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu and a density select, plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
+			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu, a density select and a Display menu (density, an optional switch, optional column chips), plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
-			"registryDependencies": ["button", "button-group", "dropdown-menu", "input-group", "select"],
+			"registryDependencies": [
+				"button",
+				"button-group",
+				"dropdown-menu",
+				"field",
+				"input-group",
+				"popover",
+				"select",
+				"switch",
+				"toggle-group"
+			],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/data-grid/pagination.svelte",
@@ -82,6 +92,10 @@
 					"type": "registry:ui"
 				},
 				{
+					"path": "src/lib/registry/ui/data-grid/display-menu.svelte",
+					"type": "registry:ui"
+				},
+				{
 					"path": "src/lib/registry/ui/data-grid/data-grid.ts",
 					"type": "registry:ui"
 				},
@@ -102,11 +116,7 @@
 				"badge",
 				"button",
 				"dropdown-menu",
-				"field",
-				"popover",
-				"switch",
 				"table",
-				"toggle-group",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/icon-tile.json"
 			],
@@ -153,8 +163,6 @@
 			"registryDependencies": [
 				"badge",
 				"button",
-				"field",
-				"popover",
 				"select",
 				"table",
 				"tabs",
@@ -788,7 +796,7 @@
 			"name": "period-track",
 			"type": "registry:ui",
 			"title": "Period Track",
-			"description": "A row of thin bars, one per period (months, quarters), with coloured segments that may cross several bars and an optional marker at the end. Takes plain numbers, so any time unit works.",
+			"description": "A row of thin bars, one per period (months, quarters), with coloured segments that may cross several bars, an optional marker at the end and a dense option that pulls the labels up to the bars. Takes plain numbers, so any time unit works.",
 			"dependencies": ["tailwind-variants"],
 			"devDependencies": [],
 			"registryDependencies": [],
@@ -807,7 +815,7 @@
 			"name": "avatar-label",
 			"type": "registry:ui",
 			"title": "Avatar Label",
-			"description": "An avatar with a name, an optional second line and an optional presence dot. Falls back to initials on a colour picked from the name. An aside snippet sits after the name.",
+			"description": "An avatar with a name, an optional second line and an optional presence dot, in four sizes from xs (20px) to lg. Falls back to initials on a colour picked from the name. An aside snippet sits after the name.",
 			"dependencies": [],
 			"devDependencies": [],
 			"registryDependencies": ["avatar"],
@@ -833,10 +841,7 @@
 				"button",
 				"checkbox",
 				"dropdown-menu",
-				"field",
 				"kbd",
-				"popover",
-				"switch",
 				"table",
 				"toggle-group",
 				"tooltip",

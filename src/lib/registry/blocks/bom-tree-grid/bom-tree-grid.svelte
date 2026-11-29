@@ -35,20 +35,14 @@
 	} from '@tanstack/svelte-table';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
-	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import TruckIcon from '@lucide/svelte/icons/truck';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
 	import { IconTile } from '$lib/registry/ui/icon-tile/index.js';
@@ -275,54 +269,19 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 
-			<Popover.Root>
-				<Popover.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="sm">
-							<SlidersHorizontalIcon data-icon="inline-start" />
-							Display
-						</Button>
-					{/snippet}
-				</Popover.Trigger>
-				<Popover.Content align="end" class="flex w-72 flex-col gap-3 p-3">
-					<div class="flex flex-col gap-3">
-						<span class="text-xs font-medium text-muted-foreground">Table</span>
-						<Field.Field orientation="horizontal">
-							<Field.Label for="bom-density">Density</Field.Label>
-							<DataGrid.DensitySelect id="bom-density" align="end" bind:value={density} />
-						</Field.Field>
-						<Field.Field orientation="horizontal">
-							<Field.Label for="bom-part-detail">Part detail</Field.Label>
-							<Switch id="bom-part-detail" bind:checked={partDetail} />
-						</Field.Field>
-					</div>
-					<div class="-mx-3 border-t"></div>
-					<div class="flex flex-col gap-2">
-						<span class="text-xs font-medium text-muted-foreground">Display properties</span>
-						<ToggleGroup.Root
-							type="multiple"
-							variant="outline"
-							size="sm"
-							spacing={1}
-							class="flex-wrap"
-							value={shownOptional}
-							onValueChange={(shown: string[]) =>
-								(columnVisibility = Object.fromEntries(
-									OPTIONAL_COLUMNS.map(([id]) => [id, shown.includes(id)])
-								))}
-						>
-							{#each OPTIONAL_COLUMNS as [id, label] (id)}
-								<ToggleGroup.Item value={id} class="rounded-full">
-									{#if columnVisibility[id] !== false}
-										<CheckIcon />
-									{/if}
-									{label}
-								</ToggleGroup.Item>
-							{/each}
-						</ToggleGroup.Root>
-					</div>
-				</Popover.Content>
-			</Popover.Root>
+			<DataGrid.DisplayMenu
+				bind:density
+				bind:detail={partDetail}
+				detailLabel="Part detail"
+				columns={OPTIONAL_COLUMNS.map(([id, label]) => ({ id, label }))}
+				bind:visible={
+					() => shownOptional,
+					(shown) =>
+						(columnVisibility = Object.fromEntries(
+							OPTIONAL_COLUMNS.map(([id]) => [id, shown.includes(id)])
+						))
+				}
+			/>
 		</div>
 	</div>
 

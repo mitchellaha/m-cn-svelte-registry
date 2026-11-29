@@ -44,7 +44,6 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import Columns3Icon from '@lucide/svelte/icons/columns-3';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -53,10 +52,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
 	import { Kbd } from '#lib/components/ui/kbd/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
-	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
@@ -65,6 +61,7 @@
 	import GroupRow from './group-row.svelte';
 	import InvoiceRow from './invoice-row.svelte';
 	import {
+		CHECK_CELL,
 		COLUMNS,
 		GROUP_BYS,
 		OUTLOOKS,
@@ -94,7 +91,6 @@
 		class: className
 	}: InvoiceBoardProps = $props();
 
-	const uid = $props.id();
 	const today = $derived(dayNumber(todayProp ?? new Date()));
 	const periods = $derived(timelinePeriods(today, range));
 
@@ -290,50 +286,23 @@
 				<ToggleGroup.Item value="month">Month</ToggleGroup.Item>
 				<ToggleGroup.Item value="quarter">Quarter</ToggleGroup.Item>
 			</ToggleGroup.Root>
-			<!-- The Display menu of bom-tree-grid and treasury-waterfall-grid, behind the columns button. -->
-			<Popover.Root>
-				<Popover.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="icon" aria-label="Display" title="Display">
-							<Columns3Icon />
-						</Button>
-					{/snippet}
-				</Popover.Trigger>
-				<Popover.Content align="end" class="flex w-72 flex-col gap-3 p-3">
-					<div class="flex flex-col gap-3">
-						<span class="text-xs font-medium text-muted-foreground">Table</span>
-						<Field.Field orientation="horizontal">
-							<Field.Label for="{uid}-density">Density</Field.Label>
-							<DataGrid.DensitySelect id="{uid}-density" align="end" bind:value={density} />
-						</Field.Field>
-						<Field.Field orientation="horizontal">
-							<Field.Label for="{uid}-detail">Row detail</Field.Label>
-							<Switch id="{uid}-detail" bind:checked={detail} />
-						</Field.Field>
-					</div>
-					<div class="-mx-3 border-t"></div>
-					<div class="flex flex-col gap-2">
-						<span class="text-xs font-medium text-muted-foreground">Display properties</span>
-						<ToggleGroup.Root
-							type="multiple"
-							variant="outline"
-							size="sm"
-							spacing={1}
-							class="flex-wrap"
-							value={COLUMNS.filter((c) => shown(c.id)).map((c) => c.id)}
-							onValueChange={(on: string[]) =>
-								(hidden = COLUMNS.filter((c) => !on.includes(c.id)).map((c) => c.id))}
-						>
-							{#each COLUMNS as c (c.id)}
-								<ToggleGroup.Item value={c.id} class="rounded-full">
-									{#if shown(c.id)}<CheckIcon />{/if}
-									{c.label}
-								</ToggleGroup.Item>
-							{/each}
-						</ToggleGroup.Root>
-					</div>
-				</Popover.Content>
-			</Popover.Root>
+			<!-- The kit's Display menu, behind the columns button so the toolbar stays as designed. -->
+			<DataGrid.DisplayMenu
+				bind:density
+				bind:detail
+				detailLabel="Row detail"
+				columns={COLUMNS}
+				bind:visible={
+					() => COLUMNS.filter((c) => shown(c.id)).map((c) => c.id),
+					(on) => (hidden = COLUMNS.filter((c) => !on.includes(c.id)).map((c) => c.id))
+				}
+			>
+				{#snippet trigger(props)}
+					<Button {...props} variant="outline" size="icon" aria-label="Display" title="Display">
+						<Columns3Icon />
+					</Button>
+				{/snippet}
+			</DataGrid.DisplayMenu>
 		</div>
 	</div>
 
@@ -342,9 +311,9 @@
 		<Table.Root
 			class="min-w-[1080px] [&_td]:border-r [&_td:last-child]:border-r-0 [&_th]:border-r [&_th:last-child]:border-r-0"
 		>
-			<Table.Header class="bg-muted/50 [&_th]:h-10 [&_th]:font-normal [&_th]:text-muted-foreground">
+			<Table.Header class="bg-muted/50 [&_th]:font-normal [&_th]:text-muted-foreground">
 				<Table.Row class="hover:bg-transparent">
-					<Table.Head class="w-11 px-3">
+					<Table.Head class={CHECK_CELL}>
 						<Checkbox
 							checked={rowIds.length > 0 && selectedCount === rowIds.length}
 							indeterminate={selectedCount > 0 && selectedCount < rowIds.length}
@@ -390,8 +359,8 @@
 							{section}
 							{open}
 							colspan={columnCount}
-							compact={density === 'compact'}
-							onToggle={() => (collapsed = toggleIn(collapsed, section.key, !open))}
+							{density}
+							onToggle={() => (collapsed = toggleIn(collapsed, section.key, open))}
 						/>
 					{/if}
 					{#if open}

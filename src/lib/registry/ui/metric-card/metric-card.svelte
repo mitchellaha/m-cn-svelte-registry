@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { type VariantProps, tv } from 'tailwind-variants';
 	import type { WithElementRef } from '#lib/utils.js';
-	import type { DeltaPillProps } from '$lib/registry/ui/delta-pill/index.js';
+	import type { DeltaPillOptions } from '$lib/registry/ui/delta-pill/index.js';
 
 	// Paired shades, written out in full: -600 on white, -400 on black.
 	export const metricCardVariants = tv({
@@ -25,10 +25,7 @@
 	export type MetricCardTone = NonNullable<VariantProps<typeof metricCardVariants>['tone']>;
 
 	/** The change from a prior figure, drawn by `DeltaPill`: a %, points for a rate, or with `change: 'absolute'` the gap and a unit. */
-	export type MetricCardDelta = Pick<
-		DeltaPillProps,
-		'value' | 'prior' | 'windows' | 'change' | 'unit' | 'format' | 'formatOptions' | 'lowerIsBetter'
-	>;
+	export type MetricCardDelta = DeltaPillOptions;
 
 	export type MetricCardProps = WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		title: string;
@@ -73,7 +70,6 @@
 	}: MetricCardProps = $props();
 
 	const toneClass = $derived(metricCardVariants({ tone }));
-	const linked = $derived(!!href || !!onOpen);
 	const LINK =
 		'flex shrink-0 cursor-pointer items-center gap-2 rounded-md text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
 </script>
@@ -98,28 +94,26 @@
 			{#if Icon}<Icon class={cn('size-4 shrink-0', toneClass)} />{/if}
 			<span class="truncate">{title}</span>
 		</h3>
-		{#if linked}
-			{#if href}
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				<a
-					{href}
-					onclick={(e) => {
-						// Modified clicks on a link belong to the browser.
-						if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-						e.preventDefault();
-						onOpen();
-					}}
-					aria-label="Open {title}"
-					class={LINK}
-				>
-					{@render open()}
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			{:else}
-				<button type="button" onclick={onOpen} aria-label="Open {title}" class={LINK}>
-					{@render open()}
-				</button>
-			{/if}
+		{#if href}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<a
+				{href}
+				onclick={(e) => {
+					// Modified clicks on a link belong to the browser.
+					if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+					e.preventDefault();
+					onOpen();
+				}}
+				aria-label="Open {title}"
+				class={LINK}
+			>
+				{@render open()}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		{:else if onOpen}
+			<button type="button" onclick={onOpen} aria-label="Open {title}" class={LINK}>
+				{@render open()}
+			</button>
 		{:else if meta}
 			<span class="shrink-0 text-xs text-muted-foreground">{meta}</span>
 		{/if}

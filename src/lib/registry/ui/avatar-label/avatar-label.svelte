@@ -85,23 +85,17 @@
 	)}
 	{...restProps}
 >
-	<!-- The avatar has no xs: it is the sm one, made 20px with 10px initials. -->
-	<Avatar.Root
-		size={size === 'xs' ? 'sm' : size}
-		class={size === 'xs' ? 'data-[size=sm]:size-5' : undefined}
-	>
+	<!-- The avatar has no xs: it is the sm one, forced to 20px with 10px initials. Forced (!), so
+	     it holds whatever the installed avatar calls its own size classes. -->
+	<Avatar.Root size={size === 'xs' ? 'sm' : size} class={size === 'xs' ? 'size-5!' : undefined}>
 		{#if src}<Avatar.Image {src} alt="" />{/if}
 		<Avatar.Fallback
-			class={cn(
-				'font-medium',
-				size === 'xs' && 'group-data-[size=sm]/avatar:text-[0.625rem]',
-				fallbackTone(name)
-			)}
+			class={cn('font-medium', size === 'xs' && 'text-[0.625rem]!', fallbackTone(name))}
 		>
 			{initials ?? initialsOf(name)}
 		</Avatar.Fallback>
 		{#if presence}
-			<Avatar.Badge class={PRESENCE[presence].class}>
+			<Avatar.Badge class={cn(PRESENCE[presence].class, size === 'xs' && 'size-1.5!')}>
 				<span class="sr-only">{PRESENCE[presence].label}</span>
 			</Avatar.Badge>
 		{/if}

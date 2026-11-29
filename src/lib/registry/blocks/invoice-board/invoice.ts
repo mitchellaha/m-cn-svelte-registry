@@ -48,6 +48,12 @@ export function formatMoney(amount: number, currency: string) {
 	return format.format(amount);
 }
 
+/**
+ * The checkbox column, head and body. The table gives a cell that holds a checkbox no right
+ * padding, with a selector that outranks a plain `px-3`, so the right side is set the same way.
+ */
+export const CHECK_CELL = 'w-11 px-3 [&:has([role=checkbox])]:pr-3';
+
 /** Solid fill per tone, for group dots and timeline markers. */
 export const TONE_FILL: Record<InvoiceTone, string> = {
 	neutral: 'bg-muted-foreground',

@@ -1,5 +1,6 @@
 import DensitySelect from './density-select.svelte';
 import DepthMenu from './depth-menu.svelte';
+import DisplayMenu from './display-menu.svelte';
 import Pagination from './pagination.svelte';
 import Panel from './panel.svelte';
 import RowToggle from './row-toggle.svelte';
@@ -15,4 +16,6 @@ export {
 	type Density
 } from './data-grid.js';
 
-export { DensitySelect, DepthMenu, Pagination, Panel, RowToggle, Search, Viewport };
+export type { DisplayMenuColumn, DisplayMenuProps } from './display-menu.svelte';
+
+export { DensitySelect, DepthMenu, DisplayMenu, Pagination, Panel, RowToggle, Search, Viewport };

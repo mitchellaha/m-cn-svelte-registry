@@ -41,6 +41,8 @@
 		marker?: Snippet;
 		/** Hides the labels under the bars. */
 		hideLabels?: boolean;
+		/** Pulls the labels up against the bars, for a dense row. */
+		dense?: boolean;
 	};
 
 	/** Where a segment falls inside a period, as left and width percentages, or null when it misses. */
@@ -63,6 +65,7 @@
 		segments,
 		marker,
 		hideLabels = false,
+		dense = false,
 		...restProps
 	}: PeriodTrackProps = $props();
 </script>
@@ -72,7 +75,7 @@
 	bind:this={ref}
 	data-slot="period-track"
 	role={restProps['aria-label'] ? 'img' : undefined}
-	class={cn('grid min-w-0 items-center gap-x-1.5 gap-y-1.5', className)}
+	class={cn('grid min-w-0 items-center gap-x-1.5', dense ? 'gap-y-0' : 'gap-y-1.5', className)}
 	style:grid-template-columns="repeat({periods.length}, minmax(0, 1fr)){marker ? ' auto' : ''}"
 	{...restProps}
 >
@@ -94,7 +97,11 @@
 			{/each}
 		</div>
 		{#if !hideLabels}
-			<span class="truncate text-xs text-muted-foreground" style:grid-area="2 / {col + 1}">
+			<span
+				data-slot="period-track-label"
+				class={cn('truncate text-xs text-muted-foreground', dense && 'leading-3.5')}
+				style:grid-area="2 / {col + 1}"
+			>
 				{period.label}
 			</span>
 		{/if}
