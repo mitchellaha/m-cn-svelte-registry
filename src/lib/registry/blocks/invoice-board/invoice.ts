@@ -146,7 +146,7 @@ export const SCOPES: { value: InvoiceScope; label: string }[] = [
 ];
 
 export const GROUP_BYS: { value: InvoiceGroupBy; label: string }[] = [
-	{ value: 'stage', label: 'Next step' },
+	{ value: 'stage', label: 'Next Step' },
 	{ value: 'owner', label: 'Owner' },
 	{ value: 'status', label: 'Status' },
 	{ value: 'none', label: 'None' }
@@ -157,7 +157,7 @@ export const COLUMNS: { id: InvoiceColumn; label: string }[] = [
 	{ id: 'status', label: 'Status' },
 	{ id: 'timeline', label: 'Timeline' },
 	{ id: 'expected', label: 'Expected' },
-	{ id: 'next', label: 'Next step' },
+	{ id: 'next', label: 'Next Step' },
 	{ id: 'owner', label: 'Owner' }
 ];
 
@@ -180,7 +180,7 @@ export type InvoiceSection = {
 const STATUS_SECTIONS: InvoiceGroup[] = [
 	{ id: 'overdue', label: 'Overdue', tone: 'red' },
 	{ id: 'disputed', label: 'Disputed', tone: 'violet' },
-	{ id: 'open', label: 'Not due yet', tone: 'neutral' }
+	{ id: 'open', label: 'Not Due Yet', tone: 'neutral' }
 ];
 
 /** Splits the rows into sections for a grouping. Empty sections are dropped. */

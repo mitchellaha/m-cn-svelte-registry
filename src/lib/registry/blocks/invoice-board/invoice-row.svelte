@@ -31,6 +31,7 @@
 		shortDate,
 		timelineSegments
 	} from './invoice.js';
+	import { type Density, densityCellClass } from '$lib/registry/ui/data-grid/index.js';
 	import type { Invoice, InvoiceColumn, InvoiceOutlook, InvoiceStepKind } from './types.js';
 
 	let {
@@ -39,6 +40,8 @@
 		periods,
 		currency,
 		shown,
+		density,
+		detail,
 		selected,
 		onSelectedChange,
 		onStep
@@ -50,6 +53,9 @@
 		/** The reporting currency. */
 		currency: string;
 		shown: (column: InvoiceColumn) => boolean;
+		density: Density;
+		/** Off drops each cell's second line, for one-line rows. */
+		detail: boolean;
 		selected: boolean;
 		onSelectedChange: (selected: boolean) => void;
 		onStep?: (invoice: Invoice) => void;
@@ -81,6 +87,8 @@
 		reminder: ClockIcon
 	};
 
+	// Comfortable keeps the table's own padding, so the default row is unchanged.
+	const pad = $derived(density === 'compact' ? densityCellClass(density) : '');
 	const status = $derived(invoiceStatus(invoice, today));
 	const outlook = $derived(OUTLOOKS[invoice.outlook]);
 	const StatusIcon = $derived(STATUS_ICONS[status.tone]);
@@ -104,60 +112,69 @@
 </script>
 
 <Table.Row data-state={selected ? 'selected' : undefined}>
-	<Table.Cell class="w-10 pr-0">
+	<Table.Cell class={cn(pad, 'w-11 px-3')}>
 		<Checkbox
 			checked={selected}
 			onCheckedChange={(on) => onSelectedChange(on === true)}
 			aria-label="Select {invoice.number}"
 		/>
 	</Table.Cell>
-	<Table.Cell>
+	<Table.Cell class={pad}>
 		<div class="flex min-w-0 items-center gap-3">
-			<IconTile size="lg"><CustomerIcon /></IconTile>
+			<IconTile size={detail ? 'lg' : 'sm'}><CustomerIcon /></IconTile>
 			<div class="flex min-w-0 flex-col gap-0.5">
 				<span class="truncate text-sm font-medium">{invoice.customer.name}</span>
-				<AvatarLabel
-					size="sm"
-					name={invoice.contact.name}
-					src={invoice.contact.avatar}
-					class="text-muted-foreground"
-				>
-					{#snippet aside()}
-						{#if invoice.openCount}
-							<span class="shrink-0 rounded-sm border px-1 text-[0.625rem] leading-4 tabular-nums">
-								{invoice.openCount} open
-							</span>
-						{/if}
-					{/snippet}
-				</AvatarLabel>
+				{#if detail}
+					<AvatarLabel
+						size="sm"
+						name={invoice.contact.name}
+						src={invoice.contact.avatar}
+						class="text-muted-foreground"
+					>
+						{#snippet aside()}
+							{#if invoice.openCount}
+								<span
+									class="shrink-0 rounded-sm border px-1 text-[0.625rem] leading-4 tabular-nums"
+								>
+									{invoice.openCount} open
+								</span>
+							{/if}
+						{/snippet}
+					</AvatarLabel>
+				{/if}
 			</div>
 		</div>
 	</Table.Cell>
 	{#if shown('balance')}
-		<Table.Cell class="text-right">
+		<Table.Cell class={cn(pad, 'text-right')}>
 			<div class="text-sm font-semibold tabular-nums">
 				{formatMoney(invoice.balance, invoice.currency)}
 			</div>
-			<div class="text-xs text-muted-foreground tabular-nums">{balanceNote}</div>
+			{#if detail}
+				<div class="text-xs text-muted-foreground tabular-nums">{balanceNote}</div>
+			{/if}
 		</Table.Cell>
 	{/if}
 	{#if shown('status')}
-		<Table.Cell>
+		<Table.Cell class={pad}>
 			<StatusBadge tone={status.tone}>
 				<StatusIcon data-icon="inline-start" />
 				{status.label}
 			</StatusBadge>
-			<div class="mt-1 text-xs whitespace-nowrap text-muted-foreground">
-				{status.kind === 'disputed' ? 'Paused' : `Due ${shortDate(invoice.due)}`}
-				<span aria-hidden="true">·</span>
-				{invoice.number}
-			</div>
+			{#if detail}
+				<div class="mt-1 text-xs whitespace-nowrap text-muted-foreground">
+					{status.kind === 'disputed' ? 'Paused' : `Due ${shortDate(invoice.due)}`}
+					<span aria-hidden="true">·</span>
+					{invoice.number}
+				</div>
+			{/if}
 		</Table.Cell>
 	{/if}
 	{#if shown('timeline')}
-		<Table.Cell>
+		<Table.Cell class={pad}>
 			<PeriodTrack
 				{periods}
+				hideLabels={!detail}
 				segments={timelineSegments(invoice, today)}
 				aria-label="Timeline: {status.label}, {outlook.label.toLowerCase()}"
 			>
@@ -176,10 +193,11 @@
 		</Table.Cell>
 	{/if}
 	{#if shown('expected')}
-		<Table.Cell>
+		<Table.Cell class={cn(pad, !detail && 'whitespace-nowrap')}>
 			<div
 				class={cn(
 					'text-sm tabular-nums',
+					!detail && 'mr-2 inline-block align-middle',
 					!invoice.expected && invoice.outlook !== 'on-hold' && 'text-muted-foreground'
 				)}
 			>
@@ -189,18 +207,24 @@
 						? 'On hold'
 						: 'No date'}
 			</div>
-			<StatusBadge tone={outlook.tone} class="mt-1">{outlook.label}</StatusBadge>
+			<StatusBadge tone={outlook.tone} class={detail ? 'mt-1' : 'align-middle'}>
+				{outlook.label}
+			</StatusBadge>
 		</Table.Cell>
 	{/if}
 	{#if shown('next')}
-		<Table.Cell>
+		<Table.Cell class={pad}>
 			{#if waiting}
 				<span class="flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground">
 					<StepIcon class="size-4 shrink-0" />
 					{invoice.next.label}
 				</span>
 			{:else}
-				<Button variant="outline" onclick={() => onStep?.(invoice)}>
+				<Button
+					variant="outline"
+					size={density === 'compact' ? 'sm' : 'default'}
+					onclick={() => onStep?.(invoice)}
+				>
 					<StepIcon data-icon="inline-start" />
 					{invoice.next.label}
 				</Button>
@@ -208,10 +232,11 @@
 		</Table.Cell>
 	{/if}
 	{#if shown('owner')}
-		<Table.Cell>
+		<Table.Cell class={pad}>
 			<AvatarLabel
+				size={detail ? 'default' : 'sm'}
 				name={invoice.owner.name}
-				description={invoice.owner.role}
+				description={detail ? invoice.owner.role : undefined}
 				src={invoice.owner.avatar}
 				presence={invoice.owner.presence}
 			/>

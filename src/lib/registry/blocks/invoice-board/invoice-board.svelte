@@ -9,6 +9,7 @@
 		InvoiceScope,
 		IsoDate
 	} from './types.js';
+	import type { Density } from '$lib/registry/ui/data-grid/index.js';
 
 	export type InvoiceBoardProps = {
 		data: InvoiceBoardData;
@@ -24,6 +25,10 @@
 		range?: InvoiceRange;
 		/** Columns the user has hidden. Bindable. */
 		hidden?: InvoiceColumn[];
+		/** Row padding. Bindable. */
+		density?: Density;
+		/** The second line of each cell (contact, converted balance, due date, timeline labels, role). Off gives one-line rows. Bindable. */
+		detail?: boolean;
 		/** Ids of ticked rows. Bindable. */
 		selected?: string[];
 		/** Search text. Bindable. */
@@ -39,16 +44,19 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import Columns3Icon from '@lucide/svelte/icons/columns-3';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import LayersIcon from '@lucide/svelte/icons/layers';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
 	import { Kbd } from '#lib/components/ui/kbd/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
@@ -76,6 +84,8 @@
 		groupBy = $bindable('stage'),
 		range = $bindable('month'),
 		hidden = $bindable([]),
+		density = $bindable('comfortable'),
+		detail = $bindable(true),
 		selected = $bindable([]),
 		query = $bindable(''),
 		searchShortcut = 'k',
@@ -84,6 +94,7 @@
 		class: className
 	}: InvoiceBoardProps = $props();
 
+	const uid = $props.id();
 	const today = $derived(dayNumber(todayProp ?? new Date()));
 	const periods = $derived(timelinePeriods(today, range));
 
@@ -163,8 +174,9 @@
 	});
 </script>
 
-<DataGrid.Panel class={cn('flex flex-col gap-3', className)}>
-	<div class="flex flex-wrap items-center gap-2">
+<!-- One box: the toolbar is a strip on top of the table, which runs edge to edge under it. -->
+<DataGrid.Panel class={cn('flex flex-col overflow-hidden p-0', className)}>
+	<div class="flex flex-wrap items-center gap-2 border-b p-2">
 		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
@@ -208,7 +220,7 @@
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
 						<Button {...props} variant="outline">
-							<SlidersHorizontalIcon data-icon="inline-start" />
+							<ListFilterIcon data-icon="inline-start" />
 							Filter
 							{#if filterCount}
 								<span class="text-muted-foreground tabular-nums">{filterCount}</span>
@@ -278,35 +290,61 @@
 				<ToggleGroup.Item value="month">Month</ToggleGroup.Item>
 				<ToggleGroup.Item value="quarter">Quarter</ToggleGroup.Item>
 			</ToggleGroup.Root>
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
+			<!-- The Display menu of bom-tree-grid and treasury-waterfall-grid, behind the columns button. -->
+			<Popover.Root>
+				<Popover.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="icon" aria-label="Columns">
+						<Button {...props} variant="outline" size="icon" aria-label="Display" title="Display">
 							<Columns3Icon />
 						</Button>
 					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-40">
-					<DropdownMenu.Label>Columns</DropdownMenu.Label>
-					{#each COLUMNS as c (c.id)}
-						<DropdownMenu.CheckboxItem
-							checked={shown(c.id)}
-							closeOnSelect={false}
-							onCheckedChange={(on) => (hidden = toggleIn(hidden, c.id, !on))}
+				</Popover.Trigger>
+				<Popover.Content align="end" class="flex w-72 flex-col gap-3 p-3">
+					<div class="flex flex-col gap-3">
+						<span class="text-xs font-medium text-muted-foreground">Table</span>
+						<Field.Field orientation="horizontal">
+							<Field.Label for="{uid}-density">Density</Field.Label>
+							<DataGrid.DensitySelect id="{uid}-density" align="end" bind:value={density} />
+						</Field.Field>
+						<Field.Field orientation="horizontal">
+							<Field.Label for="{uid}-detail">Row detail</Field.Label>
+							<Switch id="{uid}-detail" bind:checked={detail} />
+						</Field.Field>
+					</div>
+					<div class="-mx-3 border-t"></div>
+					<div class="flex flex-col gap-2">
+						<span class="text-xs font-medium text-muted-foreground">Display properties</span>
+						<ToggleGroup.Root
+							type="multiple"
+							variant="outline"
+							size="sm"
+							spacing={1}
+							class="flex-wrap"
+							value={COLUMNS.filter((c) => shown(c.id)).map((c) => c.id)}
+							onValueChange={(on: string[]) =>
+								(hidden = COLUMNS.filter((c) => !on.includes(c.id)).map((c) => c.id))}
 						>
-							{c.label}
-						</DropdownMenu.CheckboxItem>
-					{/each}
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+							{#each COLUMNS as c (c.id)}
+								<ToggleGroup.Item value={c.id} class="rounded-full">
+									{#if shown(c.id)}<CheckIcon />{/if}
+									{c.label}
+								</ToggleGroup.Item>
+							{/each}
+						</ToggleGroup.Root>
+					</div>
+				</Popover.Content>
+			</Popover.Root>
 		</div>
 	</div>
 
-	<DataGrid.Viewport>
-		<Table.Root class="min-w-[1080px]">
-			<Table.Header class="bg-muted/50">
+	<DataGrid.Viewport class="rounded-none border-0">
+		<!-- Rules between columns; a group row is one cell, so it has none. -->
+		<Table.Root
+			class="min-w-[1080px] [&_td]:border-r [&_td:last-child]:border-r-0 [&_th]:border-r [&_th:last-child]:border-r-0"
+		>
+			<Table.Header class="bg-muted/50 [&_th]:h-10 [&_th]:font-normal [&_th]:text-muted-foreground">
 				<Table.Row class="hover:bg-transparent">
-					<Table.Head class="w-10 pr-0">
+					<Table.Head class="w-11 px-3">
 						<Checkbox
 							checked={rowIds.length > 0 && selectedCount === rowIds.length}
 							indeterminate={selectedCount > 0 && selectedCount < rowIds.length}
@@ -340,7 +378,7 @@
 						</Table.Head>
 					{/if}
 					{#if shown('expected')}<Table.Head class="w-32">Expected</Table.Head>{/if}
-					{#if shown('next')}<Table.Head class="w-48">Next step</Table.Head>{/if}
+					{#if shown('next')}<Table.Head class="w-48">Next Step</Table.Head>{/if}
 					{#if shown('owner')}<Table.Head class="w-44">Owner</Table.Head>{/if}
 				</Table.Row>
 			</Table.Header>
@@ -352,6 +390,7 @@
 							{section}
 							{open}
 							colspan={columnCount}
+							compact={density === 'compact'}
 							onToggle={() => (collapsed = toggleIn(collapsed, section.key, !open))}
 						/>
 					{/if}
@@ -360,6 +399,8 @@
 							<InvoiceRow
 								{invoice}
 								{today}
+								{density}
+								{detail}
 								{periods}
 								{currency}
 								{shown}

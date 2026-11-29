@@ -18,10 +18,10 @@ import type { InvoiceBoardData, InvoicePerson } from './types.js';
 /** The demo's fixed "today", so late counts never drift. */
 export const DEMO_TODAY = '2026-10-29';
 
-const nadia: InvoicePerson = { name: 'Nadia Okafor', role: 'Finance lead', presence: 'online' };
-const ines: InvoicePerson = { name: 'Ines Baptiste', role: 'AR specialist', presence: 'online' };
-const ravi: InvoicePerson = { name: 'Ravi Kapoor', role: 'AR specialist', presence: 'away' };
-const theo: InvoicePerson = { name: 'Theo Marsh', role: 'Account manager', presence: 'offline' };
+const nadia: InvoicePerson = { name: 'Nadia Okafor', role: 'Finance Lead', presence: 'online' };
+const ines: InvoicePerson = { name: 'Ines Baptiste', role: 'AR Specialist', presence: 'online' };
+const ravi: InvoicePerson = { name: 'Ravi Kapoor', role: 'AR Specialist', presence: 'away' };
+const theo: InvoicePerson = { name: 'Theo Marsh', role: 'Account Manager', presence: 'offline' };
 
 const pinecrest = { name: 'Pinecrest Athletics', icon: DumbbellIcon };
 const brightwater = { name: 'Brightwater Logistik GmbH', icon: TruckIcon };
@@ -31,7 +31,7 @@ export const invoiceBoardData: InvoiceBoardData = {
 	groups: [
 		{
 			id: 'needs-you',
-			label: 'Needs you',
+			label: 'Needs You',
 			description: 'Stalled until someone here acts: escalate, call, settle or resend',
 			tone: 'amber'
 		},
@@ -54,7 +54,7 @@ export const invoiceBoardData: InvoiceBoardData = {
 			issued: '2026-06-20',
 			due: '2026-07-20',
 			outlook: 'at-risk',
-			next: { kind: 'collections', label: 'Send to collections' },
+			next: { kind: 'collections', label: 'Send to Collections' },
 			owner: nadia,
 			group: 'needs-you'
 		},
@@ -69,7 +69,7 @@ export const invoiceBoardData: InvoiceBoardData = {
 			issued: '2026-07-20',
 			due: '2026-08-19',
 			outlook: 'at-risk',
-			next: { kind: 'collections', label: 'Send to collections' },
+			next: { kind: 'collections', label: 'Send to Collections' },
 			owner: nadia,
 			group: 'needs-you'
 		},
@@ -114,7 +114,7 @@ export const invoiceBoardData: InvoiceBoardData = {
 			due: '2026-10-12',
 			disputed: true,
 			outlook: 'on-hold',
-			next: { kind: 'dispute', label: 'Review dispute' },
+			next: { kind: 'dispute', label: 'Review Dispute' },
 			owner: theo,
 			group: 'needs-you'
 		},
@@ -129,7 +129,7 @@ export const invoiceBoardData: InvoiceBoardData = {
 			due: '2026-11-01',
 			expected: '2026-11-04',
 			outlook: 'might-slip',
-			next: { kind: 'resend', label: 'Resend invoice' },
+			next: { kind: 'resend', label: 'Resend Invoice' },
 			owner: theo,
 			group: 'needs-you'
 		},

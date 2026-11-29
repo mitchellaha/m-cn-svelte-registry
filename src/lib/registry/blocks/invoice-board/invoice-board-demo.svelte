@@ -63,7 +63,7 @@
 			/>
 		{/each}
 		<StatCard
-			label="Next {summary.forecast.days} days"
+			label="Next {summary.forecast.days} Days"
 			tone="emerald"
 			count={plural(summary.forecast.count)}
 			value={formatMoney(summary.forecast.amount, 'USD')}
