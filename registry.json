@@ -492,10 +492,10 @@
 			"name": "side-panel",
 			"type": "registry:ui",
 			"title": "Side Panel",
-			"description": "A panel docked to the right of the page on wide screens that becomes a sheet on narrow ones. Title, header actions, close button and a scrolling body.",
+			"description": "A panel docked to the right of or below the page on wide screens. On narrow ones a right panel becomes a sheet and a bottom panel a drawer you can swipe away. Title, header actions, close button and a scrolling body, which `bodyRef` exposes for content portaled in from elsewhere.",
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
-			"registryDependencies": ["button", "sheet"],
+			"registryDependencies": ["button", "drawer", "sheet"],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/side-panel/side-panel.svelte",
@@ -663,9 +663,9 @@
 			"name": "app-shell",
 			"type": "registry:block",
 			"title": "App Shell",
-			"description": "An application frame on the shadcn-svelte sidebar: module rows that link to each module's page and show its screens while you are in it, instant hover menus for the others and when the sidebar is icons only, a header with search, assistant and notification buttons and an account menu, and a right-hand panel for notifications or an assistant.",
+			"description": "An application frame on the shadcn-svelte sidebar: module rows that link to each module's page and show its screens while you are in it, instant hover menus for the others and when the sidebar is icons only, a header with search, assistant and notification buttons and an account menu, and resizable panels beside and below the page (the bottom one under the page only or full width) for notifications, an assistant, or your own content: put a ShellPanel anywhere inside the shell and open it by id.",
 			"categories": ["page"],
-			"dependencies": ["@lucide/svelte", "mode-watcher"],
+			"dependencies": ["@lucide/svelte", "bits-ui", "mode-watcher"],
 			"devDependencies": [],
 			"registryDependencies": [
 				"avatar",
@@ -673,6 +673,7 @@
 				"button",
 				"dropdown-menu",
 				"kbd",
+				"resizable",
 				"sidebar",
 				"switch",
 				"textarea",
@@ -736,6 +737,16 @@
 					"path": "src/lib/registry/blocks/app-shell/assistant-panel.svelte",
 					"type": "registry:component",
 					"target": "app-shell/assistant-panel.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/app-shell/shell-panel.svelte",
+					"type": "registry:component",
+					"target": "app-shell/shell-panel.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/app-shell/context.ts",
+					"type": "registry:component",
+					"target": "app-shell/context.ts"
 				},
 				{
 					"path": "src/lib/registry/blocks/app-shell/types.ts",

@@ -9,13 +9,13 @@
 	import { Kbd } from '#lib/components/ui/kbd/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import AccountMenu from './account-menu.svelte';
-	import type { AppShellData, AppShellLabels, AppShellMenuItem, AppShellPanel } from './types.js';
+	import { useAppShell } from './context.js';
+	import type { AppShellData, AppShellLabels, AppShellMenuItem } from './types.js';
 
 	let {
 		data,
 		labels,
 		unread,
-		panel = $bindable(null),
 		dark = $bindable(false),
 		onSearch,
 		onAccount,
@@ -24,7 +24,6 @@
 		data: AppShellData;
 		labels: AppShellLabels;
 		unread: number;
-		panel?: AppShellPanel | null;
 		dark?: boolean;
 		onSearch: () => void;
 		onAccount?: (item: AppShellMenuItem) => void;
@@ -37,7 +36,7 @@
 		apple = isApplePlatform();
 	});
 
-	const toggle = (which: AppShellPanel) => (panel = panel === which ? null : which);
+	const shell = useAppShell();
 </script>
 
 <header class="flex h-12 shrink-0 items-center gap-2 bg-sidebar ps-2 pe-3">
@@ -55,20 +54,20 @@
 	</button>
 	<div class="ms-auto flex items-center gap-1">
 		<Button
-			variant={panel === 'assistant' ? 'secondary' : 'ghost'}
+			variant={shell.panel === 'assistant' ? 'secondary' : 'ghost'}
 			size="icon-lg"
 			aria-label={labels.assistant}
-			aria-pressed={panel === 'assistant'}
-			onclick={() => toggle('assistant')}
+			aria-pressed={shell.panel === 'assistant'}
+			onclick={() => shell.toggle('assistant')}
 		>
 			<SparklesIcon />
 		</Button>
 		<Button
-			variant={panel === 'notifications' ? 'secondary' : 'ghost'}
+			variant={shell.panel === 'notifications' ? 'secondary' : 'ghost'}
 			size="icon-lg"
 			aria-label={labels.notifications}
-			aria-pressed={panel === 'notifications'}
-			onclick={() => toggle('notifications')}
+			aria-pressed={shell.panel === 'notifications'}
+			onclick={() => shell.toggle('notifications')}
 		>
 			<Indicator count={unread} max={20} label="{unread} {labels.unread}">
 				<BellIcon class="size-4" />

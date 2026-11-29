@@ -69,11 +69,17 @@ export type AppShellData = {
 	suggestions: string[];
 };
 
-export type AppShellPanel = 'notifications' | 'assistant';
+/** Id of a right-hand panel: one of the two built in, or the id of a `ShellPanel` you add. */
+export type AppShellPanel = 'notifications' | 'assistant' | (string & {});
+
+/** Where a `ShellPanel` opens: beside the page, or below it. */
+export type AppShellRegion = 'right' | 'bottom';
 
 export type AppShellLabels = {
 	search: string;
 	close: string;
+	/** Button in the bottom panel's header that runs it under the right panel too. */
+	fullWidth: string;
 	bookmarks: string;
 	assistant: string;
 	notifications: string;
@@ -96,6 +102,7 @@ export type AppShellLabels = {
 export const defaultAppShellLabels: AppShellLabels = {
 	search: 'Search or ask a question',
 	close: 'Close',
+	fullWidth: 'Full width',
 	bookmarks: 'Bookmarks',
 	assistant: 'Assistant',
 	notifications: 'Notifications',

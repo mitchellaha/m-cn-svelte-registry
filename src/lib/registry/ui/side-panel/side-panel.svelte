@@ -8,9 +8,17 @@
 		/** Buttons in the header, before the close button. */
 		actions?: Snippet;
 		children?: Snippet;
-		/** Panel width when docked. */
+		/** Edge it sits on: right of the page, or below it. Below 1024px a right panel is a sheet and a bottom one a drawer you can swipe away. */
+		side?: 'right' | 'bottom';
+		/** Width of a right panel, docked and as a sheet above 640px. */
 		width?: string;
+		/** Height of a bottom panel, docked (of its container) and as a sheet (of the screen). */
+		height?: string;
+		/** Docked or overlay, decided by the parent. Without it the panel docks from 1024px up. */
+		docked?: boolean;
 		closeLabel?: string;
+		/** The scrolling body element, for content portaled in from elsewhere. Null while closed. */
+		bodyRef?: HTMLElement | null;
 		class?: string;
 	};
 </script>
@@ -19,6 +27,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Drawer from '#lib/components/ui/drawer/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { cn } from '#lib/utils.js';
 
@@ -28,21 +37,28 @@
 		description,
 		actions,
 		children,
+		side = 'right',
 		width = '22rem',
+		height = '40%',
+		docked,
 		closeLabel = 'Close',
+		bodyRef = $bindable(null),
 		class: className
 	}: SidePanelProps = $props();
 
-	// Docks beside the page at 1024px and up; below it the panel is a sheet. False during
-	// prerender, so the server renders the closed sheet and nothing else.
-	const docked = new MediaQuery('min-width: 1024px', false);
+	// Docks beside or below the page at 1024px and up; below it a right panel is a sheet and a
+	// bottom panel a drawer. False during prerender, so the server renders it closed.
+	const wide = new MediaQuery('min-width: 1024px', false);
+	const isDocked = $derived(docked ?? wide.current);
 </script>
 
-{#snippet body(sheet: boolean)}
+{#snippet body(overlay: 'sheet' | 'drawer' | null)}
 	<div class="flex h-12 shrink-0 items-center gap-1 border-b ps-4 pe-2">
 		<div class="min-w-0 flex-1">
-			{#if sheet}
+			{#if overlay === 'sheet'}
 				<Sheet.Title class="truncate text-sm font-semibold">{title}</Sheet.Title>
+			{:else if overlay === 'drawer'}
+				<Drawer.Title class="truncate text-sm font-semibold">{title}</Drawer.Title>
 			{:else}
 				<h2 class="truncate text-sm font-semibold">{title}</h2>
 			{/if}
@@ -52,23 +68,37 @@
 			<XIcon />
 		</Button>
 	</div>
-	{#if description && !sheet}<p class="sr-only">{description}</p>{/if}
-	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+	{#if description && !overlay}<p class="sr-only">{description}</p>{/if}
+	<div bind:this={bodyRef} class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 		{@render children?.()}
 	</div>
 {/snippet}
 
-{#if docked.current}
+{#if isDocked}
 	{#if open}
 		<aside
 			data-slot="side-panel"
 			aria-label={title}
 			class={cn('flex shrink-0 flex-col overflow-hidden bg-background', className)}
-			style:width
+			style:width={side === 'right' ? width : undefined}
+			style:height={side === 'bottom' ? height : undefined}
 		>
-			{@render body(false)}
+			{@render body(null)}
 		</aside>
 	{/if}
+{:else if side === 'bottom'}
+	<Drawer.Root bind:open>
+		<Drawer.Content
+			data-slot="side-panel"
+			class="h-(--side-panel-height)"
+			style="--side-panel-height: {height}"
+		>
+			{#if description}
+				<Drawer.Description class="sr-only">{description}</Drawer.Description>
+			{/if}
+			<div class="flex min-h-0 flex-1 flex-col">{@render body('drawer')}</div>
+		</Drawer.Content>
+	</Drawer.Root>
 {:else}
 	<Sheet.Root bind:open>
 		<Sheet.Content
@@ -81,7 +111,7 @@
 			{#if description}
 				<Sheet.Description class="sr-only">{description}</Sheet.Description>
 			{/if}
-			{@render body(true)}
+			{@render body('sheet')}
 		</Sheet.Content>
 	</Sheet.Root>
 {/if}
