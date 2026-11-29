@@ -88,7 +88,10 @@
 	};
 
 	// Comfortable keeps the table's own padding, so the default row is unchanged.
-	const pad = $derived(density === 'compact' ? densityCellClass(density) : '');
+	const compact = $derived(density === 'compact');
+	const pad = $derived(compact ? densityCellClass(density) : '');
+	// Compact keeps every line and shrinks what holds it: tiles, avatars and the gaps between lines.
+	const lineGap = $derived(compact ? 'mt-0.5' : 'mt-1');
 	const status = $derived(invoiceStatus(invoice, today));
 	const outlook = $derived(OUTLOOKS[invoice.outlook]);
 	const StatusIcon = $derived(STATUS_ICONS[status.tone]);
@@ -120,13 +123,13 @@
 		/>
 	</Table.Cell>
 	<Table.Cell class={pad}>
-		<div class="flex min-w-0 items-center gap-3">
-			<IconTile size={detail ? 'lg' : 'sm'}><CustomerIcon /></IconTile>
-			<div class="flex min-w-0 flex-col gap-0.5">
+		<div class={cn('flex min-w-0 items-center', compact ? 'gap-2' : 'gap-3')}>
+			<IconTile size={!detail ? 'sm' : compact ? 'default' : 'lg'}><CustomerIcon /></IconTile>
+			<div class={cn('flex min-w-0 flex-col', !compact && 'gap-0.5')}>
 				<span class="truncate text-sm font-medium">{invoice.customer.name}</span>
 				{#if detail}
 					<AvatarLabel
-						size="sm"
+						size={compact ? 'xs' : 'sm'}
 						name={invoice.contact.name}
 						src={invoice.contact.avatar}
 						class="text-muted-foreground"
@@ -162,7 +165,7 @@
 				{status.label}
 			</StatusBadge>
 			{#if detail}
-				<div class="mt-1 text-xs whitespace-nowrap text-muted-foreground">
+				<div class={cn(lineGap, 'text-xs whitespace-nowrap text-muted-foreground')}>
 					{status.kind === 'disputed' ? 'Paused' : `Due ${shortDate(invoice.due)}`}
 					<span aria-hidden="true">·</span>
 					{invoice.number}
@@ -175,6 +178,7 @@
 			<PeriodTrack
 				{periods}
 				hideLabels={!detail}
+				class={compact ? 'gap-y-0 [&>.truncate]:leading-3.5' : undefined}
 				segments={timelineSegments(invoice, today)}
 				aria-label="Timeline: {status.label}, {outlook.label.toLowerCase()}"
 			>
@@ -207,7 +211,7 @@
 						? 'On hold'
 						: 'No date'}
 			</div>
-			<StatusBadge tone={outlook.tone} class={detail ? 'mt-1' : 'align-middle'}>
+			<StatusBadge tone={outlook.tone} class={detail ? lineGap : 'align-middle'}>
 				{outlook.label}
 			</StatusBadge>
 		</Table.Cell>
@@ -222,7 +226,7 @@
 			{:else}
 				<Button
 					variant="outline"
-					size={density === 'compact' ? 'sm' : 'default'}
+					size={compact ? 'sm' : 'default'}
 					onclick={() => onStep?.(invoice)}
 				>
 					<StepIcon data-icon="inline-start" />
@@ -234,7 +238,7 @@
 	{#if shown('owner')}
 		<Table.Cell class={pad}>
 			<AvatarLabel
-				size={detail ? 'default' : 'sm'}
+				size={detail && !compact ? 'default' : 'sm'}
 				name={invoice.owner.name}
 				description={detail ? invoice.owner.role : undefined}
 				src={invoice.owner.avatar}

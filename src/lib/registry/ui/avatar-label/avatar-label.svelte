@@ -13,7 +13,8 @@
 		src?: string;
 		/** Overrides the initials taken from `name`. */
 		initials?: string;
-		size?: 'sm' | 'default' | 'lg';
+		/** `xs` is a 20px avatar, for a second line in a dense row. */
+		size?: 'xs' | 'sm' | 'default' | 'lg';
 		/** A status dot on the avatar. */
 		presence?: AvatarLabelPresence;
 		/** Shown after the name on the same line, such as a count badge. */
@@ -76,12 +77,27 @@
 <div
 	bind:this={ref}
 	data-slot="avatar-label"
-	class={cn('flex min-w-0 items-center gap-2', size === 'lg' && 'gap-3', className)}
+	class={cn(
+		'flex min-w-0 items-center gap-2',
+		size === 'lg' && 'gap-3',
+		size === 'xs' && 'gap-1.5',
+		className
+	)}
 	{...restProps}
 >
-	<Avatar.Root {size}>
+	<!-- The avatar has no xs: it is the sm one, made 20px with 10px initials. -->
+	<Avatar.Root
+		size={size === 'xs' ? 'sm' : size}
+		class={size === 'xs' ? 'data-[size=sm]:size-5' : undefined}
+	>
 		{#if src}<Avatar.Image {src} alt="" />{/if}
-		<Avatar.Fallback class={cn('font-medium', fallbackTone(name))}>
+		<Avatar.Fallback
+			class={cn(
+				'font-medium',
+				size === 'xs' && 'group-data-[size=sm]/avatar:text-[0.625rem]',
+				fallbackTone(name)
+			)}
+		>
 			{initials ?? initialsOf(name)}
 		</Avatar.Fallback>
 		{#if presence}
