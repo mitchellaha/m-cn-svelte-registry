@@ -195,6 +195,9 @@
 	let dragging: AppShellRegion | null = null;
 	const closeOnRelease = new SvelteSet<AppShellRegion>();
 
+	let pageEl = $state<HTMLElement | null>(null);
+	let spanButton = $state<HTMLElement | null>(null);
+
 	async function closeCollapsed(region: AppShellRegion) {
 		sizes[region] = panes[region].size;
 		writeSizes();
@@ -202,8 +205,7 @@
 		// Collapsed from the keyboard, the focused handle is gone with the panel: keep focus in
 		// the shell rather than dropping it to the document.
 		await tick();
-		if (document.activeElement === document.body)
-			document.querySelector<HTMLElement>('[data-app-shell-page]')?.focus({ preventScroll: true });
+		if (document.activeElement === document.body) pageEl?.focus({ preventScroll: true });
 	}
 
 	function onPaneCollapse(region: AppShellRegion) {
@@ -232,7 +234,7 @@
 	async function toggleSpan() {
 		bottomSpan = bottomSpan === 'full' ? 'page' : 'full';
 		await tick();
-		document.querySelector<HTMLElement>('[data-app-shell-span]')?.focus();
+		spanButton?.focus();
 	}
 
 	setAppShellContext({
@@ -242,24 +244,29 @@
 		get bottomPanel() {
 			return bottomPanel;
 		},
-		open: (id) => setOpen(regionOf(id), id),
+		// An id with no mounted ShellPanel has no region: opening it would only close the right panel.
+		open: (id) => entries.has(id) && setOpen(regionOf(id), id),
 		close: (id) => isOpen(id) && setOpen(regionOf(id), null),
-		toggle: (id) => setOpen(regionOf(id), isOpen(id) ? null : id),
+		toggle: (id) =>
+			(isOpen(id) || entries.has(id)) && setOpen(regionOf(id), isOpen(id) ? null : id),
 		isOpen,
 		body: (region) => bodies[region],
 		// Untracked: ShellPanel calls this from an effect, which would otherwise depend on the
 		// map it writes to and re-run forever.
-		register: (id, region, title) =>
-			untrack(() => {
-				if (entries.has(id)) {
-					console.warn(
-						`AppShell: more than one ShellPanel has the id "${id}"; only the first is used.`
-					);
-					return null;
-				}
+		register: (id, region, title) => {
+			if (untrack(() => entries.has(id))) {
+				// Tracked, for the loser only: its effect runs again once the id is free.
+				void entries.has(id);
+				console.warn(
+					`AppShell: more than one ShellPanel has the id "${id}"; only the first is used.`
+				);
+				return null;
+			}
+			return untrack(() => {
 				entries.set(id, { region, title });
 				return () => entries.delete(id);
-			})
+			});
+		}
 	});
 
 	// Search lists each module's own page first, then its screens.
@@ -336,7 +343,7 @@
 {#snippet page()}
 	<div class="h-full p-1">
 		<div
-			data-app-shell-page
+			bind:this={pageEl}
 			tabindex="-1"
 			class="h-full overflow-y-auto rounded-xl bg-background shadow-sm ring-1 ring-foreground/5 outline-none"
 		>
@@ -354,8 +361,8 @@
 		bind:bodyRef={bodies[region]}
 		title={entry?.title() ?? ''}
 		closeLabel={labels.close}
-		width="100%"
-		height="100%"
+		width={docked.current ? '100%' : undefined}
+		height={docked.current ? '100%' : undefined}
 		class="h-full rounded-xl shadow-sm ring-1 ring-foreground/10"
 		actions={region === 'bottom' ? spanToggle : undefined}
 	/>
@@ -370,7 +377,7 @@
 			aria-label={labels.fullWidth}
 			title={labels.fullWidth}
 			aria-pressed={bottomSpan === 'full'}
-			data-app-shell-span
+			bind:ref={spanButton}
 			onclick={toggleSpan}
 		>
 			<MoveHorizontalIcon />

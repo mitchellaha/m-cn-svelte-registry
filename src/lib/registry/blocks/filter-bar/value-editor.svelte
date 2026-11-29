@@ -35,11 +35,17 @@
 			onChange(chosen.includes(option) ? chosen.filter((v) => v !== option) : [...chosen, option]);
 	}
 
+	// Closes on key up, so the key is over before focus leaves: closing on key down let the same
+	// press reach the button that took focus and reopen its menu. Only for a press that began
+	// in the box: the Enter that picked the condition ends here too, and must not close it.
+	let pressed = false;
+	function enterDown(event: KeyboardEvent) {
+		if (event.key === 'Enter') pressed = true;
+	}
 	function enter(event: KeyboardEvent) {
 		if (event.key !== 'Enter') return;
-		// On key up, so the key is over before focus leaves: closing on key down let the same
-		// press reach the button that took focus and reopen its menu.
-		onDone();
+		if (pressed) onDone();
+		pressed = false;
 	}
 </script>
 
@@ -71,6 +77,7 @@
 			placeholder="From"
 			value={range[0] ?? ''}
 			oninput={(e) => onChange([num(e.currentTarget.value), range[1]])}
+			onkeydown={enterDown}
 			onkeyup={enter}
 		/>
 		<span class="text-xs text-muted-foreground">and</span>
@@ -80,6 +87,7 @@
 			placeholder="To"
 			value={range[1] ?? ''}
 			oninput={(e) => onChange([range[0], num(e.currentTarget.value)])}
+			onkeydown={enterDown}
 			onkeyup={enter}
 		/>
 	</div>
@@ -91,6 +99,7 @@
 			placeholder="Value"
 			value={typeof value === 'number' ? value : ''}
 			oninput={(e) => onChange(num(e.currentTarget.value))}
+			onkeydown={enterDown}
 			onkeyup={enter}
 		/>
 	</div>
@@ -101,6 +110,7 @@
 			placeholder="Text"
 			value={typeof value === 'string' ? value : ''}
 			oninput={(e) => onChange(e.currentTarget.value)}
+			onkeydown={enterDown}
 			onkeyup={enter}
 		/>
 	</div>

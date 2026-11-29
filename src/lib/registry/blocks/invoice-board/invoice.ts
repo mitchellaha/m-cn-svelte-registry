@@ -61,19 +61,20 @@ export const TONE_FILL: Record<InvoiceTone, string> = {
 /** The balance in the reporting currency. */
 export const reportingBalance = (invoice: Invoice) => invoice.balance * (invoice.rate ?? 1);
 
-export type InvoiceStatus =
-	| { kind: 'disputed'; tone: StatusBadgeTone; label: string }
-	| { kind: 'overdue'; tone: StatusBadgeTone; label: string; days: number }
-	| { kind: 'open'; tone: StatusBadgeTone; label: string; days: number };
+export type InvoiceStatus = {
+	kind: 'disputed' | 'overdue' | 'open';
+	tone: StatusBadgeTone;
+	label: string;
+};
 
 /** Late from the day after the due date; 30 days late or more is critical. */
 export function invoiceStatus(invoice: Invoice, today: number): InvoiceStatus {
 	if (invoice.disputed) return { kind: 'disputed', tone: 'hold', label: 'Disputed' };
 	const days = today - dayNumber(invoice.due);
 	if (days > 0)
-		return { kind: 'overdue', tone: days >= 30 ? 'crit' : 'warn', label: `${days}d late`, days };
-	if (days === 0) return { kind: 'open', tone: 'idle', label: 'Due today', days: 0 };
-	return { kind: 'open', tone: 'idle', label: `Due in ${-days}d`, days: -days };
+		return { kind: 'overdue', tone: days >= 30 ? 'crit' : 'warn', label: `${days}d late` };
+	if (days === 0) return { kind: 'open', tone: 'idle', label: 'Due today' };
+	return { kind: 'open', tone: 'idle', label: `Due in ${-days}d` };
 }
 
 export const OUTLOOKS: Record<
@@ -190,33 +191,44 @@ export function sections(
 	today: number
 ): InvoiceSection[] {
 	if (groupBy === 'none') return [{ key: 'all', label: 'All', tone: 'neutral', invoices }];
-	if (groupBy === 'owner') {
-		const owners = [...new Set(invoices.map((i) => i.owner.name))];
-		return owners.map((name) => {
-			const rows = invoices.filter((i) => i.owner.name === name);
-			return {
-				key: `owner:${name}`,
-				label: name,
-				description: rows[0].owner.role,
-				tone: 'neutral',
-				invoices: rows
-			};
-		});
+	// One pass: rows by key, in first-seen order.
+	const keyOf = (i: Invoice) =>
+		groupBy === 'owner'
+			? i.owner.name
+			: groupBy === 'stage'
+				? i.group
+				: invoiceStatus(i, today).kind;
+	const byKey = new Map<string, Invoice[]>();
+	for (const i of invoices) {
+		const key = keyOf(i);
+		const rows = byKey.get(key);
+		if (rows) rows.push(i);
+		else byKey.set(key, [i]);
 	}
+	if (groupBy === 'owner')
+		return [...byKey].map(([name, rows]) => ({
+			key: `owner:${name}`,
+			label: name,
+			description: rows[0].owner.role,
+			tone: 'neutral',
+			invoices: rows
+		}));
 	const list = groupBy === 'stage' ? groups : STATUS_SECTIONS;
-	const keyOf = (i: Invoice) => (groupBy === 'stage' ? i.group : invoiceStatus(i, today).kind);
-	const out: InvoiceSection[] = list
-		.map((g) => ({
+	const out: InvoiceSection[] = [];
+	for (const g of list) {
+		const rows = byKey.get(g.id);
+		if (!rows) continue;
+		out.push({
 			key: `${groupBy}:${g.id}`,
 			label: g.label,
 			description: g.description,
 			tone: g.tone,
-			invoices: invoices.filter((i) => keyOf(i) === g.id)
-		}))
-		.filter((s) => s.invoices.length);
+			invoices: rows
+		});
+		byKey.delete(g.id);
+	}
 	// Rows whose stage is not in `groups` still show, so every counted row is visible.
-	const known = new Set(list.map((g) => g.id));
-	const other = invoices.filter((i) => !known.has(keyOf(i)));
+	const other = invoices.filter((i) => byKey.has(keyOf(i)));
 	if (other.length)
 		out.push({ key: `${groupBy}:other`, label: 'Other', tone: 'neutral', invoices: other });
 	return out;

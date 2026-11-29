@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { tv } from 'tailwind-variants';
+	import { type VariantProps, tv } from 'tailwind-variants';
 	import type { WithElementRef } from '#lib/utils.js';
 
 	export const periodTrackFillVariants = tv({
@@ -20,7 +20,7 @@
 		defaultVariants: { tone: 'neutral' }
 	});
 
-	export type PeriodTrackTone = 'neutral' | 'red' | 'amber' | 'violet' | 'emerald' | 'sky';
+	export type PeriodTrackTone = NonNullable<VariantProps<typeof periodTrackFillVariants>['tone']>;
 
 	/** One bar. `start` and `end` are in any unit you like (timestamps, day numbers), the same for every period and segment. */
 	export type PeriodTrackPeriod = { label: string; start: number; end: number };

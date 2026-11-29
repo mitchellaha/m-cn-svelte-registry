@@ -1,9 +1,11 @@
 import type { Component } from 'svelte';
+import type { AvatarLabelPresence } from '$lib/registry/ui/avatar-label/index.js';
+import type { PeriodTrackTone } from '$lib/registry/ui/period-track/index.js';
 
 /** A calendar date, `YYYY-MM-DD`. Read as a whole day, with no time zone. */
 export type IsoDate = string;
 
-export type InvoicePresence = 'online' | 'away' | 'busy' | 'offline';
+export type InvoicePresence = AvatarLabelPresence;
 
 export type InvoicePerson = {
 	name: string;
@@ -62,7 +64,7 @@ export type Invoice = {
 	group: string;
 };
 
-export type InvoiceTone = 'neutral' | 'red' | 'amber' | 'violet' | 'emerald' | 'sky';
+export type InvoiceTone = PeriodTrackTone;
 
 /** A stage in `data.groups`, such as "Needs you" or "Waiting". Rows show under it in "Next step" grouping. */
 export type InvoiceGroup = {

@@ -103,7 +103,9 @@ export function matches<Row>(rule: FilterRule, field: FilterField<Row>, row: Row
 	}
 	if (field.type === 'number') {
 		if (op === 'between' || op === 'not-between') {
-			const [from, to] = rule.value as [number | null, number | null];
+			// Bounds typed the wrong way round still mean the stretch between them.
+			let [from, to] = rule.value as [number | null, number | null];
+			if (from !== null && to !== null && from > to) [from, to] = [to, from];
 			const inside =
 				typeof v === 'number' && (from === null || v >= from) && (to === null || v <= to);
 			return op === 'between' ? inside : !inside && typeof v === 'number';
@@ -121,8 +123,8 @@ export function matches<Row>(rule: FilterRule, field: FilterField<Row>, row: Row
 	const q = (rule.value as string).trim().toLowerCase();
 	if (op === 'contains') return text.includes(q);
 	if (op === 'not-contains') return !text.includes(q);
-	if (op === 'is') return text === q;
-	if (op === 'is-not') return text !== q;
+	if (op === 'is') return text.trim() === q;
+	if (op === 'is-not') return text.trim() !== q;
 	if (op === 'starts-with') return text.startsWith(q);
 	return text.endsWith(q);
 }

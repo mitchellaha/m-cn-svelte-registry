@@ -53,13 +53,15 @@
 		const key = shortcut.toLowerCase();
 		function onKeydown(event: KeyboardEvent) {
 			const mod = apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-			if (event.key.toLowerCase() === key && mod && !event.altKey) {
+			if (event.key.toLowerCase() === key && mod && !event.altKey && !event.defaultPrevented) {
 				event.preventDefault();
 				open = !open;
 			}
 		}
-		window.addEventListener('keydown', onKeydown);
-		return () => window.removeEventListener('keydown', onKeydown);
+		// Capture, so the palette gets the key before a shortcut on the page (a grid's search)
+		// and that one, seeing defaultPrevented, stands down.
+		window.addEventListener('keydown', onKeydown, true);
+		return () => window.removeEventListener('keydown', onKeydown, true);
 	});
 
 	function select(selection: CommandPaletteSelection) {

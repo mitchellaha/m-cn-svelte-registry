@@ -49,7 +49,7 @@
 	const remove = (id: string) => (value = value.filter((r) => r.id !== id));
 	function duplicate(rule: FilterRule) {
 		const i = value.findIndex((r) => r.id === rule.id);
-		const copy = { ...rule, id: ruleId(), value: structuredClone($state.snapshot(rule.value)) };
+		const copy = { ...rule, id: ruleId(), value: $state.snapshot(rule.value) };
 		value = [...value.slice(0, i + 1), copy, ...value.slice(i + 1)];
 	}
 </script>

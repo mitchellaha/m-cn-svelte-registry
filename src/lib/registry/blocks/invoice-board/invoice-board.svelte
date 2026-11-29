@@ -28,7 +28,7 @@
 		selected?: string[];
 		/** Search text. Bindable. */
 		query?: string;
-		/** Key that focuses the search with Cmd on Apple platforms or Ctrl elsewhere. false turns it off. */
+		/** Key that focuses the search with Cmd on Apple platforms or Ctrl elsewhere. false turns it off. A command palette on the same key (as in `app-shell`) wins, so pass another key there. */
 		searchShortcut?: string | false;
 		searchPlaceholder?: string;
 		/** Called by the next step button on a row that is your move. */
@@ -98,7 +98,10 @@
 			data.invoices.some((i) => i.outlook === o)
 		)
 	);
-	const filterCount = $derived(owners.length + outlooks.length);
+	// Only values still in the data filter, so one that left it cannot hide every row.
+	const activeOwners = $derived(owners.filter((o) => ownerNames.includes(o)));
+	const activeOutlooks = $derived(outlooks.filter((o) => outlookIds.includes(o)));
+	const filterCount = $derived(activeOwners.length + activeOutlooks.length);
 
 	const scopeCounts = $derived(
 		Object.fromEntries(
@@ -111,8 +114,8 @@
 			(i) =>
 				inScope(i, scope, today) &&
 				matchesQuery(i, query) &&
-				(!owners.length || owners.includes(i.owner.name)) &&
-				(!outlooks.length || outlooks.includes(i.outlook))
+				(!activeOwners.length || activeOwners.includes(i.owner.name)) &&
+				(!activeOutlooks.length || activeOutlooks.includes(i.outlook))
 		)
 	);
 	const groups = $derived(sections(rows, data.groups, groupBy, today));
@@ -122,16 +125,12 @@
 
 	// The header box covers every matching row, collapsed or not.
 	const rowIds = $derived(rows.map((i) => i.id));
-	const selectedCount = $derived(rowIds.filter((id) => selected.includes(id)).length);
+	const selectedIds = $derived(new Set(selected));
+	const selectedCount = $derived(rowIds.filter((id) => selectedIds.has(id)).length);
 
 	function selectAll(on: boolean) {
-		selected = on
-			? [...new Set([...selected, ...rowIds])]
-			: selected.filter((id) => !rowIds.includes(id));
-	}
-
-	function select(id: string, on: boolean) {
-		selected = on ? [...selected, id] : selected.filter((x) => x !== id);
+		const ids = new Set(rowIds);
+		selected = on ? [...new Set([...selected, ...rowIds])] : selected.filter((id) => !ids.has(id));
 	}
 
 	const toggleIn = <T,>(list: T[], value: T, on: boolean) =>
@@ -152,7 +151,8 @@
 		const key = searchShortcut.toLowerCase();
 		function onKeydown(event: KeyboardEvent) {
 			const mod = apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-			if (event.key.toLowerCase() === key && mod && !event.altKey) {
+			// Skipped when something else took the key first, such as a command palette.
+			if (event.key.toLowerCase() === key && mod && !event.altKey && !event.defaultPrevented) {
 				event.preventDefault();
 				searchInput?.focus();
 				searchInput?.select();
@@ -363,8 +363,8 @@
 								{periods}
 								{currency}
 								{shown}
-								selected={selected.includes(invoice.id)}
-								onSelectedChange={(on) => select(invoice.id, on)}
+								selected={selectedIds.has(invoice.id)}
+								onSelectedChange={(on) => (selected = toggleIn(selected, invoice.id, on))}
 								{onStep}
 							/>
 						{/each}
