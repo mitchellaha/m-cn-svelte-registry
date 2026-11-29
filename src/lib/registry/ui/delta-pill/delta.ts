@@ -52,26 +52,57 @@ export type Pill = {
 	dir: 'up' | 'down' | 'flat';
 };
 
+/** How a change reads: against the prior figure ("+23.2%"), or as the gap itself ("+0.5 kW"). */
+export type DeltaChange = 'relative' | 'absolute';
+
+export type PillOptions = {
+	change?: DeltaChange;
+	/** Follows an absolute change, such as `kW`. */
+	unit?: string;
+	/** Formats an absolute change. Set `decimals` for a gap smaller than 1. */
+	formatOptions?: DeltaFormatOptions;
+};
+
+const points = (gap: number) => `${gap > 0 ? '+' : ''}${(gap * 100).toFixed(1)} pts`;
+
 /**
  * What the change pill shows. A rate's change is its move in points (15.6% to 10.3% is
  * "-5.3 pts"), never the relative change of the rate, which reads as a wild swing. Currency and
- * counts keep the relative %.
+ * counts read as a relative %, or with `change: 'absolute'` as the gap in the figure's own
+ * format and unit ("+0.5 kW", "+$1,200"), which needs no ratio and so works from a prior of zero.
  */
 export function pillOf(
 	value: number | null | undefined,
 	prior: number | null | undefined,
 	format: DeltaFormat = 'number',
-	lowerIsBetter = false
+	lowerIsBetter = false,
+	{ change = 'relative', unit, formatOptions }: PillOptions = {}
 ): Pill | null {
-	const d = deltaOf(value, prior);
-	if (!d) return null;
-	const text =
-		format === 'percent'
-			? `${d.gap > 0 ? '+' : ''}${(d.gap * 100).toFixed(1)} pts`
-			: formatValue('percent', d.pct, { sign: true });
+	let text: string;
+	let up: boolean;
+	let flat: boolean;
+	if (change === 'absolute') {
+		if (value == null || prior == null || !Number.isFinite(value) || !Number.isFinite(prior))
+			return null;
+		const gap = value - prior;
+		const shown =
+			format === 'percent'
+				? points(gap)
+				: formatValue(format, gap, { ...formatOptions, sign: true });
+		text = unit && format !== 'percent' ? `${shown} ${unit}` : shown;
+		up = gap > 0;
+		// Flat when the gap rounds to nothing at the decimals shown.
+		flat = !/[1-9]/.test(shown);
+	} else {
+		const d = deltaOf(value, prior);
+		if (!d) return null;
+		text = format === 'percent' ? points(d.gap) : formatValue('percent', d.pct, { sign: true });
+		up = d.up;
+		flat = d.flat;
+	}
 	return {
 		text,
-		tone: d.flat ? 'flat' : d.up === !lowerIsBetter ? 'good' : 'bad',
-		dir: d.flat ? 'flat' : d.up ? 'up' : 'down'
+		tone: flat ? 'flat' : up === !lowerIsBetter ? 'good' : 'bad',
+		dir: flat ? 'flat' : up ? 'up' : 'down'
 	};
 }

@@ -38,7 +38,14 @@ const solar: EnergyCard = {
 	meta: 'Today · kW',
 	value: at(solarKw, NOW).toFixed(1),
 	unit: 'kW',
-	delta: { text: '0.5 kW', direction: 'up', tone: 'good' },
+	// Against the same hour yesterday.
+	delta: {
+		value: at(solarKw, NOW),
+		prior: at(solarKw, NOW) - 0.5,
+		change: 'absolute',
+		unit: 'kW',
+		formatOptions: { decimals: 1 }
+	},
 	caption: `Peak ${solarPeak.y.toFixed(1)} kW at ${clock(solarPeak.x)}`,
 	chart: {
 		label: `Solar output today, peaking at ${solarPeak.y} kW, now ${at(solarKw, NOW)} kW`,
@@ -77,11 +84,7 @@ const grid: EnergyCard = {
 	meta: 'Today · €/kWh',
 	value: priceNow.toFixed(2),
 	unit: '€/kWh',
-	delta: {
-		text: `${Math.round(((priceNow - priceAvg) / priceAvg) * 100)}%`,
-		direction: priceNow >= priceAvg ? 'up' : 'down',
-		tone: priceNow > priceAvg ? 'bad' : 'good'
-	},
+	delta: { value: priceNow, prior: priceAvg, lowerIsBetter: true },
 	caption: `Above avg ${priceAvg.toFixed(2)} · cheap from 00:00`,
 	chart: {
 		label: `Grid price today, now ${priceNow} €/kWh against an average of ${priceAvg}`,
@@ -120,7 +123,7 @@ const self: EnergyCard = {
 	meta: '7 days · %',
 	value: String(selfAvg),
 	unit: '%',
-	delta: { text: `${selfAvg - selfLastWeek} pts`, direction: 'up', tone: 'good' },
+	delta: { value: selfAvg / 100, prior: selfLastWeek / 100, format: 'percent' },
 	caption: `${onTarget} of ${selfPct.length} days on target`,
 	chart: {
 		label: `Self-sufficiency over seven days, ${onTarget} days at or above ${selfTarget}%`,
@@ -165,7 +168,8 @@ const heat: EnergyCard = {
 	meta: 'Today · COP · ▲ defrost',
 	value: copNow.toFixed(1),
 	unit: 'COP',
-	delta: { text: '0.2', direction: 'up', tone: 'good' },
+	// Against yesterday's average.
+	delta: { value: copNow, prior: copNow - 0.2, change: 'absolute', formatOptions: { decimals: 1 } },
 	caption: `1.4 kW · ${defrosts.length} defrosts today`,
 	chart: {
 		label: `Heat pump efficiency today, COP ${copNow.toFixed(1)}, ${defrosts.length} defrost cycles`,

@@ -17,22 +17,11 @@
 	let { data, onOpen, class: className }: EnergyCardsProps = $props();
 </script>
 
-<div data-slot="energy-cards" class={cn('grid gap-4 2xl:grid-cols-2', className)}>
-	{#each data.cards as card (card.id)}
-		{@const { label, ...plot } = card.chart}
-		<MetricCard
-			title={card.title}
-			icon={card.icon}
-			tone={card.tone}
-			meta={card.meta}
-			value={card.value}
-			unit={card.unit}
-			delta={card.delta}
-			caption={card.caption}
-			onOpen={onOpen ? () => onOpen(card.id) : undefined}
-		>
+<div data-slot="energy-cards" class={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
+	{#each data.cards as { id, chart: { label, ...plot }, ...card } (id)}
+		<MetricCard {...card} onOpen={onOpen ? () => onOpen(id) : undefined}>
 			{#snippet chart()}
-				<TrendChart {...plot} aria-label={label} />
+				<TrendChart aspect={4} {...plot} aria-label={label} />
 			{/snippet}
 		</MetricCard>
 	{/each}

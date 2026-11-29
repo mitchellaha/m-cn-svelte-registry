@@ -30,5 +30,14 @@
 		<DeltaPill value={97} prior={99} />
 		<DeltaPill value={5.6} prior={5.6} />
 		<DeltaPill value={1.32} prior={1.1} class="text-sm" />
+		<DeltaPill
+			value={1.9}
+			prior={1.4}
+			change="absolute"
+			unit="kW"
+			formatOptions={{ decimals: 1 }}
+		/>
+		<DeltaPill value={42} prior={0} change="absolute" />
+		<DeltaPill value={184_000} prior={161_000} format="currency" change="absolute" {windows} />
 	</div>
 </div>

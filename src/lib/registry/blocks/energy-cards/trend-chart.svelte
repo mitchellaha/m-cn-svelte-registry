@@ -69,7 +69,7 @@
 	type XY = { x: number; y: number };
 
 	/** Monotone cubic through the points (from metric-ledger's sparkline): no overshoot at peaks. */
-	export function smoothPath(xy: XY[]) {
+	function smoothPath(xy: XY[]) {
 		const n = xy.length;
 		if (n < 2) return '';
 		const slope = (i: number) => (xy[i + 1].y - xy[i].y) / (xy[i + 1].x - xy[i].x || 1);
@@ -92,7 +92,7 @@
 		return d;
 	}
 
-	export function linePath(xy: XY[], curve: TrendSeries['curve'] = 'linear') {
+	function linePath(xy: XY[], curve: TrendSeries['curve'] = 'linear') {
 		if (xy.length < 2) return '';
 		if (curve === 'smooth') return smoothPath(xy);
 		let d = `M${xy[0].x},${xy[0].y}`;

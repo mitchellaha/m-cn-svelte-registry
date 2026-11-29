@@ -1,8 +1,10 @@
 import Root, { type DeltaPillProps } from './delta-pill.svelte';
 import {
 	type DeltaFormat,
+	type DeltaChange,
 	type DeltaFormatOptions,
 	type Pill,
+	type PillOptions,
 	deltaOf,
 	formatValue,
 	pillOf
@@ -16,8 +18,10 @@ export {
 	deltaOf,
 	formatValue,
 	pillOf,
+	type DeltaChange,
 	type DeltaFormat,
 	type DeltaFormatOptions,
 	type DeltaPillProps,
-	type Pill
+	type Pill,
+	type PillOptions
 };

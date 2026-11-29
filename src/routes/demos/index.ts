@@ -59,7 +59,7 @@ export const demos: Record<string, Demo> = {
 	'avatar-label': { component: AvatarLabelDemo, height: 280, padded: false },
 	'invoice-board': { component: InvoiceBoardDemo, height: 1000, padded: true },
 	'filter-bar': { component: FilterBarDemo, height: 620, padded: true },
-	'metric-card': { component: MetricCardDemo, height: 420, padded: true },
+	'metric-card': { component: MetricCardDemo, height: 620, padded: false },
 	'energy-cards': { component: EnergyCardsDemo, height: 1500, padded: true },
 	'dashboard-01': { component: Dashboard01Demo, height: 1400, padded: false }
 };

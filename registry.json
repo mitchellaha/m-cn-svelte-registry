@@ -450,7 +450,7 @@
 			"name": "delta-pill",
 			"type": "registry:ui",
 			"title": "Delta Pill",
-			"description": "A change pill: a trend icon and the move from a prior figure, green or red by direction. Percent figures read in points, the rest as a relative %. Optional hover with both windows and the change. Exports its delta and number-format helpers.",
+			"description": "A change pill: a trend icon and the move from a prior figure, green or red by direction. Percent figures read in points, the rest as a relative % or, with change=\"absolute\", as the gap itself with a unit (+0.5 kW). Optional hover with both windows and the change. Exports its delta and number-format helpers.",
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
 			"registryDependencies": ["tooltip"],
@@ -944,10 +944,12 @@
 			"name": "metric-card",
 			"type": "registry:ui",
 			"title": "Metric Card",
-			"description": "A card with a tinted icon and title, meta text with an optional link chevron, a large figure with unit and a change badge whose tone you set, a caption, and a chart slot that sits on the right from md up.",
+			"description": "A card with a tinted icon and title, meta text with an optional link chevron, a large figure with unit and a Delta Pill for the change from a prior figure, a caption, and a chart slot underneath.",
 			"dependencies": ["@lucide/svelte", "tailwind-variants"],
 			"devDependencies": [],
-			"registryDependencies": [],
+			"registryDependencies": [
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/delta-pill.json"
+			],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/metric-card/metric-card.svelte",
