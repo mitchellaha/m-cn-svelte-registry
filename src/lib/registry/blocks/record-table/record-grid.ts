@@ -18,16 +18,14 @@ import {
 	type ReorderReason
 } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/svelte/primitive';
+import { fromControl } from './logic.js';
 
 export type RecordGridController = ReturnType<typeof createRecordGridController>;
 
 export const createRecordGridController = () =>
-	createController<{
-		focusCell: (cell: GridCell) => void;
-		clamp: (rows: number, cols: number) => void;
-	}>();
+	createController<{ focusCell: (cell: GridCell) => void }>();
 
-export type RecordGridOptions = {
+type RecordGridOptions = {
 	rows?: number;
 	/** Columns fixed in front of `order`. They take focus but do not move. */
 	pinned?: number;
@@ -40,7 +38,8 @@ export type RecordGridOptions = {
 	cellText?: (cell: GridCell) => string;
 	/** Brings a row that may not be rendered into view, before focus moves to it. */
 	reveal?: (cell: GridCell) => void;
-	onActiveChange?: (cell: GridCell) => void;
+	/** The cell with the tab stop changed. `null` when no row or column is left. */
+	onActiveChange?: (cell: GridCell | null) => void;
 	/** A column's name, for the screen reader messages of a move. */
 	label?: (key: string) => string | undefined;
 	controller?: RecordGridController;
@@ -106,23 +105,24 @@ export const recordGrid = definePrimitive({
 			label: (key) => context.options().label?.(key),
 			message: (message) => columnMessage(message, pinned())
 		});
+		// Fewer rows or columns than before: the tab stop moves back inside the grid, without taking focus.
+		context.onOptions((options) => {
+			const { active, order } = context.store.get();
+			const rows = options.rows ?? 0;
+			const cols = (options.order ?? order).length + (options.pinned ?? 0);
+			if (!active || (active.row < rows && active.col < cols)) return;
+			const next =
+				rows && cols
+					? { row: Math.min(active.row, rows - 1), col: Math.min(active.col, cols - 1) }
+					: null;
+			context.store.set({ active: next, range: null });
+			options.onActiveChange?.(next);
+		});
 		return {
 			grid,
 			range,
 			reorder,
 			focusCell: (cell: GridCell) => grid.focus(cell),
-			// Fewer rows or columns than before: the tab stop moves back inside the grid, without taking focus.
-			clamp(rows: number, cols: number) {
-				const { active } = context.store.get();
-				if (!active || (active.row < rows && active.col < cols)) return;
-				context.store.set({
-					active:
-						rows && cols
-							? { row: Math.min(active.row, rows - 1), col: Math.min(active.col, cols - 1) }
-							: null,
-					range: null
-				});
-			},
 			copy(event: ClipboardEvent) {
 				const read = context.options().cellText;
 				if (!read || !event.clipboardData) return;
@@ -178,9 +178,8 @@ export const recordGrid = definePrimitive({
 				keydown: (event, { api, el }) => {
 					if (event.target === el) api.range.keydown(event);
 				},
-				pointerdown: (event, { api, props }) => {
-					if (!(event.target as Element).closest('input, button, a'))
-						api.range.pointerdown(event, props);
+				pointerdown: (event, { api, props, el }) => {
+					if (!fromControl(event, el)) api.range.pointerdown(event, props);
 				}
 			},
 			bind: (el, { api, props }) => api.range.bind(el, props)

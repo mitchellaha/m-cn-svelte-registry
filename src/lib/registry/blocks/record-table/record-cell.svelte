@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { cellText, isEmpty } from './logic.js';
+	import { cellText, isEmpty, optionOf } from './logic.js';
 	import RecordChip from './record-chip.svelte';
 	import type { RecordColumn } from './types.js';
 
@@ -27,11 +27,7 @@
 {:else if column.type === 'domain'}
 	<RecordChip variant="domain" label={text} />
 {:else if column.type === 'tag'}
-	<RecordChip
-		variant="tag"
-		label={text}
-		tone={column.options?.find((o) => o.value === value)?.tone}
-	/>
+	<RecordChip variant="tag" label={text} tone={optionOf(column, value)?.tone} />
 {:else if column.type === 'person'}
 	<RecordChip variant="person" label={text} />
 {:else if column.type === 'number' || column.type === 'currency'}

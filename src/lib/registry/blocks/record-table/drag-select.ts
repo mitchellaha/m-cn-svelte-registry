@@ -17,19 +17,21 @@ const EDGE = 36;
 const SPEED = 14;
 
 export function createDragSelect(options: DragSelectOptions) {
-	let anchor: number | null = null;
+	// The row last ticked, by id: a sort or a filter between two clicks moves its index.
+	let anchor: string | null = null;
 	let cleanup: (() => void) | null = null;
 
 	// Keeps the display order, so the selection reads the same however it was made.
 	function pick(from: number, to: number, on: boolean, base: string[]) {
 		const list = options.ids();
+		const shown = new Set(list);
 		const set = new Set(base);
 		for (const id of list.slice(Math.min(from, to), Math.max(from, to) + 1)) {
 			if (on) set.add(id);
 			else set.delete(id);
 		}
 		return [
-			...base.filter((id) => set.has(id) && !list.includes(id)),
+			...base.filter((id) => set.has(id) && !shown.has(id)),
 			...list.filter((id) => set.has(id))
 		];
 	}
@@ -50,15 +52,16 @@ export function createDragSelect(options: DragSelectOptions) {
 		if (id === undefined) return;
 		const base = options.selection();
 
-		if (event.shiftKey && anchor !== null) {
+		const from = anchor === null ? -1 : options.ids().indexOf(anchor);
+		if (event.shiftKey && from >= 0) {
 			event.preventDefault();
-			options.setSelection(pick(anchor, index, true, base));
-			anchor = index;
+			options.setSelection(pick(from, index, true, base));
+			anchor = id;
 			swallowNextClick();
 			return;
 		}
 
-		anchor = index;
+		anchor = id;
 		const on = !base.includes(id);
 		let last = index;
 		let moved = false;

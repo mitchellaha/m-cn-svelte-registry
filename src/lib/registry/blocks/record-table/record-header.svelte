@@ -36,8 +36,13 @@
 		sort: SortState;
 		grabbed?: boolean;
 		instructionsId: string;
-		onAction: (action: HeaderAction) => void;
+		/** `trigger` is the menu button, for a popup that opens from it. */
+		onAction: (action: HeaderAction, trigger: HTMLElement | null) => void;
 	} = $props();
+
+	let trigger = $state<HTMLElement | null>(null);
+	// "Filter" opens a popup that takes focus, so it waits until the menu has closed and given focus back.
+	let filterNext = false;
 
 	const sorted = $derived(sort?.columnId === column.id ? sort.direction : null);
 </script>
@@ -59,8 +64,15 @@
 			<GripVerticalIcon class="size-3" />
 		</button>
 	{/if}
-	<DropdownMenu.Root>
+	<DropdownMenu.Root
+		onOpenChangeComplete={(open) => {
+			if (open || !filterNext) return;
+			filterNext = false;
+			onAction('filter', trigger);
+		}}
+	>
 		<DropdownMenu.Trigger
+			bind:ref={trigger}
 			class={cn(
 				'flex h-full min-w-0 flex-1 items-center gap-1 px-2 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
 				!pinned && 'pl-0.5',
@@ -78,29 +90,29 @@
 		<DropdownMenu.Content align="start" sideOffset={2} class="min-w-48">
 			<DropdownMenu.Group>
 				<DropdownMenu.Label>{column.header}</DropdownMenu.Label>
-				<DropdownMenu.Item onSelect={() => onAction('asc')}>
+				<DropdownMenu.Item onSelect={() => onAction('asc', trigger)}>
 					<ArrowUpIcon />Sort ascending
 				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => onAction('desc')}>
+				<DropdownMenu.Item onSelect={() => onAction('desc', trigger)}>
 					<ArrowDownIcon />Sort descending
 				</DropdownMenu.Item>
 				{#if sorted}
-					<DropdownMenu.Item onSelect={() => onAction('clear-sort')}>
+					<DropdownMenu.Item onSelect={() => onAction('clear-sort', trigger)}>
 						<XIcon />Clear sort
 					</DropdownMenu.Item>
 				{/if}
-				<DropdownMenu.Item onSelect={() => onAction('filter')}>
+				<DropdownMenu.Item onSelect={() => (filterNext = true)}>
 					<ListFilterIcon />Filter
 				</DropdownMenu.Item>
 			</DropdownMenu.Group>
 			<DropdownMenu.Separator />
-			<DropdownMenu.Item disabled={pinned || first} onSelect={() => onAction('left')}>
+			<DropdownMenu.Item disabled={pinned || first} onSelect={() => onAction('left', trigger)}>
 				<ArrowLeftIcon />Move left
 			</DropdownMenu.Item>
-			<DropdownMenu.Item disabled={pinned || last} onSelect={() => onAction('right')}>
+			<DropdownMenu.Item disabled={pinned || last} onSelect={() => onAction('right', trigger)}>
 				<ArrowRightIcon />Move right
 			</DropdownMenu.Item>
-			<DropdownMenu.Item disabled={pinned} onSelect={() => onAction('hide')}>
+			<DropdownMenu.Item disabled={pinned} onSelect={() => onAction('hide', trigger)}>
 				<EyeOffIcon />Hide
 			</DropdownMenu.Item>
 			{#if column.menuItems}

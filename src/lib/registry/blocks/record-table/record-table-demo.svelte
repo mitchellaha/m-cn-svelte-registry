@@ -11,22 +11,28 @@
 	let selection = $state<string[]>([]);
 	let status = $state<CellStatus>({});
 	let last = $state('');
+	// Ids for new rows only count up, so a delete never frees one for reuse.
+	let made = 0;
+	const timers: Record<string, ReturnType<typeof setTimeout>[]> = {};
 
 	// The table reports an edit; the rows are ours to change. The timers stand in for a request.
 	function commit(rowId: string, columnId: string, value: string | number | boolean | null) {
 		rows = rows.map((r) => (r.id === rowId ? { ...r, [columnId]: value } : r));
 		const key = `${rowId}:${columnId}`;
+		timers[key]?.forEach(clearTimeout);
 		status[key] = 'saving';
-		setTimeout(() => (status[key] = 'saved'), 600);
-		setTimeout(() => delete status[key], 1800);
+		timers[key] = [
+			setTimeout(() => (status[key] = 'saved'), 600),
+			setTimeout(() => delete status[key], 1800)
+		];
 	}
 
 	function duplicate(rowIds: string[]) {
 		const copies = rows
 			.filter((r) => rowIds.includes(r.id))
-			.map((r, i) => ({
+			.map((r) => ({
 				...r,
-				id: `${r.id}-copy-${rows.length + i}`,
+				id: `${r.id}-copy-${++made}`,
 				company: `${r.company} (copy)`
 			}));
 		rows = [...rows, ...copies];
@@ -39,7 +45,7 @@
 
 	function addRow() {
 		const blank: Account = {
-			id: `new-${rows.length + 1}`,
+			id: `new-${++made}`,
 			company: '',
 			domain: '',
 			stage: 'new',

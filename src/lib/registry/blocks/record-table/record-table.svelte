@@ -78,9 +78,11 @@
 	import { createDragSelect } from './drag-select.js';
 	import {
 		cellText,
+		chipVariant,
 		columnWidth,
 		editText,
 		filterRows,
+		fromControl,
 		inputAttrs,
 		inputKind,
 		isEmpty,
@@ -133,6 +135,8 @@
 	}: RecordTableProps<T> = $props();
 
 	const SELECT_WIDTH = 32;
+	const ADD_WIDTH = 160;
+	const HIDDEN_WIDTH = 52;
 	const uid = $props.id();
 	const controller = createRecordGridController();
 
@@ -144,6 +148,14 @@
 		'group-hover/row:bg-muted group-data-ctx/row:bg-muted group-data-open/row:bg-accent',
 		'group-aria-selected/row:bg-[color-mix(in_oklch,var(--primary)_7%,var(--background))]'
 	);
+	const CELL = cn(
+		BODY,
+		'group/cell relative flex cursor-pointer items-center gap-1 px-2 whitespace-nowrap outline-none data-editing:z-20',
+		'data-selected:bg-[color-mix(in_oklch,var(--primary)_12%,var(--background))]!',
+		'data-active:ring-1 data-active:ring-primary data-active:ring-inset'
+	);
+	const TITLE_CHIP =
+		'inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-sm bg-foreground/[0.06] px-1';
 	const GRABBED =
 		'before:pointer-events-none before:absolute before:inset-y-0 before:-left-px before:z-10 before:w-0.5 before:bg-primary';
 
@@ -151,12 +163,11 @@
 	const pinned = $derived(data.columns.at(0));
 	const byId = $derived(new Map(data.columns.map((c) => [c.id, c])));
 	// Ids named in `order` first, then any it leaves out, so a new column still shows.
-	const fullOrder = $derived.by(() => {
-		const named = (order ?? []).filter((id) => byId.has(id));
-		return [...named, ...data.columns.map((c) => c.id).filter((id) => !named.includes(id))].filter(
-			(id) => id !== pinned?.id
-		);
-	});
+	const fullOrder = $derived(
+		[...new Set([...(order ?? []), ...data.columns.map((c) => c.id)])].filter(
+			(id) => byId.has(id) && id !== pinned?.id
+		)
+	);
 	const movableIds = $derived(fullOrder.filter((id) => !hidden.includes(id)));
 	const columnsFor = (ids: string[]) => [
 		...(pinned ? [pinned] : []),
@@ -164,7 +175,10 @@
 	];
 	const visible = $derived(columnsFor(movableIds));
 	const hiddenColumns = $derived(data.columns.filter((c) => c !== pinned && hidden.includes(c.id)));
-	const trailingWidth = $derived((addColumn ? 160 : 0) + (hiddenColumns.length ? 52 : 0));
+	const trailingWidth = $derived(
+		(addColumn ? ADD_WIDTH : 0) + (hiddenColumns.length ? HIDDEN_WIDTH : 0)
+	);
+	const pinnedWidth = $derived(pinned ? columnWidth(pinned) : 0);
 	const width = $derived(
 		SELECT_WIDTH + visible.reduce((total, c) => total + columnWidth(c), 0) + trailingWidth
 	);
@@ -175,14 +189,18 @@
 		order = fullOrder.map((id) => (hidden.includes(id) ? id : (queue.shift() ?? id)));
 	}
 
-	function headerAction(column: RecordColumn<T>, action: HeaderAction) {
+	function headerAction(
+		column: RecordColumn<T>,
+		action: HeaderAction,
+		trigger: HTMLElement | null
+	) {
 		const i = movableIds.indexOf(column.id);
 		if (action === 'asc' || action === 'desc') sort = { columnId: column.id, direction: action };
 		else if (action === 'clear-sort') sort = null;
 		else if (action === 'hide') hidden = [...hidden, column.id];
 		else if (action === 'filter') {
 			if (onColumnFilter?.(column.id)) return;
-			openFilter(column.id, viewport?.querySelector(`[data-th="${CSS.escape(column.id)}"]`));
+			openFilter(column.id, trigger);
 		} else if (i >= 0) {
 			const to = action === 'left' ? i - 1 : i + 1;
 			if (to < 0 || to >= movableIds.length) return;
@@ -193,14 +211,11 @@
 	}
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
-	const rows = $derived(
-		sortRows(
-			filterRows(searchRows(data.rows, visible, query), data.columns, filters),
-			data.columns,
-			sort
-		)
-	);
+	// With no search text, showing or moving a column does not work the rows out again.
+	const searched = $derived(query.trim() ? searchRows(data.rows, visible, query) : data.rows);
+	const rows = $derived(sortRows(filterRows(searched, data.columns, filters), data.columns, sort));
 	const rowIds = $derived(rows.map(getRowId));
+	const headRows = $derived(headerExtra ? 2 : 1);
 	const rowHeight = $derived(density === 'compact' ? 28 : 32);
 
 	let viewport = $state<HTMLElement | null>(null);
@@ -211,16 +226,11 @@
 		keep: () => active?.row ?? null
 	});
 
-	// A search or a filter can leave the active cell past the last row.
-	$effect(() => {
-		controller.clamp(rows.length, visible.length);
-		if (active && active.row >= rows.length) active = null;
-	});
-
-	function activeChange(cell: GridCell) {
+	// The grid reports every change, also when a search or a filter leaves fewer rows than the active one.
+	function activeChange(cell: GridCell | null) {
 		active = cell;
-		const rowId = rowIds[cell.row];
-		const column = visible[cell.col];
+		const rowId = cell ? rowIds[cell.row] : undefined;
+		const column = cell ? visible[cell.col] : undefined;
 		onActiveCellChange?.(rowId !== undefined && column ? { rowId, columnId: column.id } : null);
 	}
 
@@ -245,8 +255,9 @@
 	}
 
 	function toggleAll() {
+		const ids = new Set(rowIds);
 		selection = allSelected
-			? selection.filter((id) => !rowIds.includes(id))
+			? selection.filter((id) => !ids.has(id))
 			: [...new Set([...selection, ...rowIds])];
 	}
 
@@ -286,8 +297,11 @@
 		editing = null;
 		const column = byId.get(edit.columnId);
 		const row = rows.find((r) => getRowId(r) === edit.rowId);
-		if (commit && column && row && edit.text !== editText(column, row))
-			onCellCommit?.(edit.rowId, edit.columnId, parseEdit(column, edit.text));
+		if (commit && column && row && edit.text !== editText(column, row)) {
+			const value = parseEdit(column, edit.text);
+			// Text that is not a number leaves a numeric cell as it was.
+			if (value !== null || !edit.text.trim()) onCellCommit?.(edit.rowId, edit.columnId, value);
+		}
 		if (move) controller.focusCell(move);
 	}
 
@@ -309,7 +323,10 @@
 			else toggleRow(getRowId(row));
 		} else if ((event.key === 'Backspace' || event.key === 'Delete') && column.editable) {
 			event.preventDefault();
-			onCellCommit?.(getRowId(row), column.id, column.type === 'boolean' ? false : null);
+			// The same value as clearing the cell in its editor.
+			const cleared =
+				column.type === 'boolean' ? false : column.options ? null : parseEdit(column, '');
+			onCellCommit?.(getRowId(row), column.id, cleared);
 		} else if (
 			event.key.length === 1 &&
 			plain &&
@@ -323,10 +340,9 @@
 	}
 
 	function cellClick(event: MouseEvent, row: T, column: RecordColumn<T>, at: GridCell) {
-		const target = event.target as Element;
 		// Shift and Cmd/Ctrl clicks extend the block of cells; the chip and the editor have their own clicks.
 		if (event.shiftKey || event.metaKey || event.ctrlKey) return;
-		if (target !== event.currentTarget && target.closest('button, input, a')) return;
+		if (fromControl(event, event.currentTarget as Element)) return;
 		startEdit(row, column, event.currentTarget as HTMLElement, at);
 	}
 
@@ -352,17 +368,17 @@
 	let filtering = $state<{ columnId: string; filterId?: string; anchor: Element | null } | null>(
 		null
 	);
-	// Gets focus back when the filter popup closes: a column header or a chip's edit button.
-	let filterAnchor: Element | null = null;
+	// Gets focus back when the filter popup closes: a column's menu button or a chip's edit button.
+	let filterOpener: HTMLElement | null = null;
 	let filterContent = $state<HTMLElement | null>(null);
 	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
 	const filteringFilter = $derived(filters.find((f) => f.id === filtering?.filterId));
 
-	function openFilter(columnId: string, anchor: Element | null | undefined, filterId?: string) {
+	function openFilter(columnId: string, opener: HTMLElement | null, filterId?: string) {
 		returnTo = null;
-		// A frame later, so the menu that asked for it has closed and given focus back.
-		filterAnchor = anchor ?? null;
-		requestAnimationFrame(() => (filtering = { columnId, filterId, anchor: filterAnchor }));
+		filterOpener = opener;
+		// Under a column, the popup lines up with the whole header cell.
+		filtering = { columnId, filterId, anchor: opener?.closest('[data-th]') ?? opener };
 	}
 
 	function applyFilter(operator: FilterOperator, value: string) {
@@ -386,10 +402,11 @@
 		const el = event.target as Element;
 		const rowId = el.closest<HTMLElement>('[data-row-id]')?.dataset.rowId;
 		if (!rowId || el.closest('input, textarea')) return event.stopPropagation();
+		const picked = new Set(selection);
 		menuTarget = {
 			rowId,
 			columnId: el.closest<HTMLElement>('[data-col]')?.dataset.col ?? null,
-			rowIds: selection.includes(rowId) ? rowIds.filter((id) => selection.includes(id)) : [rowId]
+			rowIds: picked.has(rowId) ? rowIds.filter((id) => picked.has(id)) : [rowId]
 		};
 	}
 
@@ -444,7 +461,7 @@
 							pinned
 							{sort}
 							instructionsId="{uid}-move"
-							onAction={(action) => headerAction(column, action)}
+							onAction={(action, trigger) => headerAction(column, action, trigger)}
 						/>
 					</div>
 				{:else}
@@ -468,7 +485,7 @@
 							{sort}
 							grabbed={grabbed === column.id}
 							instructionsId="{uid}-move"
-							onAction={(action) => headerAction(column, action)}
+							onAction={(action, trigger) => headerAction(column, action, trigger)}
 						/>
 					</RecordGridColumn>
 				{/if}
@@ -513,7 +530,7 @@
 			<div role="presentation" class={cn(LINE, 'min-w-0 flex-1 border-r-0')}></div>
 		</div>
 		{#if headerExtra}
-			<div role="row" class="flex h-6 text-[11.5px] font-normal">
+			<div role="row" aria-rowindex={2} class="flex h-6 text-[11.5px] font-normal">
 				<div
 					role="presentation"
 					class={cn(LINE, 'sticky left-0 z-10')}
@@ -565,7 +582,7 @@
 				data-row-id={rowId}
 				data-ctx={menuTarget?.rowIds.includes(rowId) ? '' : undefined}
 				data-open={openRowId === rowId ? '' : undefined}
-				aria-rowindex={r + 2}
+				aria-rowindex={r + 1 + headRows}
 				aria-selected={checked}
 				class="group/row flex"
 				style:height="{rowHeight}px"
@@ -602,10 +619,7 @@
 						aria-colindex={c + 2}
 						style="width: {columnWidth(column)}px{c === 0 ? `; left: ${SELECT_WIDTH}px` : ''}"
 						class={cn(
-							BODY,
-							'group/cell relative flex cursor-pointer items-center gap-1 px-2 whitespace-nowrap outline-none data-editing:z-20',
-							'data-selected:bg-[color-mix(in_oklch,var(--primary)_12%,var(--background))]!',
-							'data-active:ring-1 data-active:ring-primary data-active:ring-inset',
+							CELL,
 							c === 0 && 'sticky z-10',
 							grabbed === column.id && cn(TINT, GRABBED, '*:opacity-45')
 						)}
@@ -617,15 +631,13 @@
 								type="button"
 								tabindex={-1}
 								data-row-open={rowId}
-								class="inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-sm bg-foreground/[0.06] px-1 hover:bg-foreground/10"
+								class={cn(TITLE_CHIP, 'hover:bg-foreground/10')}
 								onclick={() => onRowOpen(rowId)}
 							>
 								<RecordCell {column} {row} />
 							</button>
 						{:else if c === 0}
-							<span
-								class="inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-sm bg-foreground/[0.06] px-1"
-							>
+							<span class={TITLE_CHIP}>
 								<RecordCell {column} {row} />
 							</span>
 						{:else}
@@ -696,7 +708,7 @@
 			<div
 				role="gridcell"
 				class={cn(LINE, 'sticky z-10 flex items-center border-b-0')}
-				style="width: {pinned ? columnWidth(pinned) : 150}px; left: {SELECT_WIDTH}px"
+				style="width: {pinnedWidth || 150}px; left: {SELECT_WIDTH}px"
 			>
 				{@render footer()}
 			</div>
@@ -743,8 +755,7 @@
 		bind:this={viewport}
 		{@attach virtual.connect}
 		class="isolate max-h-[32rem] [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none"
-		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH +
-			(pinned ? columnWidth(pinned) : 0)}px"
+		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
 	>
 		<RecordGrid
 			rows={rows.length}
@@ -758,7 +769,7 @@
 			label={(key: string) => byId.get(key)?.header}
 			{controller}
 			aria-label={ariaLabel}
-			aria-rowcount={rows.length + 1}
+			aria-rowcount={rows.length + headRows}
 			aria-colcount={visible.length + 1}
 			style="width: {width}px"
 			class="min-w-full"
@@ -767,7 +778,8 @@
 				{@render headerRows(state.order, state.grabbed)}
 				{#if rowMenu}
 					<ContextMenu.Root
-						onOpenChange={(open) => {
+						onOpenChangeComplete={(open) => {
+							// After the close animation, or the menu fades out empty.
 							if (!open) menuTarget = null;
 						}}
 					>
@@ -825,7 +837,7 @@
 			<OptionPicker
 				options={pickingColumn.options}
 				value={isEmpty(value) ? null : String(value)}
-				variant={pickingColumn.type === 'person' ? 'person' : 'tag'}
+				variant={chipVariant(pickingColumn)}
 				aria-label={pickingColumn.header}
 				onPick={(next) => {
 					if (picking) onCellCommit?.(picking.rowId, picking.columnId, next);
@@ -848,17 +860,12 @@
 		align="start"
 		class="w-64"
 		onOpenAutoFocus={(event) => {
-			// After the column menu has handed focus back to its button, or the form would lose it again.
 			event.preventDefault();
-			setTimeout(() => filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus(), 50);
+			filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
 		}}
 		onCloseAutoFocus={(event) => {
 			event.preventDefault();
-			const anchor = filterAnchor as HTMLElement | null;
-			(anchor?.matches('button')
-				? anchor
-				: anchor?.querySelector<HTMLElement>('button:last-of-type')
-			)?.focus();
+			filterOpener?.focus();
 		}}
 	>
 		{#if filtering && filteringColumn}

@@ -6,10 +6,12 @@
 		NUMERIC_OPERATORS,
 		OPERATOR_LABELS,
 		VALUELESS,
+		chipVariant,
 		filterValueLabel,
 		inputAttrs,
 		inputKind,
 		operatorsFor,
+		optionOf,
 		parseNumber
 	} from './logic.js';
 	import OptionPicker from './option-picker.svelte';
@@ -80,7 +82,7 @@
 					<OptionPicker
 						options={column.options}
 						{value}
-						variant={column.type === 'person' ? 'person' : 'tag'}
+						variant={chipVariant(column)}
 						aria-label="Value for {column.header} {OPERATOR_LABELS[operator]}"
 						onPick={(next) => {
 							value = next;
@@ -99,9 +101,9 @@
 				>
 					{#if value}
 						<RecordChip
-							variant={column.type === 'person' ? 'person' : 'tag'}
+							variant={chipVariant(column)}
 							label={filterValueLabel(column, value)}
-							tone={column.options.find((o) => o.value === value)?.tone}
+							tone={optionOf(column, value)?.tone}
 						/>
 					{:else}
 						<span class="text-muted-foreground">Choose value</span>
