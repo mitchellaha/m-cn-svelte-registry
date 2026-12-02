@@ -9,6 +9,7 @@
 		{
 			"name": "copy-button",
 			"type": "registry:ui",
+			"categories": ["actions"],
 			"title": "Copy Button",
 			"description": "A button that copies text to the clipboard and shows a check for a moment.",
 			"dependencies": ["@lucide/svelte"],
@@ -28,6 +29,7 @@
 		{
 			"name": "icon-tile",
 			"type": "registry:ui",
+			"categories": ["data-display"],
 			"title": "Icon Tile",
 			"description": "A small bordered square that frames an icon, for row labels and lists.",
 			"dependencies": ["tailwind-variants"],
@@ -47,6 +49,7 @@
 		{
 			"name": "data-grid",
 			"type": "registry:ui",
+			"categories": ["layout"],
 			"title": "Data Grid Kit",
 			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu, a density select and a Display menu (density, an optional switch, optional column chips), plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
 			"dependencies": ["@lucide/svelte"],
@@ -108,6 +111,7 @@
 		{
 			"name": "bom-tree-grid",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "BOM Tree Grid",
 			"description": "Bill-of-materials data grid with multi-level tree rows. Cost, lead time and supply risk roll up from leaf parts; toolbar has search, depth buttons, supply filter and display options. Ships with a demo data file you can delete.",
 			"dependencies": ["@tanstack/svelte-table", "@lucide/svelte"],
@@ -156,6 +160,7 @@
 		{
 			"name": "treasury-waterfall-grid",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "Treasury Waterfall Grid",
 			"description": "Monthly cash waterfall data grid with Actuals, Plan and Variance tabs. Closing cash, operating movement, group totals, attainment rings and variance badges all derive from per-line monthly plan and actual inputs. Search, expand all, a line-group filter, a density setting and a month-range stepper drive it. Ships with a demo data file you can delete.",
 			"dependencies": ["@tanstack/svelte-table", "@lucide/svelte"],
@@ -225,6 +230,7 @@
 		{
 			"name": "status-badge",
 			"type": "registry:ui",
+			"categories": ["badges"],
 			"title": "Status Badge",
 			"description": "A badge with five status tones: ok, warn, crit, idle and hold. Adds the matching colour tokens (light and dark) to your stylesheet.",
 			"dependencies": ["tailwind-variants"],
@@ -282,6 +288,7 @@
 		{
 			"name": "star-rating",
 			"type": "registry:ui",
+			"categories": ["actions"],
 			"title": "Star Rating",
 			"description": "Star rating input on Bits UI's RatingGroup, with half stars, readonly and disabled states. From shadcn-svelte-extras (MIT, Aidan Bleser).",
 			"dependencies": ["@lucide/svelte", "bits-ui"],
@@ -309,6 +316,7 @@
 		{
 			"name": "compound-tag",
 			"type": "registry:ui",
+			"categories": ["badges"],
 			"title": "Compound Tag",
 			"description": "Key-value tag in two segments. Intents, minimal, two sizes, round, fill, icons, a remove button and an interactive mode.",
 			"dependencies": ["@lucide/svelte", "tailwind-variants"],
@@ -328,6 +336,7 @@
 		{
 			"name": "scope-switcher",
 			"type": "registry:block",
+			"categories": ["navigation"],
 			"title": "Scope Switcher",
 			"description": "Header chip that sets which projects the app shows. Opens a two-pane popover: pick all items or a group on the left, tick items in a searchable list on the right. Empty selection means everything. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -359,6 +368,7 @@
 		{
 			"name": "feature-menu",
 			"type": "registry:block",
+			"categories": ["navigation"],
 			"title": "Feature Menu",
 			"description": "Breadcrumb mega-menu: search, a modules column, screen cards with icon and description, and a pinned column with pin and unpin. Works in any Svelte app: pass an href builder or an onNavigate callback. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -390,6 +400,7 @@
 		{
 			"name": "command-palette",
 			"type": "registry:block",
+			"categories": ["navigation"],
 			"title": "Command Palette",
 			"description": "Cmd/Ctrl+K command dialog over modules, screens and an actions group. Registers its own shortcut and removes it on destroy. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -421,6 +432,7 @@
 		{
 			"name": "app-header",
 			"type": "registry:block",
+			"categories": ["navigation"],
 			"title": "App Header",
 			"description": "Top bar that composes the scope switcher, a module breadcrumb with the feature menu, a command palette trigger and a user menu. Snippets for the brand, extra buttons and extra user menu items. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -457,6 +469,7 @@
 		{
 			"name": "delta-pill",
 			"type": "registry:ui",
+			"categories": ["badges"],
 			"title": "Delta Pill",
 			"description": "A change pill: a trend icon and the move from a prior figure, green or red by direction. Percent figures read in points, the rest as a relative % or, with change=\"absolute\", as the gap itself with a unit (+0.5 kW). Optional hover with both windows and the change. Exports its delta and number-format helpers.",
 			"dependencies": ["@lucide/svelte"],
@@ -480,6 +493,7 @@
 		{
 			"name": "indicator",
 			"type": "registry:ui",
+			"categories": ["badges"],
 			"title": "Indicator",
 			"description": "A count or dot pinned to the corner of an icon, button or avatar. Counts above a maximum show as 99+.",
 			"dependencies": ["tailwind-variants"],
@@ -499,6 +513,7 @@
 		{
 			"name": "side-panel",
 			"type": "registry:ui",
+			"categories": ["layout"],
 			"title": "Side Panel",
 			"description": "A panel docked to the right of or below the page on wide screens. On narrow ones a right panel becomes a sheet and a bottom panel a drawer you can swipe away. Title, header actions, close button and a scrolling body, which `bodyRef` exposes for content portaled in from elsewhere.",
 			"dependencies": ["@lucide/svelte"],
@@ -518,6 +533,7 @@
 		{
 			"name": "metric-ledger",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "Metric Ledger",
 			"description": "A KPI table with a row per metric and a column per entity (org, region, product). Each cell shows its value with an optional SVG sparkline, a change pill against a prior figure and a note. Optional section bands, label hover notes and a per-row actions snippet. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -565,6 +581,7 @@
 		{
 			"name": "matrix-grid",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "Matrix Grid",
 			"description": "A grouped figures grid. Rows roll up under the dimensions you pick, figure columns sit under header bands, and group totals sum money and divide sums for rates. Column and group pickers, sort, per-column ranges, an advanced filter, search, row and column hover, a pinned label column, sticky header and total row, CSV export, paged or virtual scrolling rows, resizable columns that can fit the width, row checkboxes with a selection bar, and a pinned row menu. Ships with a demo data file you can delete.",
 			"dependencies": ["@tanstack/svelte-table", "@lucide/svelte"],
@@ -776,6 +793,7 @@
 		{
 			"name": "stat-card",
 			"type": "registry:ui",
+			"categories": ["cards"],
 			"title": "Stat Card",
 			"description": "A summary card: a coloured dot and label, a tinted count tag, a large figure and a caption. Becomes a pressable button when given onclick, for use as a filter.",
 			"dependencies": ["tailwind-variants"],
@@ -795,6 +813,7 @@
 		{
 			"name": "period-track",
 			"type": "registry:ui",
+			"categories": ["data-display"],
 			"title": "Period Track",
 			"description": "A row of thin bars, one per period (months, quarters), with coloured segments that may cross several bars, an optional marker at the end and a dense option that pulls the labels up to the bars. Takes plain numbers, so any time unit works.",
 			"dependencies": ["tailwind-variants"],
@@ -814,6 +833,7 @@
 		{
 			"name": "avatar-label",
 			"type": "registry:ui",
+			"categories": ["data-display"],
 			"title": "Avatar Label",
 			"description": "An avatar with a name, an optional second line and an optional presence dot, in four sizes from xs (20px) to lg. Falls back to initials on a colour picked from the name. An aside snippet sits after the name.",
 			"dependencies": [],
@@ -833,6 +853,7 @@
 		{
 			"name": "invoice-board",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "Invoice Board",
 			"description": "A receivables table grouped by next step, owner or status. Each row shows the balance (converted when foreign), a late or due badge, a month or quarter timeline, the expected pay date and outlook, the next step as a button or a wait note, and the owner. Quick scope, search with a shortcut, owner and outlook filters, a Display menu (compact density, one-line rows, column toggles), collapsible groups and row selection. Exports summarize() for stat cards and toCsv() for an export button. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -893,6 +914,7 @@
 		{
 			"name": "filter-bar",
 			"type": "registry:block",
+			"categories": ["data-grid"],
 			"title": "Filter Bar",
 			"description": "A stack of filter rows, each a button group: field, condition, value and a menu to duplicate or remove. Option fields pick one or many tinted chips, number fields compare or take a range, text fields match. Adding a filter opens its condition menu. Exports matchRules() to filter your rows. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
@@ -951,6 +973,7 @@
 		{
 			"name": "metric-card",
 			"type": "registry:ui",
+			"categories": ["cards"],
 			"title": "Metric Card",
 			"description": "A card with a tinted icon and title, meta text with an optional link chevron, a large figure with unit and a Delta Pill for the change from a prior figure, a caption, and a chart slot underneath.",
 			"dependencies": ["@lucide/svelte", "tailwind-variants"],
