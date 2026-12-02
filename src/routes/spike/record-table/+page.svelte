@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Spike, not published: every record-table prop the demo leaves out.
 	import { Button } from '#lib/components/ui/button/index.js';
+	import RecordFill from '$lib/registry/blocks/record-table/record-fill.svelte';
 	import RecordTable from '$lib/registry/blocks/record-table/record-table.svelte';
 	import {
 		accountColumns,
@@ -12,6 +13,10 @@
 	let open = $state<string | null>(null);
 	let log = $state('');
 	let none = $state(false);
+	let activeCell = $state<{ rowId: string; columnId: string } | null>({
+		rowId: 'a3',
+		columnId: 'stage'
+	});
 
 	// Renewal is read-only here, so a click reports onCellOpen.
 	const columns = accountColumns.map((c) => (c.id === 'renewal' ? { ...c, editable: false } : c));
@@ -23,6 +28,7 @@
 		getRowId={(r) => r.id}
 		density="compact"
 		openRowId={open}
+		bind:activeCell
 		onRowOpen={(id) => (open = id)}
 		onCellOpen={(rowId, columnId) => (log = `cell open ${rowId} ${columnId}`)}
 		onActiveCellChange={(cell) => (log = `active ${cell?.rowId} ${cell?.columnId}`)}
@@ -36,9 +42,17 @@
 	>
 		{#snippet toolbar()}
 			<Button variant="outline" size="sm" onclick={() => (none = !none)}>Toggle rows</Button>
+			<Button
+				variant="outline"
+				size="sm"
+				data-jump
+				onclick={() => (activeCell = { rowId: rows[400].id, columnId: 'seats' })}
+			>
+				Jump to row 401
+			</Button>
 		{/snippet}
-		{#snippet headerExtra(columnId)}
-			<span data-extra={columnId}>{columnId === 'company' ? '100%' : '50%'}</span>
+		{#snippet headerExtra({ filled })}
+			<RecordFill value={filled} />
 		{/snippet}
 		{#snippet addColumn()}
 			<button type="button" class="h-full px-2" data-add-column>+ Add column</button>
@@ -48,4 +62,8 @@
 		{/snippet}
 	</RecordTable>
 	<p data-log class="text-xs text-muted-foreground">{log}</p>
+	<p data-bound class="text-xs text-muted-foreground">
+		bound {activeCell?.rowId}
+		{activeCell?.columnId}
+	</p>
 </main>

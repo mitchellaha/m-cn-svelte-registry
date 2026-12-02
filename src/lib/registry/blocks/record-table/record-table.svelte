@@ -7,6 +7,7 @@
 		CellStatus,
 		ColumnFilter,
 		RecordTableData,
+		RecordView,
 		RowMenuTarget,
 		SortState
 	} from './types.js';
@@ -29,6 +30,14 @@
 		density?: Density;
 		/** The search text. Bindable. */
 		query?: string;
+		/** Named views for the picker in the toolbar. Picking one sets sort, filters, columns and density. */
+		views?: RecordView[];
+		/** The id of the view last picked. Bindable. */
+		view?: string;
+		/** "Save as new view" was picked. You get what the table shows now; name it and add it to `views`. */
+		onViewSave?: (state: Omit<RecordView, 'id' | 'name'>) => void;
+		/** The file name of the CSV the Export button saves, without `.csv`. `null` leaves the button out. */
+		exportName?: string | null;
 		/** An edit was made. Write `value` into your rows; the table does not change `data`. */
 		onCellCommit?: (
 			rowId: string,
@@ -42,6 +51,11 @@
 		/** The row shown as open, for example in a side panel. */
 		openRowId?: string | null;
 		onActiveCellChange?: (cell: CellRef | null) => void;
+		/**
+		 * The cell with the ring, which the arrow keys move. Bindable: set it to move the ring and
+		 * bring its row into view. Focus follows only when it is already in the grid.
+		 */
+		activeCell?: CellRef | null;
 		/** "Filter" was picked in a column menu. Return true to open your own filter instead. */
 		onColumnFilter?: (columnId: string) => boolean | void;
 		/** A saving dot or a saved check mark per cell. */
@@ -50,8 +64,11 @@
 		rowMenu?: Snippet<[RowMenuTarget]>;
 		/** Sits in the bar above the grid, after the search box. */
 		toolbar?: Snippet;
-		/** A second header row. It gets the column id. */
-		headerExtra?: Snippet<[string]>;
+		/**
+		 * A second header row. `filled` is how much of the column holds a value (0 to 1, over the
+		 * rows that show), which `RecordFill` draws as a bar.
+		 */
+		headerExtra?: Snippet<[{ columnId: string; filled: number }]>;
 		/** A last row under the records, like "+ Add row". */
 		footer?: Snippet;
 		/** Shown when there are no rows. */
@@ -70,6 +87,7 @@
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import { parseDate } from '@internationalized/date';
 	import type { GridCell } from '@ui-sdk/core';
+	import { untrack } from 'svelte';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
@@ -93,7 +111,8 @@
 		parseEdit,
 		searchRows,
 		sortRows,
-		textEditable
+		textEditable,
+		toCsv
 	} from './logic.js';
 	import OptionPicker from './option-picker.svelte';
 	import RecordAggregates from './record-aggregates.svelte';
@@ -106,6 +125,7 @@
 		RecordGridColumn,
 		createRecordGridController
 	} from './record-grid.js';
+	import RecordToolbar from './record-toolbar.svelte';
 	import RecordHeader, { type HeaderAction } from './record-header.svelte';
 	import type { FilterOperator, RecordColumn } from './types.js';
 	import { createVirtualRows } from './virtual-rows.svelte.js';
@@ -120,11 +140,16 @@
 		filters = $bindable([]),
 		density = $bindable('comfortable'),
 		query = $bindable(''),
+		views,
+		view = $bindable(),
+		onViewSave,
+		exportName = 'records',
 		onCellCommit,
 		onRowOpen,
 		onCellOpen,
 		openRowId = null,
 		onActiveCellChange,
+		activeCell = $bindable(null),
 		onColumnFilter,
 		cellStatus,
 		rowMenu,
@@ -202,8 +227,7 @@
 		else if (action === 'clear-sort') sort = null;
 		else if (action === 'hide') hidden = [...hidden, column.id];
 		else if (action === 'filter') {
-			if (onColumnFilter?.(column.id)) return;
-			openFilter(column.id, trigger);
+			requestFilter(column.id, trigger);
 		} else if (i >= 0) {
 			const to = action === 'left' ? i - 1 : i + 1;
 			if (to < 0 || to >= movableIds.length) return;
@@ -216,8 +240,20 @@
 	// ── Rows ─────────────────────────────────────────────────────────────────
 	// With no search text, showing or moving a column does not work the rows out again.
 	const searched = $derived(query.trim() ? searchRows(data.rows, visible, query) : data.rows);
-	const rows = $derived(sortRows(filterRows(searched, data.columns, filters), data.columns, sort));
+	const filtered = $derived(filterRows(searched, data.columns, filters));
+	const rows = $derived(sortRows(filtered, data.columns, sort));
 	const rowIds = $derived(rows.map(getRowId));
+	// Per column, the share of the rows that show which hold a value. Only worked out when the second header row shows.
+	const filled = $derived.by(() => {
+		const share: Record<string, number> = {};
+		if (!headerExtra) return share;
+		for (const column of visible) {
+			let count = 0;
+			for (const row of filtered) if (!isEmpty(column.accessor(row))) count++;
+			share[column.id] = filtered.length ? count / filtered.length : 0;
+		}
+		return share;
+	});
 	const headRows = $derived(headerExtra ? 2 : 1);
 	const rowHeight = $derived(density === 'compact' ? 28 : 32);
 
@@ -229,13 +265,50 @@
 		keep: () => active?.row ?? null
 	});
 
+	const refAt = (cell: GridCell | null): CellRef | null => {
+		const rowId = cell ? rowIds[cell.row] : undefined;
+		const column = cell ? visible[cell.col] : undefined;
+		return rowId !== undefined && column ? { rowId, columnId: column.id } : null;
+	};
+	const sameRef = (a: CellRef | null, b: CellRef | null) =>
+		a?.rowId === b?.rowId && a?.columnId === b?.columnId;
+
 	// The grid reports every change, also when a search or a filter leaves fewer rows than the active one.
 	function activeChange(cell: GridCell | null) {
 		active = cell;
-		const rowId = cell ? rowIds[cell.row] : undefined;
-		const column = cell ? visible[cell.col] : undefined;
-		onActiveCellChange?.(rowId !== undefined && column ? { rowId, columnId: column.id } : null);
+		const ref = refAt(cell);
+		if (!sameRef(ref, activeCell)) activeCell = ref;
+		onActiveCellChange?.(ref);
 	}
+
+	// Keeps `activeCell` and the ring on one cell. The ring holds its place, not its record.
+	function placeActive(external: boolean) {
+		const want = activeCell;
+		const at = refAt(active);
+		// Past the last row or column: the grid moves the ring back in and reports it.
+		if (sameRef(want, at) || (active && !at)) return;
+		const row = want ? rowIds.indexOf(want.rowId) : -1;
+		const col = want ? visible.findIndex((c) => c.id === want.columnId) : -1;
+		if (row >= 0 && col >= 0 && (external || !active)) {
+			if (viewport?.contains(document.activeElement)) controller.focusCell({ row, col });
+			else controller.setActive({ row, col });
+		} else if (active) {
+			// A cell that does not show, or a sort put another record under the ring.
+			activeCell = at;
+			onActiveCellChange?.(at);
+		}
+	}
+	// `activeCell` was set from outside.
+	$effect(() => {
+		void activeCell;
+		untrack(() => placeActive(true));
+	});
+	// The rows or columns changed under the ring.
+	$effect(() => {
+		void rowIds;
+		void visible;
+		untrack(() => placeActive(false));
+	});
 
 	// ── Row selection ────────────────────────────────────────────────────────
 	// While a drag runs, the selection shows only here. The parent gets it once, on release.
@@ -377,6 +450,11 @@
 	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
 	const filteringFilter = $derived(filters.find((f) => f.id === filtering?.filterId));
 
+	// The parent may take a column's filter over; otherwise the popup opens.
+	function requestFilter(columnId: string, opener: HTMLElement | null) {
+		if (!onColumnFilter?.(columnId)) openFilter(columnId, opener);
+	}
+
 	function openFilter(columnId: string, opener: HTMLElement | null, filterId?: string) {
 		returnTo = null;
 		filterOpener = opener;
@@ -395,6 +473,29 @@
 		};
 		filters = existing ? filters.map((f) => (f.id === existing.id ? next : f)) : [...filters, next];
 		filtering = null;
+	}
+
+	// ── Views and export ─────────────────────────────────────────────────────
+	function pickView(next: RecordView) {
+		sort = next.sort ?? null;
+		filters = next.filters ?? [];
+		hidden = next.hidden ?? [];
+		order = next.order;
+		if (next.density) density = next.density;
+		view = next.id;
+	}
+
+	function exportCsv() {
+		// The mark at the start makes a spreadsheet read the file as UTF-8.
+		const url = URL.createObjectURL(
+			new Blob(['\uFEFF', toCsv(rows, visible)], { type: 'text/csv;charset=utf-8' })
+		);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `${exportName}.csv`;
+		link.click();
+		// Some browsers start the download after the click returns.
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	}
 
 	// ── Row menu ─────────────────────────────────────────────────────────────
@@ -546,7 +647,7 @@
 						style:width="{columnWidth(column)}px"
 						style:left={c === 0 ? `${SELECT_WIDTH}px` : undefined}
 					>
-						{@render headerExtra(column.id)}
+						{@render headerExtra({ columnId: column.id, filled: filled[column.id] ?? 0 })}
 					</div>
 				{/each}
 				{#if trailingWidth}
@@ -721,25 +822,37 @@
 {/snippet}
 
 <DataGrid.Panel class={cn('overflow-hidden p-0', className)}>
-	<div class="flex items-center gap-2 border-b p-2">
-		<DataGrid.Search bind:value={query} aria-label="Search rows" class="max-w-64" />
+	<RecordToolbar
+		columns={data.columns}
+		shownColumns={visible.length}
+		rows={rows.length}
+		totalRows={data.rows.length}
+		selected={selection.length}
+		bind:query
+		bind:sort
+		filterCount={filters.length}
+		{views}
+		{view}
+		onViewPick={pickView}
+		onViewSave={onViewSave &&
+			(() => onViewSave({ sort, filters, hidden, order: fullOrder, density }))}
+		onFilter={requestFilter}
+		onExport={exportName === null ? undefined : exportCsv}
+	>
 		{@render toolbar?.()}
-		<span class="ml-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
-			{#if selection.length}{selection.length} selected ·{/if}
-			{rows.length}
-			{rows.length === 1 ? 'row' : 'rows'}
-		</span>
-		<DataGrid.DisplayMenu
-			bind:density
-			columns={fullOrder.flatMap((id) => {
-				const column = byId.get(id);
-				return column ? [{ id, label: column.header }] : [];
-			})}
-			bind:visible={
-				() => movableIds, (next) => (hidden = fullOrder.filter((id) => !next.includes(id)))
-			}
-		/>
-	</div>
+		{#snippet end()}
+			<DataGrid.DisplayMenu
+				bind:density
+				columns={fullOrder.flatMap((id) => {
+					const column = byId.get(id);
+					return column ? [{ id, label: column.header }] : [];
+				})}
+				bind:visible={
+					() => movableIds, (next) => (hidden = fullOrder.filter((id) => !next.includes(id)))
+				}
+			/>
+		{/snippet}
+	</RecordToolbar>
 
 	<RecordFilterBar
 		{filters}

@@ -23,7 +23,10 @@ import { fromControl } from './logic.js';
 export type RecordGridController = ReturnType<typeof createRecordGridController>;
 
 export const createRecordGridController = () =>
-	createController<{ focusCell: (cell: GridCell) => void }>();
+	createController<{
+		focusCell: (cell: GridCell) => void;
+		setActive: (cell: GridCell) => void;
+	}>();
 
 type RecordGridOptions = {
 	rows?: number;
@@ -123,6 +126,13 @@ export const recordGrid = definePrimitive({
 			range,
 			reorder,
 			focusCell: (cell: GridCell) => grid.focus(cell),
+			// Moves the tab stop and brings its row into view, without taking focus.
+			setActive(cell: GridCell) {
+				const options = context.options();
+				context.store.set({ active: cell, range: null });
+				options.reveal?.(cell);
+				options.onActiveChange?.(cell);
+			},
 			copy(event: ClipboardEvent) {
 				const read = context.options().cellText;
 				if (!read || !event.clipboardData) return;

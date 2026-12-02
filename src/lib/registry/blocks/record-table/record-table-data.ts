@@ -33,7 +33,10 @@ export const accountColumns: RecordColumn<Account>[] = [
 		accessor: (r) => r.company,
 		width: 220,
 		editable: true,
-		aggregate: 'count'
+		aggregate: 'count',
+		// No logo URLs in the sample data, so each row shows its first letter.
+		avatar: () => null,
+		placeholder: 'Company'
 	},
 	{
 		id: 'domain',

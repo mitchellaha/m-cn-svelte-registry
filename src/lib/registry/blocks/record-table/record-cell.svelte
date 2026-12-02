@@ -14,24 +14,41 @@
 
 {#if column.cell}
 	{@render column.cell(row)}
-{:else if column.type === 'boolean'}
-	<span class="inline-flex items-center gap-1">
-		{#if value === true}
-			<CheckIcon class="size-3.5 text-muted-foreground" />True
-		{:else}
-			<XIcon class="size-3.5 text-muted-foreground" />False
-		{/if}
-	</span>
-{:else if isEmpty(value)}
-	<!-- An empty cell stays empty. -->
-{:else if column.type === 'domain'}
-	<RecordChip variant="domain" label={text} />
-{:else if column.type === 'tag'}
-	<RecordChip variant="tag" label={text} tone={optionOf(column, value)?.tone} />
-{:else if column.type === 'person'}
-	<RecordChip variant="person" label={text} />
-{:else if column.type === 'number' || column.type === 'currency'}
-	<span class="ml-auto truncate tabular-nums">{text}</span>
 {:else}
-	<span class="truncate">{text}</span>
+	{#if column.avatar}
+		{@const src = column.avatar(row)}
+		<span
+			class="grid size-3.5 shrink-0 place-content-center overflow-hidden rounded-[3px] bg-muted text-[8px] leading-none font-semibold text-muted-foreground ring-1 ring-border ring-inset"
+			aria-hidden="true"
+		>
+			{#if src}
+				<img {src} alt="" class="size-full object-cover" loading="lazy" />
+			{:else}
+				{[...text.trim()][0]?.toUpperCase() ?? '?'}
+			{/if}
+		</span>
+	{/if}
+	{#if column.type === 'boolean'}
+		<span class="inline-flex items-center gap-1">
+			{#if value === true}
+				<CheckIcon class="size-3.5 text-muted-foreground" />True
+			{:else}
+				<XIcon class="size-3.5 text-muted-foreground" />False
+			{/if}
+		</span>
+	{:else if isEmpty(value)}
+		{#if column.placeholder}
+			<span class="truncate text-muted-foreground/70">{column.placeholder}</span>
+		{/if}
+	{:else if column.type === 'domain'}
+		<RecordChip variant="domain" label={text} />
+	{:else if column.type === 'tag'}
+		<RecordChip variant="tag" label={text} tone={optionOf(column, value)?.tone} />
+	{:else if column.type === 'person'}
+		<RecordChip variant="person" label={text} />
+	{:else if column.type === 'number' || column.type === 'currency'}
+		<span class="ml-auto truncate tabular-nums">{text}</span>
+	{:else}
+		<span class="truncate">{text}</span>
+	{/if}
 {/if}

@@ -205,6 +205,27 @@ export function fromControl(event: Event, cell: Element | null | undefined) {
 	return !!control && control !== cell && (!cell || cell.contains(control));
 }
 
+// ── Export ───────────────────────────────────────────────────────────────
+
+/** The rows as CSV: numbers and dates as stored, options by their label. */
+export function toCsv<T>(rows: T[], columns: RecordColumn<T>[]) {
+	// A spreadsheet runs text that starts like a formula.
+	const quote = (raw: string) => {
+		const text = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+		return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+	};
+	const field = (column: RecordColumn<T>, row: T) => {
+		const value = column.accessor(row);
+		if (isEmpty(value)) return '';
+		if (typeof value !== 'string') return String(value);
+		return quote(column.type === 'date' ? value : cellText(column, row));
+	};
+	return [
+		columns.map((c) => quote(c.header)).join(','),
+		...rows.map((row) => columns.map((c) => field(c, row)).join(','))
+	].join('\r\n');
+}
+
 // ── Filters ──────────────────────────────────────────────────────────────
 
 export const OPERATOR_LABELS: Record<FilterOperator, string> = {

@@ -1,4 +1,5 @@
 import type { Component, Snippet } from 'svelte';
+import type { Density } from '$lib/registry/ui/data-grid/index.js';
 
 export type ColumnType =
 	'text' | 'number' | 'currency' | 'domain' | 'tag' | 'person' | 'date' | 'boolean';
@@ -25,6 +26,10 @@ export type RecordColumn<T> = {
 	editable?: boolean;
 	/** The keyboard a phone shows while editing. Defaults by type. */
 	inputType?: InputKind;
+	/** A small square in front of the value, like a logo: return an image URL, or nothing for the first letter. */
+	avatar?: (row: T) => string | null | undefined;
+	/** Muted text shown while the cell is empty. */
+	placeholder?: string;
 	/** Your own cell content, in place of the one drawn by `type`. */
 	cell?: Snippet<[T]>;
 	/** Sits after the header button, like a run button. */
@@ -81,6 +86,17 @@ export type RowMenuTarget = { rowId: string; rowIds: string[]; columnId: string 
 
 /** Keyed `${rowId}:${columnId}`. Shows a dot while saving and a check mark once saved. */
 export type CellStatus = Record<string, 'saving' | 'saved' | undefined>;
+
+/** A named way to look at the table. Picking one sets sort, filters and columns, and the density if it names one. The search text stays. */
+export type RecordView = {
+	id: string;
+	name: string;
+	sort?: SortState;
+	filters?: ColumnFilter[];
+	hidden?: string[];
+	order?: string[];
+	density?: Density;
+};
 
 export type RecordTableData<T> = {
 	rows: T[];

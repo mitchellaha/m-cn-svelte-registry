@@ -3,14 +3,32 @@
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+	import RecordFill from './record-fill.svelte';
 	import RecordTable from './record-table.svelte';
 	import { accountColumns, accountRows, type Account } from './record-table-data.js';
-	import type { CellStatus } from './types.js';
+	import type { CellStatus, RecordView } from './types.js';
 
 	let rows = $state<Account[]>(structuredClone(accountRows));
 	let selection = $state<string[]>([]);
 	let status = $state<CellStatus>({});
 	let last = $state('');
+	let view = $state('all');
+	let views = $state<RecordView[]>([
+		{ id: 'all', name: 'All accounts' },
+		{
+			id: 'renewals',
+			name: 'Renewing soon',
+			sort: { columnId: 'renewal', direction: 'asc' },
+			filters: [{ id: 'soon', columnId: 'renewal', operator: 'within', value: 'next-30' }],
+			hidden: ['fit']
+		},
+		{
+			id: 'won',
+			name: 'Won, by revenue',
+			sort: { columnId: 'revenue', direction: 'desc' },
+			filters: [{ id: 'won', columnId: 'stage', operator: 'is', value: 'won' }]
+		}
+	]);
 	// Ids for new rows only count up, so a delete never frees one for reuse.
 	let made = 0;
 	const timers: Record<string, ReturnType<typeof setTimeout>[]> = {};
@@ -64,6 +82,14 @@
 		data={{ rows, columns: accountColumns }}
 		getRowId={(r) => r.id}
 		bind:selection
+		{views}
+		bind:view
+		onViewSave={(state) => {
+			const id = `view-${++made}`;
+			views = [...views, { ...state, id, name: `My view ${views.length - 2}` }];
+			view = id;
+		}}
+		exportName="accounts"
 		cellStatus={status}
 		onCellCommit={commit}
 		onRowOpen={(id) => (last = `Opened ${rows.find((r) => r.id === id)?.company || 'a new row'}`)}
@@ -76,6 +102,9 @@
 			<ContextMenu.Item variant="destructive" onSelect={() => remove(rowIds)}>
 				<TrashIcon />Delete {rowIds.length > 1 ? `${rowIds.length} rows` : 'row'}
 			</ContextMenu.Item>
+		{/snippet}
+		{#snippet headerExtra({ filled })}
+			<RecordFill value={filled} />
 		{/snippet}
 		{#snippet footer()}
 			<button
