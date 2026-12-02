@@ -92,6 +92,11 @@ export function sortRows<T>(rows: T[], columns: RecordColumn<T>[], sort: SortSta
 		if (isEmpty(x) || isEmpty(y)) return Number(isEmpty(x)) - Number(isEmpty(y));
 		if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
 		if (typeof x === 'boolean' && typeof y === 'boolean') return (Number(x) - Number(y)) * sign;
+		if (column.type === 'date') {
+			const from = Date.parse(String(x));
+			const to = Date.parse(String(y));
+			if (!Number.isNaN(from) && !Number.isNaN(to)) return (from - to) * sign;
+		}
 		return collator.compare(String(x), String(y)) * sign;
 	});
 }
@@ -165,13 +170,9 @@ export function editText<T>(column: RecordColumn<T>, row: T) {
 
 // ── Editing input ────────────────────────────────────────────────────────
 
-/** Types a text editor opens for. Booleans toggle and columns with options open a picker. */
+/** Types a text editor opens for. Booleans toggle, dates open a calendar and columns with options a picker. */
 export const textEditable = (type: ColumnType) =>
-	type === 'text' ||
-	type === 'number' ||
-	type === 'currency' ||
-	type === 'domain' ||
-	type === 'date';
+	type === 'text' || type === 'number' || type === 'currency' || type === 'domain';
 
 export const inputKind = <T>(column: Pick<RecordColumn<T>, 'type' | 'inputType'>): InputKind =>
 	column.inputType ??
@@ -217,11 +218,17 @@ export const OPERATOR_LABELS: Record<FilterOperator, string> = {
 	empty: 'is empty',
 	notEmpty: 'is not empty',
 	isTrue: 'is true',
-	isFalse: 'is false'
+	isFalse: 'is false',
+	on: 'is',
+	before: 'is before',
+	after: 'is after',
+	between: 'is between',
+	within: 'is in'
 };
 
 export function operatorsFor(type: ColumnType): FilterOperator[] {
 	if (type === 'boolean') return ['isTrue', 'isFalse'];
+	if (type === 'date') return ['on', 'before', 'after', 'between', 'within', 'empty', 'notEmpty'];
 	if (type === 'number' || type === 'currency') return ['gt', 'lt', 'eq', 'empty', 'notEmpty'];
 	if (type === 'tag' || type === 'person') return ['is', 'isNot', 'empty', 'notEmpty'];
 	return ['contains', 'notContains', 'empty', 'notEmpty'];
@@ -231,6 +238,84 @@ export function operatorsFor(type: ColumnType): FilterOperator[] {
 export const VALUELESS = new Set<FilterOperator>(['empty', 'notEmpty', 'isTrue', 'isFalse']);
 
 export const NUMERIC_OPERATORS = new Set<FilterOperator>(['gt', 'lt', 'eq']);
+
+// ── Date filters ─────────────────────────────────────────────────────────
+// Days are compared as `YYYY-MM-DD` text, in UTC like the cells print them.
+
+export const DATE_OPERATORS = new Set<FilterOperator>([
+	'on',
+	'before',
+	'after',
+	'between',
+	'within'
+]);
+
+/** The periods of `within`. They are worked out when the rows are filtered, so a saved filter keeps up with the calendar. */
+export const PERIODS: Record<string, string> = {
+	today: 'today',
+	'this-week': 'this week',
+	'this-month': 'this month',
+	'next-30': 'the next 30 days',
+	'last-30': 'the last 30 days'
+};
+
+export const isDay = (text: string | undefined): text is string =>
+	!!text && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
+
+/** The day a cell holds, or '' when it holds no date. */
+export function dayOf(value: CellValue) {
+	if (typeof value !== 'string' || !value) return '';
+	if (isDay(value)) return value;
+	const parsed = new Date(value);
+	return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+}
+
+const formatDay = (day: string) => date.format(new Date(day));
+
+function addDays(day: string, days: number) {
+	const next = new Date(day);
+	next.setUTCDate(next.getUTCDate() + days);
+	return next.toISOString().slice(0, 10);
+}
+
+/** Today on the user's own calendar. */
+export function today() {
+	const now = new Date();
+	return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+		.toISOString()
+		.slice(0, 10);
+}
+
+/** The first and last day a date filter lets through. `null` while its value is not complete. */
+export function dateBounds(
+	operator: FilterOperator,
+	value: string,
+	now = today()
+): { from?: string; to?: string } | null {
+	if (operator === 'within') {
+		if (value === 'today') return { from: now, to: now };
+		if (value === 'next-30') return { from: now, to: addDays(now, 30) };
+		if (value === 'last-30') return { from: addDays(now, -30), to: now };
+		if (value === 'this-week') {
+			// Weeks start on Monday.
+			const weekday = (new Date(now).getUTCDay() + 6) % 7;
+			return { from: addDays(now, -weekday), to: addDays(now, 6 - weekday) };
+		}
+		if (value === 'this-month') {
+			const end = new Date(Date.UTC(Number(now.slice(0, 4)), Number(now.slice(5, 7)), 0));
+			return { from: `${now.slice(0, 8)}01`, to: end.toISOString().slice(0, 10) };
+		}
+		return null;
+	}
+	if (operator === 'between') {
+		const [a, b] = value.split('..');
+		return isDay(a) && isDay(b) ? { from: a < b ? a : b, to: a < b ? b : a } : null;
+	}
+	if (!isDay(value)) return null;
+	if (operator === 'on') return { from: value, to: value };
+	if (operator === 'before') return { to: addDays(value, -1) };
+	return { from: addDays(value, 1) };
+}
 
 export const parseNumber = (text: string) => Number(text.replace(/[\s,]/g, ''));
 
@@ -265,14 +350,32 @@ export function matches<T>(row: T, column: RecordColumn<T>, filter: ColumnFilter
 export function filterRows<T>(rows: T[], columns: RecordColumn<T>[], filters: ColumnFilter[]) {
 	const live = filters.flatMap((filter) => {
 		const column = columns.find((c) => c.id === filter.columnId);
-		return column && (VALUELESS.has(filter.operator) || filter.value.trim())
-			? [{ filter, column }]
+		if (!column) return [];
+		if (DATE_OPERATORS.has(filter.operator)) {
+			const bounds = dateBounds(filter.operator, filter.value);
+			if (!bounds) return [];
+			return [
+				(row: T) => {
+					const day = dayOf(column.accessor(row));
+					return !!day && (!bounds.from || day >= bounds.from) && (!bounds.to || day <= bounds.to);
+				}
+			];
+		}
+		return VALUELESS.has(filter.operator) || filter.value.trim()
+			? [(row: T) => matches(row, column, filter)]
 			: [];
 	});
 	if (!live.length) return rows;
-	return rows.filter((row) => live.every(({ filter, column }) => matches(row, column, filter)));
+	return rows.filter((row) => live.every((test) => test(row)));
 }
 
-/** The value as a filter chip shows it: an option's label for a column with options. */
-export const filterValueLabel = <T>(column: RecordColumn<T>, value: string) =>
-	optionOf(column, value)?.label ?? value;
+/** The value as a filter chip shows it: an option's label, a day or a period in words. '' while a range is not complete. */
+export function filterValueLabel<T>(column: RecordColumn<T>, value: string) {
+	if (column.type === 'date') {
+		if (PERIODS[value]) return PERIODS[value];
+		const [a, b] = value.split('..');
+		if (b !== undefined) return isDay(a) && isDay(b) ? `${formatDay(a)} and ${formatDay(b)}` : '';
+		if (isDay(a)) return formatDay(a);
+	}
+	return optionOf(column, value)?.label ?? value;
+}

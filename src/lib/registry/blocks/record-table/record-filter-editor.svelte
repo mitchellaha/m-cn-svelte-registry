@@ -1,15 +1,22 @@
 <script lang="ts" generics="T">
+	import { parseDate, type DateValue } from '@internationalized/date';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import {
+		DATE_OPERATORS,
 		NUMERIC_OPERATORS,
 		OPERATOR_LABELS,
+		PERIODS,
 		VALUELESS,
 		chipVariant,
+		dateBounds,
 		filterValueLabel,
 		inputAttrs,
 		inputKind,
+		isDay,
 		operatorsFor,
 		optionOf,
 		parseNumber
@@ -45,10 +52,23 @@
 	);
 	const uid = $props.id();
 
+	// ── Dates ────────────────────────────────────────────────────────────────
+	const dated = $derived(DATE_OPERATORS.has(operator));
+	// A value left over from another operator (a range under "is before") does not count.
+	const dateValue = $derived(dateBounds(operator, value) ? value : '');
+	const day = $derived(isDay(dateValue) ? parseDate(dateValue) : undefined);
+	// The calendar holds a range that is half picked; `value` gets it once both ends are set.
+	// svelte-ignore state_referenced_locally
+	const [from, to] = (initial?.value ?? '').split('..');
+	let range = $state<{ start: DateValue | undefined; end: DateValue | undefined }>({
+		start: isDay(from) && isDay(to) ? parseDate(from) : undefined,
+		end: isDay(from) && isDay(to) ? parseDate(to) : undefined
+	});
+
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		checked = true;
-		if (!invalid) onApply(operator, value);
+		if (!invalid) onApply(operator, dated ? dateValue : value);
 	}
 </script>
 
@@ -58,7 +78,7 @@
 		<Select.Trigger
 			class="w-full"
 			aria-label="Operator for {column.header}"
-			data-autofocus={needsValue ? undefined : ''}
+			data-autofocus={needsValue && !dated ? undefined : ''}
 		>
 			{OPERATOR_LABELS[operator]}
 		</Select.Trigger>
@@ -68,7 +88,32 @@
 			{/each}
 		</Select.Content>
 	</Select.Root>
-	{#if needsValue}
+	{#if operator === 'within'}
+		<Select.Root type="single" bind:value={() => dateValue, (next) => (value = next)}>
+			<Select.Trigger class="w-full" aria-label="Period for {column.header}">
+				{PERIODS[dateValue] ?? 'Choose period'}
+			</Select.Trigger>
+			<Select.Content>
+				{#each Object.entries(PERIODS) as [period, label] (period)}
+					<Select.Item value={period} {label} />
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	{:else if operator === 'between'}
+		<RangeCalendar
+			bind:value={range}
+			onValueChange={(next) => (value = next.start && next.end ? `${next.start}..${next.end}` : '')}
+			class="self-center p-1"
+			captionLayout="dropdown"
+		/>
+	{:else if dated}
+		<Calendar
+			type="single"
+			bind:value={() => day, (next) => (value = next ? next.toString() : '')}
+			class="self-center p-1"
+			captionLayout="dropdown"
+		/>
+	{:else if needsValue}
 		{#if column.options}
 			{#if picking}
 				<!-- Enter picks the option; it must not also submit the form. -->

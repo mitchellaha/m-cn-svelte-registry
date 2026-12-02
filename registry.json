@@ -916,8 +916,9 @@
 			"type": "registry:block",
 			"categories": ["data-grid"],
 			"title": "Record Table",
-			"description": "A spreadsheet-feel table for flat records. A pinned title column with a chip that opens the row, typed cells (text, number, currency, domain chip, tag, person, date, true/false), one tab stop with arrow keys, a block of cells by drag or Shift+arrows that copies as tab-separated text, click-to-edit with a searchable picker for options and a saving indicator, column filters with a chip bar, column reorder from a grip by drag or keyboard, a menu per column (sort, filter, move, hide), a hidden-columns menu, virtualized rows, row checkboxes you can drag across, a right-click row menu, search, and a Calculate figure per column. Snippets for the toolbar, a second header row, an add-row footer, the empty state and an add-column cell. Grid focus, the cell block, reorder and the virtualizer come from @ui-sdk/core (beta, pinned); add `@layer ui-sdk;` as the first line of your stylesheet. Ships with a demo data file you can delete.",
+			"description": "A spreadsheet-feel table for flat records. A pinned title column with a chip that opens the row, typed cells (text, number, currency, domain chip, tag, person, date, true/false), one tab stop with arrow keys, a block of cells by drag or Shift+arrows that copies as tab-separated text, click-to-edit with a searchable picker for options, a calendar for dates and a saving indicator, column filters with a chip bar (date columns filter by day, range or a period like the next 30 days, on a calendar), column reorder from a grip by drag or keyboard, a menu per column (sort, filter, move, hide), a hidden-columns menu, virtualized rows, row checkboxes you can drag across, a right-click row menu, search, and a Calculate figure per column. Snippets for the toolbar, a second header row, an add-row footer, the empty state and an add-column cell. Grid focus, the cell block, reorder and the virtualizer come from @ui-sdk/core (beta, pinned); add `@layer ui-sdk;` as the first line of your stylesheet. Ships with a demo data file you can delete.",
 			"dependencies": [
+				"@internationalized/date",
 				"@lucide/svelte",
 				"@ui-sdk/core@0.1.0-beta.23",
 				"@ui-sdk/svelte@0.1.0-beta.23"
@@ -925,12 +926,14 @@
 			"devDependencies": [],
 			"registryDependencies": [
 				"button",
+				"calendar",
 				"checkbox",
 				"command",
 				"context-menu",
 				"dropdown-menu",
 				"input",
 				"popover",
+				"range-calendar",
 				"select",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json"
 			],

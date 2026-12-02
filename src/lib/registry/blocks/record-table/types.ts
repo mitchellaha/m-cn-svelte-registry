@@ -53,6 +53,11 @@ export type FilterOperator =
 	| 'gt'
 	| 'lt'
 	| 'eq'
+	| 'on'
+	| 'before'
+	| 'after'
+	| 'between'
+	| 'within'
 	| 'empty'
 	| 'notEmpty'
 	| 'isTrue'
@@ -62,6 +67,10 @@ export type ColumnFilter = {
 	id: string;
 	columnId: string;
 	operator: FilterOperator;
+	/**
+	 * Text, a number as text, or an option's value. For the date operators: a day (`2027-03-01`),
+	 * two days for `between` (`2027-03-01..2027-03-31`), or a `within` period such as `next-30`.
+	 */
 	value: string;
 };
 

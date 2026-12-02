@@ -68,7 +68,9 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import { parseDate } from '@internationalized/date';
 	import type { GridCell } from '@ui-sdk/core';
+	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -80,6 +82,7 @@
 		cellText,
 		chipVariant,
 		columnWidth,
+		dayOf,
 		editText,
 		filterRows,
 		fromControl,
@@ -283,7 +286,7 @@
 		if (!column.editable) return onCellOpen?.(rowId, column.id);
 		if (column.type === 'boolean') {
 			onCellCommit?.(rowId, column.id, column.accessor(row) !== true);
-		} else if (column.options) {
+		} else if (column.options || column.type === 'date') {
 			returnTo = at;
 			picking = { rowId, columnId: column.id, anchor: cell };
 		} else {
@@ -679,7 +682,7 @@
 								class="pointer-events-none absolute top-1/2 right-1 grid size-[22px] -translate-y-1/2 place-content-center rounded-[5px] border bg-background text-muted-foreground opacity-0 transition-opacity duration-75 group-hover/cell:opacity-100 group-data-active/cell:opacity-100"
 								aria-hidden="true"
 							>
-								{#if column.options}
+								{#if column.options || column.type === 'date'}
 									<ChevronDownIcon class="size-3" />
 								{:else}
 									<PencilIcon class="size-3" />
@@ -826,13 +829,25 @@
 		customAnchor={picking?.anchor}
 		align="start"
 		sideOffset={2}
-		class="w-56 gap-0 p-0"
+		class={cn('gap-0 p-0', pickingColumn?.type === 'date' ? 'w-auto' : 'w-56')}
 		onCloseAutoFocus={(event) => {
 			event.preventDefault();
 			if (returnTo) controller.focusCell(returnTo);
 		}}
 	>
-		{#if picking && pickingColumn?.options}
+		{#if picking && pickingColumn?.type === 'date' && !pickingColumn.options}
+			{@const day = pickingRow ? dayOf(pickingColumn.accessor(pickingRow)) : ''}
+			<Calendar
+				type="single"
+				value={day ? parseDate(day) : undefined}
+				onValueChange={(next) => {
+					if (picking && next) onCellCommit?.(picking.rowId, picking.columnId, next.toString());
+					picking = null;
+				}}
+				captionLayout="dropdown"
+				initialFocus
+			/>
+		{:else if picking && pickingColumn?.options}
 			{@const value = pickingRow ? pickingColumn.accessor(pickingRow) : null}
 			<OptionPicker
 				options={pickingColumn.options}
