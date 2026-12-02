@@ -912,6 +912,107 @@
 			]
 		},
 		{
+			"name": "record-table",
+			"type": "registry:block",
+			"categories": ["data-grid"],
+			"title": "Record Table",
+			"description": "A spreadsheet-feel table for flat records. A pinned title column with a chip that opens the row, typed cells (text, number, currency, domain chip, tag, person, date, true/false), one tab stop with arrow keys, a block of cells by drag or Shift+arrows that copies as tab-separated text, click-to-edit with a searchable picker for options and a saving indicator, column filters with a chip bar, column reorder from a grip by drag or keyboard, a menu per column (sort, filter, move, hide), a hidden-columns menu, virtualized rows, row checkboxes you can drag across, a right-click row menu, search, and a Calculate figure per column. Snippets for the toolbar, a second header row, an add-row footer, the empty state and an add-column cell. Grid focus, the cell block, reorder and the virtualizer come from @ui-sdk/core (beta, pinned); add `@layer ui-sdk;` as the first line of your stylesheet. Ships with a demo data file you can delete.",
+			"dependencies": [
+				"@lucide/svelte",
+				"@ui-sdk/core@0.1.0-beta.23",
+				"@ui-sdk/svelte@0.1.0-beta.23"
+			],
+			"devDependencies": [],
+			"registryDependencies": [
+				"button",
+				"checkbox",
+				"command",
+				"context-menu",
+				"dropdown-menu",
+				"input",
+				"popover",
+				"select",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json"
+			],
+			"files": [
+				{
+					"path": "src/lib/registry/blocks/record-table/record-table.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-table.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-table-demo.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-table-demo.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-table-data.ts",
+					"type": "registry:component",
+					"target": "record-table/record-table-data.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/types.ts",
+					"type": "registry:component",
+					"target": "record-table/types.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/logic.ts",
+					"type": "registry:component",
+					"target": "record-table/logic.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-grid.ts",
+					"type": "registry:component",
+					"target": "record-table/record-grid.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-cell.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-cell.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-chip.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-chip.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-header.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-header.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-aggregates.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-aggregates.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-filter-bar.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-filter-bar.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/record-filter-editor.svelte",
+					"type": "registry:component",
+					"target": "record-table/record-filter-editor.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/option-picker.svelte",
+					"type": "registry:component",
+					"target": "record-table/option-picker.svelte"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/drag-select.ts",
+					"type": "registry:component",
+					"target": "record-table/drag-select.ts"
+				},
+				{
+					"path": "src/lib/registry/blocks/record-table/virtual-rows.svelte.ts",
+					"type": "registry:component",
+					"target": "record-table/virtual-rows.svelte.ts"
+				}
+			]
+		},
+		{
 			"name": "filter-bar",
 			"type": "registry:block",
 			"categories": ["data-grid"],

@@ -12,3 +12,7 @@ bun.lockb
 /src/lib/components/ui/
 /src/lib/utils.ts
 /src/lib/hooks/
+
+# Installed by `npx skills add`; third-party files, not ours to format.
+.agents/
+skills-lock.json

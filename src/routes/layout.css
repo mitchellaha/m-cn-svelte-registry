@@ -1,3 +1,6 @@
+/* ui-sdk injects its behaviour CSS into this layer; declared first so every other style wins. */
+@layer ui-sdk;
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';

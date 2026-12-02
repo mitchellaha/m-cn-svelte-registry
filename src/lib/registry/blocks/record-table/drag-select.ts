@@ -1,0 +1,129 @@
+// Tick several rows by dragging down the checkbox column, as in a mail list.
+// Every row the pointer passes gets the state the first one got. Shift-click ticks
+// everything between the last box and this one. Near an edge the viewport scrolls.
+// A plain click without movement is left to the checkbox.
+
+export type DragSelectOptions = {
+	/** Row ids in display order. */
+	ids: () => string[];
+	selection: () => string[];
+	setSelection: (ids: string[]) => void;
+	/** The selection while the drag runs; `null` when it ends. */
+	preview: (ids: string[] | null) => void;
+	viewport: () => HTMLElement | null;
+};
+
+const EDGE = 36;
+const SPEED = 14;
+
+export function createDragSelect(options: DragSelectOptions) {
+	let anchor: number | null = null;
+	let cleanup: (() => void) | null = null;
+
+	// Keeps the display order, so the selection reads the same however it was made.
+	function pick(from: number, to: number, on: boolean, base: string[]) {
+		const list = options.ids();
+		const set = new Set(base);
+		for (const id of list.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+			if (on) set.add(id);
+			else set.delete(id);
+		}
+		return [
+			...base.filter((id) => set.has(id) && !list.includes(id)),
+			...list.filter((id) => set.has(id))
+		];
+	}
+
+	// The click that ends a drag or a shift-click must not toggle the box back.
+	function swallowNextClick() {
+		const stop = (event: MouseEvent) => {
+			event.preventDefault();
+			event.stopPropagation();
+		};
+		window.addEventListener('click', stop, { capture: true, once: true });
+		setTimeout(() => window.removeEventListener('click', stop, true), 0);
+	}
+
+	function pointerdown(event: PointerEvent, index: number) {
+		if (event.button !== 0 || event.pointerType === 'touch') return;
+		const id = options.ids()[index];
+		if (id === undefined) return;
+		const base = options.selection();
+
+		if (event.shiftKey && anchor !== null) {
+			event.preventDefault();
+			options.setSelection(pick(anchor, index, true, base));
+			anchor = index;
+			swallowNextClick();
+			return;
+		}
+
+		anchor = index;
+		const on = !base.includes(id);
+		let last = index;
+		let moved = false;
+		let pointer = { x: event.clientX, y: event.clientY };
+		let frame = 0;
+		let dirty = false;
+		let latest: string[] | null = null;
+		const viewport = options.viewport();
+
+		const update = () => {
+			const row = document
+				.elementFromPoint(pointer.x, pointer.y)
+				?.closest<HTMLElement>('[data-ri]');
+			const at = row ? Number(row.dataset.ri) : null;
+			if (at === null || at === last) return;
+			if (!moved) {
+				moved = true;
+				viewport?.setAttribute('data-drag-selecting', '');
+			}
+			last = at;
+			latest = pick(index, at, on, base);
+			options.preview(latest);
+		};
+
+		// One update a frame: the pointer moves more often than the screen paints.
+		const tick = () => {
+			if (dirty) {
+				dirty = false;
+				update();
+			}
+			if (viewport && moved) {
+				const box = viewport.getBoundingClientRect();
+				const dy = pointer.y < box.top + EDGE ? -SPEED : pointer.y > box.bottom - EDGE ? SPEED : 0;
+				if (dy) {
+					viewport.scrollTop += dy;
+					update();
+				}
+			}
+			frame = requestAnimationFrame(tick);
+		};
+		const move = (next: PointerEvent) => {
+			pointer = { x: next.clientX, y: next.clientY };
+			dirty = true;
+		};
+		const up = () => {
+			if (dirty) update();
+			if (latest) options.setSelection(latest);
+			options.preview(null);
+			cleanup?.();
+			if (moved) swallowNextClick();
+		};
+
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up, { once: true });
+		window.addEventListener('pointercancel', up, { once: true });
+		frame = requestAnimationFrame(tick);
+		cleanup = () => {
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			window.removeEventListener('pointercancel', up);
+			cancelAnimationFrame(frame);
+			viewport?.removeAttribute('data-drag-selecting');
+			cleanup = null;
+		};
+	}
+
+	return { pointerdown, destroy: () => cleanup?.() };
+}

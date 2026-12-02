@@ -1,0 +1,79 @@
+import type { Component, Snippet } from 'svelte';
+
+export type ColumnType =
+	'text' | 'number' | 'currency' | 'domain' | 'tag' | 'person' | 'date' | 'boolean';
+
+export type Aggregate =
+	'none' | 'count' | 'filled' | 'empty' | 'percentFilled' | 'sum' | 'avg' | 'min' | 'max';
+
+export type CellValue = string | number | boolean | null | undefined;
+
+export type TagTone = 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet';
+
+export type ColumnOption = { value: string; label?: string; tone?: TagTone };
+
+export type RecordColumn<T> = {
+	id: string;
+	header: string;
+	type: ColumnType;
+	accessor: (row: T) => CellValue;
+	/** Shown before the header text and in menus. */
+	icon?: Component<{ class?: string }>;
+	/** Pixels. Defaults to 150. */
+	width?: number;
+	/** A click, Enter, F2 or typing opens the cell. A boolean toggles; a column with `options` opens a picker. */
+	editable?: boolean;
+	/** The keyboard a phone shows while editing. Defaults by type. */
+	inputType?: InputKind;
+	/** Your own cell content, in place of the one drawn by `type`. */
+	cell?: Snippet<[T]>;
+	/** Sits after the header button, like a run button. */
+	headerAddon?: Snippet;
+	/** Extra items at the end of the column menu. Use `DropdownMenu.Item`. */
+	menuItems?: Snippet;
+	/** The footer figure this column starts with. The user can change it from the footer. */
+	aggregate?: Aggregate;
+	/** Choices of a tag or person column, with the dot colour of each tag. */
+	options?: ColumnOption[];
+	/** Formats numbers in cells and in the footer. Defaults by type. */
+	format?: (value: number) => string;
+	/** ISO 4217 code of a currency column. Defaults to USD. */
+	currency?: string;
+};
+
+export type SortState = { columnId: string; direction: 'asc' | 'desc' } | null;
+
+export type InputKind = 'text' | 'email' | 'tel' | 'url' | 'numeric' | 'decimal';
+
+export type FilterOperator =
+	| 'contains'
+	| 'notContains'
+	| 'is'
+	| 'isNot'
+	| 'gt'
+	| 'lt'
+	| 'eq'
+	| 'empty'
+	| 'notEmpty'
+	| 'isTrue'
+	| 'isFalse';
+
+export type ColumnFilter = {
+	id: string;
+	columnId: string;
+	operator: FilterOperator;
+	value: string;
+};
+
+export type CellRef = { rowId: string; columnId: string };
+
+/** What a row menu applies to: the row under the pointer, or the whole selection when it is part of it. */
+export type RowMenuTarget = { rowId: string; rowIds: string[]; columnId: string | null };
+
+/** Keyed `${rowId}:${columnId}`. Shows a dot while saving and a check mark once saved. */
+export type CellStatus = Record<string, 'saving' | 'saved' | undefined>;
+
+export type RecordTableData<T> = {
+	rows: T[];
+	columns: RecordColumn<T>[];
+};

@@ -11,6 +11,7 @@ import ScopeSwitcherDemo from '$lib/registry/blocks/scope-switcher/scope-switche
 import EnergyCardsDemo from '$lib/registry/blocks/energy-cards/energy-cards-demo.svelte';
 import FilterBarDemo from '$lib/registry/blocks/filter-bar/filter-bar-demo.svelte';
 import InvoiceBoardDemo from '$lib/registry/blocks/invoice-board/invoice-board-demo.svelte';
+import RecordTableDemo from '$lib/registry/blocks/record-table/record-table-demo.svelte';
 import TreasuryWaterfallGridDemo from '$lib/registry/blocks/treasury-waterfall-grid/treasury-waterfall-grid-demo.svelte';
 import CopyButtonDemo from './copy-button-demo.svelte';
 import DataGridDemo from './data-grid-demo.svelte';
@@ -58,6 +59,7 @@ export const demos: Record<string, Demo> = {
 	'period-track': { component: PeriodTrackDemo, height: 240, padded: false },
 	'avatar-label': { component: AvatarLabelDemo, height: 280, padded: false },
 	'invoice-board': { component: InvoiceBoardDemo, height: 1000, padded: true },
+	'record-table': { component: RecordTableDemo, height: 820, padded: true },
 	'filter-bar': { component: FilterBarDemo, height: 620, padded: true },
 	'metric-card': { component: MetricCardDemo, height: 620, padded: false },
 	'energy-cards': { component: EnergyCardsDemo, height: 1500, padded: true },

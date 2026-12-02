@@ -1,0 +1,88 @@
+<script lang="ts">
+	import CopyIcon from '@lucide/svelte/icons/copy';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
+	import RecordTable from './record-table.svelte';
+	import { accountColumns, accountRows, type Account } from './record-table-data.js';
+	import type { CellStatus } from './types.js';
+
+	let rows = $state<Account[]>(structuredClone(accountRows));
+	let selection = $state<string[]>([]);
+	let status = $state<CellStatus>({});
+	let last = $state('');
+
+	// The table reports an edit; the rows are ours to change. The timers stand in for a request.
+	function commit(rowId: string, columnId: string, value: string | number | boolean | null) {
+		rows = rows.map((r) => (r.id === rowId ? { ...r, [columnId]: value } : r));
+		const key = `${rowId}:${columnId}`;
+		status[key] = 'saving';
+		setTimeout(() => (status[key] = 'saved'), 600);
+		setTimeout(() => delete status[key], 1800);
+	}
+
+	function duplicate(rowIds: string[]) {
+		const copies = rows
+			.filter((r) => rowIds.includes(r.id))
+			.map((r, i) => ({
+				...r,
+				id: `${r.id}-copy-${rows.length + i}`,
+				company: `${r.company} (copy)`
+			}));
+		rows = [...rows, ...copies];
+	}
+
+	function remove(rowIds: string[]) {
+		rows = rows.filter((r) => !rowIds.includes(r.id));
+		selection = selection.filter((id) => !rowIds.includes(id));
+	}
+
+	function addRow() {
+		const blank: Account = {
+			id: `new-${rows.length + 1}`,
+			company: '',
+			domain: '',
+			stage: 'new',
+			owner: null,
+			revenue: null,
+			seats: null,
+			renewal: null,
+			fit: false
+		};
+		rows = [...rows, blank];
+	}
+</script>
+
+<div class="flex flex-col gap-2">
+	<RecordTable
+		data={{ rows, columns: accountColumns }}
+		getRowId={(r) => r.id}
+		bind:selection
+		cellStatus={status}
+		onCellCommit={commit}
+		onRowOpen={(id) => (last = `Opened ${rows.find((r) => r.id === id)?.company || 'a new row'}`)}
+		aria-label="Accounts"
+	>
+		{#snippet rowMenu({ rowIds })}
+			<ContextMenu.Item onSelect={() => duplicate(rowIds)}>
+				<CopyIcon />Duplicate
+			</ContextMenu.Item>
+			<ContextMenu.Item variant="destructive" onSelect={() => remove(rowIds)}>
+				<TrashIcon />Delete {rowIds.length > 1 ? `${rowIds.length} rows` : 'row'}
+			</ContextMenu.Item>
+		{/snippet}
+		{#snippet footer()}
+			<button
+				type="button"
+				class="flex h-full w-full items-center gap-1 px-2 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+				onclick={addRow}
+			>
+				<PlusIcon class="size-3.5" />Add row
+			</button>
+		{/snippet}
+	</RecordTable>
+	<p class="text-xs text-muted-foreground" aria-live="polite">
+		{last ||
+			'Click a cell to edit. Arrows move, Shift or drag selects a block, drag the checkboxes to tick rows, right-click for actions.'}
+	</p>
+</div>
