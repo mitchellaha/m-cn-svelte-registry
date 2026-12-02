@@ -32,7 +32,10 @@
 		query?: string;
 		/** Named views for the picker in the toolbar. Picking one sets sort, filters, columns and density. */
 		views?: RecordView[];
-		/** The id of the view last picked. Bindable. */
+		/**
+		 * The id of the view last picked. Bindable. The picker reads "Custom view" once sort, filters,
+		 * columns or a density the view names no longer match it.
+		 */
 		view?: string;
 		/** "Save as new view" was picked. You get what the table shows now; name it and add it to `views`. */
 		onViewSave?: (state: Omit<RecordView, 'id' | 'name'>) => void;
@@ -112,7 +115,8 @@
 		searchRows,
 		sortRows,
 		textEditable,
-		toCsv
+		toCsv,
+		viewMatches
 	} from './logic.js';
 	import OptionPicker from './option-picker.svelte';
 	import RecordAggregates from './record-aggregates.svelte';
@@ -191,11 +195,11 @@
 	const pinned = $derived(data.columns.at(0));
 	const byId = $derived(new Map(data.columns.map((c) => [c.id, c])));
 	// Ids named in `order` first, then any it leaves out, so a new column still shows.
-	const fullOrder = $derived(
-		[...new Set([...(order ?? []), ...data.columns.map((c) => c.id)])].filter(
+	const orderOf = (ids: string[] = []) =>
+		[...new Set([...ids, ...data.columns.map((c) => c.id)])].filter(
 			(id) => byId.has(id) && id !== pinned?.id
-		)
-	);
+		);
+	const fullOrder = $derived(orderOf(order));
 	const movableIds = $derived(fullOrder.filter((id) => !hidden.includes(id)));
 	const columnsFor = (ids: string[]) => [
 		...(pinned ? [pinned] : []),
@@ -484,6 +488,16 @@
 		if (next.density) density = next.density;
 		view = next.id;
 	}
+
+	// The picker names a view only while the table still shows what the view says.
+	const picked = $derived(views?.find((v) => v.id === view));
+	const edited = $derived(
+		!!picked &&
+			!viewMatches(
+				{ ...picked, order: orderOf(picked.order) },
+				{ sort, filters, hidden, order: fullOrder, density }
+			)
+	);
 
 	function exportCsv() {
 		// The mark at the start makes a spreadsheet read the file as UTF-8.
@@ -832,7 +846,7 @@
 		bind:sort
 		filterCount={filters.length}
 		{views}
-		{view}
+		view={edited ? undefined : view}
 		onViewPick={pickView}
 		onViewSave={onViewSave &&
 			(() => onViewSave({ sort, filters, hidden, order: fullOrder, density }))}

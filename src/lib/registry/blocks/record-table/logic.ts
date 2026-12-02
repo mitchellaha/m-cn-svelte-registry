@@ -6,6 +6,7 @@ import type {
 	FilterOperator,
 	InputKind,
 	RecordColumn,
+	RecordView,
 	SortState
 } from './types.js';
 
@@ -224,6 +225,37 @@ export function toCsv<T>(rows: T[], columns: RecordColumn<T>[]) {
 		columns.map((c) => quote(c.header)).join(','),
 		...rows.map((row) => columns.map((c) => field(c, row)).join(','))
 	].join('\r\n');
+}
+
+// ── Views ────────────────────────────────────────────────────────────────
+
+/** Whether the table still shows what `view` says. Filter ids do not count; density only if the view names one. */
+export function viewMatches(
+	view: RecordView,
+	now: {
+		sort: SortState;
+		filters: ColumnFilter[];
+		hidden: string[];
+		order: string[];
+		density: string;
+	}
+) {
+	const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+	const filters = view.filters ?? [];
+	return (
+		view.sort?.columnId === now.sort?.columnId &&
+		view.sort?.direction === now.sort?.direction &&
+		filters.length === now.filters.length &&
+		filters.every((f, i) => {
+			const other = now.filters[i];
+			return (
+				f.columnId === other.columnId && f.operator === other.operator && f.value === other.value
+			);
+		}) &&
+		same([...(view.hidden ?? [])].sort(), [...now.hidden].sort()) &&
+		same(view.order ?? [], now.order) &&
+		(!view.density || view.density === now.density)
+	);
 }
 
 // ── Filters ──────────────────────────────────────────────────────────────
