@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Viewport } from '../../../demos/index.js';
-	import { docs } from '../../../docs/index.js';
 	import type { TocItem } from '../../../docs/types.js';
 	import PreviewFrame from '../../../preview-frame.svelte';
 	import CodeBlock from './code-block.svelte';
@@ -13,7 +12,7 @@
 	let { data }: PageProps = $props();
 
 	let viewport = $state<Viewport>('desktop');
-	const entry = $derived(docs[data.name]);
+	const entry = $derived(data.entry);
 	const code = $derived('code' in data ? data.code : undefined);
 
 	const toc = $derived<TocItem[]>(
