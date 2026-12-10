@@ -20,8 +20,27 @@ export type RecordColumn<T> = {
 	accessor: (row: T) => CellValue;
 	/** Shown before the header text and in menus. */
 	icon?: Component<{ class?: string }>;
-	/** Pixels. Defaults to 150. */
+	/** Pixels. Defaults to 150. The user can drag it wider or narrower (see `widths`). */
 	width?: number;
+	/**
+	 * Takes the width left over when the columns are narrower than the table, so no blank space
+	 * shows at the right. Give it to the column with long, varying text (a description, a list of
+	 * tags). The first such column that shows grows; once the user resizes it, it keeps that width.
+	 */
+	grow?: boolean;
+	/** Pixels: the narrowest the user can drag it. Defaults to 60. */
+	minWidth?: number;
+	/**
+	 * Filter by picking from the values the column holds: a checkbox list with a count per value.
+	 * Tag and person columns always do; set it on a text column with a short list of values (a
+	 * tool name, a team). Leave it off for free text, which keeps "contains".
+	 */
+	facet?: boolean;
+	/**
+	 * The separate values of a cell that holds several (orgs, roles, tags), so a filter can pick
+	 * each one: "is any of" matches a row holding at least one picked value. Implies `facet`.
+	 */
+	values?: (row: T) => string[];
 	/** A click, Enter, F2 or typing opens the cell. A boolean toggles; a column with `options` opens a picker. */
 	editable?: boolean;
 	/** The keyboard a phone shows while editing. Defaults by type. */
@@ -55,9 +74,14 @@ export type FilterOperator =
 	| 'notContains'
 	| 'is'
 	| 'isNot'
+	| 'anyOf'
+	| 'noneOf'
 	| 'gt'
 	| 'lt'
+	| 'gte'
+	| 'lte'
 	| 'eq'
+	| 'range'
 	| 'on'
 	| 'before'
 	| 'after'
@@ -73,8 +97,10 @@ export type ColumnFilter = {
 	columnId: string;
 	operator: FilterOperator;
 	/**
-	 * Text, a number as text, or an option's value. For the date operators: a day (`2027-03-01`),
-	 * two days for `between` (`2027-03-01..2027-03-31`), or a `within` period such as `next-30`.
+	 * Text, a number as text, or an option's value. For `anyOf` and `noneOf`: a JSON list of
+	 * values (`["won","lost"]`). For `range`: two numbers, either side may be blank (`100..500`,
+	 * `100..`). For the date operators: a day (`2027-03-01`), two days for `between`
+	 * (`2027-03-01..2027-03-31`), or a `within` period such as `next-30`.
 	 */
 	value: string;
 };

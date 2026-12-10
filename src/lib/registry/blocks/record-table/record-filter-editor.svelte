@@ -5,52 +5,139 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { RangeCalendar } from '#lib/components/ui/range-calendar/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
+	import FacetList from './facet-list.svelte';
 	import {
 		DATE_OPERATORS,
+		LIST_OPERATORS,
 		NUMERIC_OPERATORS,
 		OPERATOR_LABELS,
 		PERIODS,
 		VALUELESS,
 		chipVariant,
 		dateBounds,
-		filterValueLabel,
+		facetsOf,
 		inputAttrs,
 		inputKind,
 		isDay,
+		isFaceted,
+		listOf,
 		operatorsFor,
-		optionOf,
-		parseNumber
+		parseNumber,
+		rangeOf,
+		toList
 	} from './logic.js';
-	import OptionPicker from './option-picker.svelte';
-	import RecordChip from './record-chip.svelte';
+	import { onDestroy } from 'svelte';
 	import type { ColumnFilter, FilterOperator, RecordColumn } from './types.js';
 
-	/** The form that adds or changes one column's filter. */
+	/**
+	 * The form for one column's filter. It applies as you go: every change calls `onChange`, and
+	 * the table filters at once. Clear removes the filter; Done (or Enter, or Escape) closes.
+	 */
 	let {
 		column,
 		initial,
-		onApply
+		all,
+		rows,
+		onChange,
+		onClear,
+		onDone
 	}: {
 		column: RecordColumn<T>;
 		initial?: Pick<ColumnFilter, 'operator' | 'value'>;
-		onApply: (operator: FilterOperator, value: string) => void;
+		/** Every record, so a value with no rows left still shows in the list. */
+		all: T[];
+		/** The records the other filters let through: the counts in the list. */
+		rows: T[];
+		onChange: (operator: FilterOperator, value: string) => void;
+		onClear: () => void;
+		onDone: () => void;
 	} = $props();
 
-	const operators = $derived(operatorsFor(column.type));
+	const operators = $derived(operatorsFor(column));
+	// A saved `is` or `isNot` on a column that picks from a list opens as the list it now is.
 	// svelte-ignore state_referenced_locally
-	let operator = $state<FilterOperator>(initial?.operator ?? operators[0] ?? 'contains');
+	const start = upgrade(initial);
 	// svelte-ignore state_referenced_locally
-	let value = $state(initial?.value ?? '');
-	let picking = $state(false);
-	// Validate late: on blur or submit first, then on every key once the error shows.
-	let checked = $state(false);
+	let operator = $state<FilterOperator>(start?.operator ?? operators[0] ?? 'contains');
+	let value = $state(start?.value ?? '');
 
-	const needsValue = $derived(!VALUELESS.has(operator));
-	const numeric = $derived(NUMERIC_OPERATORS.has(operator));
-	const invalid = $derived(
-		needsValue && numeric && (value.trim() === '' || Number.isNaN(parseNumber(value)))
+	function upgrade(filter: Pick<ColumnFilter, 'operator' | 'value'> | undefined) {
+		if (!filter || !isFaceted(column)) return filter;
+		if (filter.operator === 'is')
+			return { operator: 'anyOf' as const, value: toList([filter.value]) };
+		if (filter.operator === 'isNot')
+			return { operator: 'noneOf' as const, value: toList([filter.value]) };
+		return filter;
+	}
+
+	// Which input an operator takes; switching within one family keeps the value.
+	const familyOf = (op: FilterOperator) =>
+		LIST_OPERATORS.has(op)
+			? 'list'
+			: op === 'range'
+				? 'range'
+				: NUMERIC_OPERATORS.has(op)
+					? 'number'
+					: DATE_OPERATORS.has(op)
+						? op
+						: VALUELESS.has(op)
+							? 'none'
+							: 'text';
+	const family = $derived(familyOf(operator));
+
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	/** Tell the table now, or after a short pause while the user is still typing. */
+	function emit(next: string, typing = false) {
+		value = next;
+		clearTimeout(timer);
+		timer = undefined;
+		if (typing)
+			timer = setTimeout(() => {
+				timer = undefined;
+				onChange(operator, value);
+			}, 200);
+		else onChange(operator, value);
+	}
+
+	// Closing by a click outside must not drop what was typed in the last 200ms.
+	onDestroy(() => {
+		if (timer === undefined) return;
+		clearTimeout(timer);
+		onChange(operator, value);
+	});
+
+	function clear() {
+		clearTimeout(timer);
+		timer = undefined;
+		onClear();
+	}
+
+	function pickOperator(next: string) {
+		const op = next as FilterOperator;
+		const keep = familyOf(op) === family;
+		operator = op;
+		if (!keep) min = max = '';
+		emit(keep ? value : '');
+	}
+
+	const facets = $derived(family === 'list' ? facetsOf(column, all, rows) : []);
+	const variant = $derived(
+		column.type === 'tag' || column.type === 'person' ? chipVariant(column) : 'text'
 	);
-	const uid = $props.id();
+
+	// ── Numbers ──────────────────────────────────────────────────────────────
+	const numberInvalid = (s: string) => s.trim() !== '' && Number.isNaN(parseNumber(s));
+	// svelte-ignore state_referenced_locally
+	const [rangeMin = '', rangeMax = ''] = (initial?.operator === 'range' ? initial.value : '').split(
+		'..'
+	);
+	let min = $state(rangeMin);
+	let max = $state(rangeMax);
+	function setRange() {
+		emit(min.trim() || max.trim() ? `${min.trim()}..${max.trim()}` : '', true);
+	}
+	const rangeBad = $derived(numberInvalid(min) || numberInvalid(max));
+	const bounds = $derived(rangeOf(value));
 
 	// ── Dates ────────────────────────────────────────────────────────────────
 	const dated = $derived(DATE_OPERATORS.has(operator));
@@ -67,30 +154,91 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		checked = true;
-		if (!invalid) onApply(operator, dated ? dateValue : value);
+		clearTimeout(timer);
+		timer = undefined;
+		onChange(operator, value);
+		onDone();
 	}
 </script>
 
 <form class="flex flex-col gap-2" novalidate onsubmit={submit}>
-	<span class="text-[11px] font-medium text-muted-foreground">{column.header}</span>
-	<Select.Root type="single" bind:value={operator as string}>
-		<Select.Trigger
-			class="w-full"
-			aria-label="Operator for {column.header}"
-			data-autofocus={needsValue && !dated ? undefined : ''}
+	<div class="flex min-w-0 items-center gap-1">
+		<span class="truncate text-xs font-medium">{column.header}</span>
+		<Select.Root type="single" value={operator} onValueChange={pickOperator}>
+			<Select.Trigger
+				size="sm"
+				class="h-6 border-transparent bg-transparent px-1.5 text-muted-foreground shadow-none hover:bg-muted dark:bg-transparent"
+				aria-label="Operator for {column.header}"
+				data-autofocus={family === 'none' || dated ? '' : undefined}
+			>
+				{OPERATOR_LABELS[operator]}
+			</Select.Trigger>
+			<Select.Content>
+				{#each operators as option (option)}
+					<Select.Item value={option} label={OPERATOR_LABELS[option]} />
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+
+	{#if family === 'list'}
+		<!-- Enter toggles the highlighted value; it must not also submit the form. -->
+		<div
+			role="presentation"
+			onkeydown={(event) => {
+				if (event.key === 'Enter') event.preventDefault();
+			}}
 		>
-			{OPERATOR_LABELS[operator]}
-		</Select.Trigger>
-		<Select.Content>
-			{#each operators as option (option)}
-				<Select.Item value={option} label={OPERATOR_LABELS[option]} />
-			{/each}
-		</Select.Content>
-	</Select.Root>
-	{#if operator === 'within'}
-		<Select.Root type="single" bind:value={() => dateValue, (next) => (value = next)}>
-			<Select.Trigger class="w-full" aria-label="Period for {column.header}">
+			<FacetList
+				{facets}
+				{variant}
+				picked={listOf(value)}
+				aria-label="Values for {column.header} {OPERATOR_LABELS[operator]}"
+				onChange={(next) => emit(next.length ? toList(next) : '')}
+			/>
+		</div>
+	{:else if family === 'range'}
+		<div class="grid grid-cols-2 gap-2">
+			<Input
+				bind:value={min}
+				{...inputAttrs('decimal')}
+				placeholder="Min"
+				aria-label="{column.header} at least"
+				aria-invalid={numberInvalid(min)}
+				data-autofocus
+				oninput={setRange}
+			/>
+			<Input
+				bind:value={max}
+				{...inputAttrs('decimal')}
+				placeholder="Max"
+				aria-label="{column.header} at most"
+				aria-invalid={numberInvalid(max)}
+				oninput={setRange}
+			/>
+		</div>
+		{#if rangeBad}
+			<p class="text-xs text-destructive">Enter numbers, for example 100</p>
+		{:else if bounds.min !== undefined && bounds.max !== undefined && bounds.min > bounds.max}
+			<p class="text-xs text-muted-foreground">Min is above max, so no rows match.</p>
+		{/if}
+	{:else if family === 'number'}
+		<Input
+			{value}
+			{...inputAttrs('decimal')}
+			enterkeyhint="done"
+			placeholder="For example 100"
+			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
+			aria-invalid={numberInvalid(value)}
+			data-autofocus
+			oninput={(event) => emit(event.currentTarget.value, true)}
+		/>
+		{#if numberInvalid(value)}
+			<p class="text-xs text-destructive">Enter a number, for example 100</p>
+		{/if}
+	{:else if operator === 'within'}
+		<Select.Root type="single" value={dateValue} onValueChange={(next) => emit(next)}>
+			<Select.Trigger class="w-full" aria-label="Period for {column.header}" data-autofocus>
 				{PERIODS[dateValue] ?? 'Choose period'}
 			</Select.Trigger>
 			<Select.Content>
@@ -102,77 +250,31 @@
 	{:else if operator === 'between'}
 		<RangeCalendar
 			bind:value={range}
-			onValueChange={(next) => (value = next.start && next.end ? `${next.start}..${next.end}` : '')}
+			onValueChange={(next) => emit(next.start && next.end ? `${next.start}..${next.end}` : '')}
 			class="self-center p-1"
 			captionLayout="dropdown"
 		/>
 	{:else if dated}
 		<Calendar
 			type="single"
-			bind:value={() => day, (next) => (value = next ? next.toString() : '')}
+			bind:value={() => day, (next) => emit(next ? next.toString() : '')}
 			class="self-center p-1"
 			captionLayout="dropdown"
 		/>
-	{:else if needsValue}
-		{#if column.options}
-			{#if picking}
-				<!-- Enter picks the option; it must not also submit the form. -->
-				<div
-					role="presentation"
-					class="rounded-lg border"
-					onkeydown={(event) => {
-						if (event.key === 'Enter') event.preventDefault();
-					}}
-				>
-					<OptionPicker
-						options={column.options}
-						{value}
-						variant={chipVariant(column)}
-						aria-label="Value for {column.header} {OPERATOR_LABELS[operator]}"
-						onPick={(next) => {
-							value = next;
-							picking = false;
-						}}
-					/>
-				</div>
-			{:else}
-				<Button
-					variant="outline"
-					size="sm"
-					class="justify-start font-normal"
-					data-autofocus
-					aria-label="Value for {column.header} {OPERATOR_LABELS[operator]}"
-					onclick={() => (picking = true)}
-				>
-					{#if value}
-						<RecordChip
-							variant={chipVariant(column)}
-							label={filterValueLabel(column, value)}
-							tone={optionOf(column, value)?.tone}
-						/>
-					{:else}
-						<span class="text-muted-foreground">Choose value</span>
-					{/if}
-				</Button>
-			{/if}
-		{:else}
-			<Input
-				bind:value
-				{...inputAttrs(numeric ? 'decimal' : inputKind(column))}
-				enterkeyhint="done"
-				placeholder={numeric ? 'For example 100' : 'Value'}
-				aria-label="{column.header} {OPERATOR_LABELS[operator]}"
-				aria-invalid={checked && invalid}
-				aria-describedby={checked && invalid ? `${uid}-error` : undefined}
-				data-autofocus
-				onblur={() => {
-					if (value.trim()) checked = true;
-				}}
-			/>
-			{#if checked && invalid}
-				<p id="{uid}-error" class="text-xs text-destructive">Enter a number, for example 100</p>
-			{/if}
-		{/if}
+	{:else if family === 'text'}
+		<Input
+			{value}
+			{...inputAttrs(inputKind(column))}
+			enterkeyhint="done"
+			placeholder="Type to filter"
+			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
+			data-autofocus
+			oninput={(event) => emit(event.currentTarget.value, true)}
+		/>
 	{/if}
-	<Button type="submit" size="sm">Apply filter</Button>
+
+	<div class="flex items-center justify-between pt-0.5">
+		<Button type="button" variant="ghost" size="sm" onclick={clear}>Clear</Button>
+		<Button type="submit" size="sm">Done</Button>
+	</div>
 </form>

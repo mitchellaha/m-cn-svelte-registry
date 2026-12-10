@@ -7,12 +7,23 @@ import type {
 	InputKind,
 	RecordColumn,
 	RecordView,
-	SortState
+	SortState,
+	TagTone
 } from './types.js';
 
 export const isEmpty = (value: CellValue) => value === null || value === undefined || value === '';
 
 export const columnWidth = <T>(column: RecordColumn<T>) => column.width ?? 150;
+
+/** The narrowest and widest a column can be dragged, in pixels. */
+export const MIN_COLUMN_WIDTH = 60;
+export const MAX_COLUMN_WIDTH = 1200;
+
+export const minWidthOf = <T>(column: RecordColumn<T>) =>
+	Math.max(MIN_COLUMN_WIDTH, column.minWidth ?? MIN_COLUMN_WIDTH);
+
+export const clampWidth = (px: number, min = MIN_COLUMN_WIDTH) =>
+	Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(min, px)));
 
 export const isNumeric = <T>(column: RecordColumn<T>) =>
 	column.type === 'number' || column.type === 'currency';
@@ -265,9 +276,14 @@ export const OPERATOR_LABELS: Record<FilterOperator, string> = {
 	notContains: 'does not contain',
 	is: 'is',
 	isNot: 'is not',
+	anyOf: 'is any of',
+	noneOf: 'is none of',
 	gt: 'greater than',
 	lt: 'less than',
+	gte: 'at least',
+	lte: 'at most',
 	eq: 'equals',
+	range: 'between',
 	empty: 'is empty',
 	notEmpty: 'is not empty',
 	isTrue: 'is true',
@@ -279,21 +295,126 @@ export const OPERATOR_LABELS: Record<FilterOperator, string> = {
 	within: 'is in'
 };
 
-export function operatorsFor(type: ColumnType): FilterOperator[] {
+/** Whether the column filters by picking values from a list. */
+export const isFaceted = <T>(column: RecordColumn<T>) =>
+	column.type === 'tag' || column.type === 'person' || !!column.facet || !!column.values;
+
+/**
+ * The operators a column's filter offers, the default first. `is`, `isNot`, `gt` and `lt` are
+ * not offered any more but still match, so saved views keep working.
+ */
+export function operatorsFor<T>(
+	column: Pick<RecordColumn<T>, 'type' | 'facet' | 'values'>
+): FilterOperator[] {
+	const { type } = column;
 	if (type === 'boolean') return ['isTrue', 'isFalse'];
-	if (type === 'date') return ['on', 'before', 'after', 'between', 'within', 'empty', 'notEmpty'];
-	if (type === 'number' || type === 'currency') return ['gt', 'lt', 'eq', 'empty', 'notEmpty'];
-	if (type === 'tag' || type === 'person') return ['is', 'isNot', 'empty', 'notEmpty'];
+	if (type === 'date') return ['within', 'between', 'on', 'before', 'after', 'empty', 'notEmpty'];
+	if (type === 'number' || type === 'currency')
+		return ['range', 'gte', 'lte', 'eq', 'empty', 'notEmpty'];
+	if (isFaceted(column as RecordColumn<T>)) {
+		const list: FilterOperator[] = ['anyOf', 'noneOf'];
+		return type === 'tag' || type === 'person'
+			? [...list, 'empty', 'notEmpty']
+			: [...list, 'contains', 'notContains', 'empty', 'notEmpty'];
+	}
 	return ['contains', 'notContains', 'empty', 'notEmpty'];
+}
+
+/** The operator as a chip reads it: a range open at one end reads "at least" or "at most". */
+export function operatorLabel(filter: Pick<ColumnFilter, 'operator' | 'value'>) {
+	if (filter.operator === 'range') {
+		const { min, max } = rangeOf(filter.value);
+		if (min !== undefined && max === undefined) return OPERATOR_LABELS.gte;
+		if (max !== undefined && min === undefined) return OPERATOR_LABELS.lte;
+	}
+	return OPERATOR_LABELS[filter.operator];
 }
 
 /** Operators that take no value. */
 export const VALUELESS = new Set<FilterOperator>(['empty', 'notEmpty', 'isTrue', 'isFalse']);
 
-export const NUMERIC_OPERATORS = new Set<FilterOperator>(['gt', 'lt', 'eq']);
+export const NUMERIC_OPERATORS = new Set<FilterOperator>(['gt', 'lt', 'gte', 'lte', 'eq', 'range']);
+
+export const LIST_OPERATORS = new Set<FilterOperator>(['anyOf', 'noneOf']);
+
+/** The values of an `anyOf` or `noneOf` filter. A plain string is one value. */
+export function listOf(value: string): string[] {
+	if (!value.startsWith('[')) return value ? [value] : [];
+	try {
+		const parsed: unknown = JSON.parse(value);
+		return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+export const toList = (values: string[]) => JSON.stringify(values);
+
+/** The two ends of a number `range`. Either may be missing. */
+export function rangeOf(value: string): { min?: number; max?: number } {
+	const [a = '', b = ''] = value.split('..');
+	const read = (s: string) => (s.trim() === '' ? undefined : parseNumber(s));
+	const min = read(a);
+	const max = read(b);
+	return {
+		min: min === undefined || Number.isNaN(min) ? undefined : min,
+		max: max === undefined || Number.isNaN(max) ? undefined : max
+	};
+}
+
+/** The separate values a cell holds, as a filter compares them: lower-cased. */
+function cellValues<T>(column: RecordColumn<T>, row: T): string[] {
+	if (column.values) return column.values(row).map((v) => v.toLowerCase());
+	const value = column.accessor(row);
+	return isEmpty(value) ? [] : [String(value).toLowerCase()];
+}
+
+/** One value a column holds, for the filter's list: how often it shows in `rows`. */
+export type Facet = { value: string; label: string; count: number; tone?: TagTone };
+
+/**
+ * The values to pick from in a column's filter, with how many of `rows` hold each. A column's
+ * own options come first in their order; values found in the rows follow, most common first.
+ */
+export function facetsOf<T>(column: RecordColumn<T>, all: T[], rows: T[]): Facet[] {
+	// Keyed lower-cased, as a filter compares them: "PSC" and "psc" are one value, shown as first
+	// seen.
+	const counts = new Map<string, number>();
+	const seen = new Map<string, { value: string; label: string }>();
+	const add = (row: T, into: Map<string, number> | null) => {
+		const raw = column.values ? column.values(row) : [column.accessor(row)];
+		for (const v of raw) {
+			if (isEmpty(v as CellValue)) continue;
+			const value = String(v);
+			const key = value.toLowerCase();
+			if (into) into.set(key, (into.get(key) ?? 0) + 1);
+			else if (!seen.has(key))
+				seen.set(key, { value, label: column.values ? value : cellText(column, row) || value });
+		}
+	};
+	for (const row of all) add(row, null);
+	for (const row of rows) add(row, counts);
+	const options = column.options ?? [];
+	const known = new Set(options.map((o) => o.value.toLowerCase()));
+	const count = (value: string) => counts.get(value.toLowerCase()) ?? 0;
+	const found = [...seen.entries()]
+		.filter(([key]) => !known.has(key))
+		.map(([, v]) => v)
+		.sort((a, b) => count(b.value) - count(a.value) || collator.compare(a.value, b.value));
+	return [
+		...options.map((o) => ({
+			value: o.value,
+			label: o.label ?? o.value,
+			count: count(o.value),
+			tone: o.tone
+		})),
+		...found.map((v) => ({ ...v, count: count(v.value) }))
+	];
+}
 
 // ── Date filters ─────────────────────────────────────────────────────────
-// Days are compared as `YYYY-MM-DD` text, in UTC like the cells print them.
+// Days are compared as `YYYY-MM-DD` text. A plain day is taken as written (cells print it in
+// UTC, so it never shifts); a timestamp counts on the user's local calendar day.
 
 export const DATE_OPERATORS = new Set<FilterOperator>([
 	'on',
@@ -319,8 +440,12 @@ export const isDay = (text: string | undefined): text is string =>
 export function dayOf(value: CellValue) {
 	if (typeof value !== 'string' || !value) return '';
 	if (isDay(value)) return value;
+	// A timestamp falls on the user's own calendar day, as `today()` does: 8pm in Chicago is
+	// still today there, though it is already tomorrow in UTC.
 	const parsed = new Date(value);
-	return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+	if (Number.isNaN(parsed.getTime())) return '';
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
 }
 
 const formatDay = (day: string) => date.format(new Date(day));
@@ -379,24 +504,50 @@ export function matches<T>(row: T, column: RecordColumn<T>, filter: ColumnFilter
 	if (filter.operator === 'notEmpty') return !blank;
 	if (filter.operator === 'isTrue') return value === true;
 	if (filter.operator === 'isFalse') return value !== true;
+	if (LIST_OPERATORS.has(filter.operator)) {
+		const picked = listOf(filter.value).map((v) => v.toLowerCase());
+		if (!picked.length) return true;
+		const held = cellValues(column, row).some((v) => picked.includes(v));
+		return filter.operator === 'anyOf' ? held : !held;
+	}
 	const needle = filter.value.trim().toLowerCase();
 	if (!needle) return true;
+	if (filter.operator === 'range') {
+		const { min, max } = rangeOf(needle);
+		if (min === undefined && max === undefined) return true;
+		if (typeof value !== 'number') return false;
+		return (min === undefined || value >= min) && (max === undefined || value <= max);
+	}
 	if (NUMERIC_OPERATORS.has(filter.operator)) {
 		const n = parseNumber(needle);
 		if (Number.isNaN(n)) return true;
 		if (typeof value !== 'number') return false;
-		return filter.operator === 'gt'
-			? value > n
-			: filter.operator === 'lt'
-				? value < n
-				: value === n;
+		if (filter.operator === 'gt') return value > n;
+		if (filter.operator === 'lt') return value < n;
+		if (filter.operator === 'gte') return value >= n;
+		if (filter.operator === 'lte') return value <= n;
+		return value === n;
 	}
 	const text = blank ? '' : String(value).toLowerCase();
-	if (filter.operator === 'is') return text === needle;
-	if (filter.operator === 'isNot') return text !== needle;
+	if (filter.operator === 'is') return cellValues(column, row).includes(needle) || text === needle;
+	if (filter.operator === 'isNot')
+		return !cellValues(column, row).includes(needle) && text !== needle;
 	// Also what the cell shows: a date reads "Mar 1, 2027" but is stored as 2027-03-01.
 	const found = text.includes(needle) || cellText(column, row).toLowerCase().includes(needle);
 	return found !== (filter.operator === 'notContains');
+}
+
+/** Whether a filter narrows the rows yet: a valueless operator, or one with its value set. */
+export function isLive(filter: Pick<ColumnFilter, 'operator' | 'value'>) {
+	if (VALUELESS.has(filter.operator)) return true;
+	if (LIST_OPERATORS.has(filter.operator)) return listOf(filter.value).length > 0;
+	if (filter.operator === 'range') {
+		const { min, max } = rangeOf(filter.value);
+		return min !== undefined || max !== undefined;
+	}
+	if (DATE_OPERATORS.has(filter.operator))
+		return dateBounds(filter.operator, filter.value) !== null;
+	return filter.value.trim() !== '';
 }
 
 /** A filter that still waits for its value does not narrow the rows. */
@@ -414,9 +565,7 @@ export function filterRows<T>(rows: T[], columns: RecordColumn<T>[], filters: Co
 				}
 			];
 		}
-		return VALUELESS.has(filter.operator) || filter.value.trim()
-			? [(row: T) => matches(row, column, filter)]
-			: [];
+		return isLive(filter) ? [(row: T) => matches(row, column, filter)] : [];
 	});
 	if (!live.length) return rows;
 	return rows.filter((row) => live.every((test) => test(row)));
@@ -429,6 +578,24 @@ export function filterValueLabel<T>(column: RecordColumn<T>, value: string) {
 		const [a, b] = value.split('..');
 		if (b !== undefined) return isDay(a) && isDay(b) ? `${formatDay(a)} and ${formatDay(b)}` : '';
 		if (isDay(a)) return formatDay(a);
+	}
+	if (value.startsWith('[')) {
+		const names = listOf(value).map((v) => optionOf(column, v)?.label ?? v);
+		return names.length > 2
+			? `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+			: names.join(', ');
+	}
+	if (column.type === 'number' || column.type === 'currency') {
+		if (value.includes('..')) {
+			const { min, max } = rangeOf(value);
+			const show = (n: number) => formatNumber(column, n);
+			if (min !== undefined && max !== undefined) return `${show(min)} and ${show(max)}`;
+			if (min !== undefined) return show(min);
+			if (max !== undefined) return show(max);
+			return '';
+		}
+		const n = parseNumber(value);
+		return Number.isNaN(n) ? value : formatNumber(column, n);
 	}
 	return optionOf(column, value)?.label ?? value;
 }

@@ -7,7 +7,6 @@
 		AGGREGATE_SHORT,
 		aggregate,
 		aggregatesFor,
-		columnWidth,
 		isNumeric
 	} from './logic.js';
 	import type { Aggregate, RecordColumn } from './types.js';
@@ -18,6 +17,7 @@
 		rows,
 		chosen = $bindable({}),
 		width,
+		widthOf,
 		selectWidth,
 		trailingWidth = 0,
 		cellClass
@@ -28,6 +28,8 @@
 		chosen?: Record<string, Aggregate>;
 		/** Pixels: the width of the grid above. */
 		width: number;
+		/** Pixels: each column's width as the grid draws it (resized or grown). */
+		widthOf: (column: RecordColumn<T>) => number;
 		selectWidth: number;
 		trailingWidth?: number;
 		cellClass: string;
@@ -50,7 +52,7 @@
 		<div
 			role="gridcell"
 			class={cn(cellClass, 'flex border-t', c === 0 && 'sticky z-10')}
-			style:width="{columnWidth(column)}px"
+			style:width="{widthOf(column)}px"
 			style:left={c === 0 ? `${selectWidth}px` : undefined}
 		>
 			<DropdownMenu.Root>

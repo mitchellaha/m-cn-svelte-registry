@@ -13,7 +13,8 @@
 </script>
 
 {#if column.cell}
-	{@render column.cell(row)}
+	<!-- Your content is clipped to the cell, as the built-in types truncate theirs. -->
+	<span class="flex min-w-0 flex-1 items-center overflow-hidden">{@render column.cell(row)}</span>
 {:else}
 	{#if column.avatar}
 		{@const src = column.avatar(row)}

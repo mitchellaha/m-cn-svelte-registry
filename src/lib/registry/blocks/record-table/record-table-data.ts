@@ -32,6 +32,7 @@ export const accountColumns: RecordColumn<Account>[] = [
 		type: 'text',
 		accessor: (r) => r.company,
 		width: 220,
+		minWidth: 140,
 		editable: true,
 		aggregate: 'count',
 		// No logo URLs in the sample data, so each row shows its first letter.
@@ -45,6 +46,7 @@ export const accountColumns: RecordColumn<Account>[] = [
 		type: 'domain',
 		accessor: (r) => r.domain,
 		width: 200,
+		grow: true,
 		editable: true
 	},
 	{

@@ -28,6 +28,8 @@
 		filters?: ColumnFilter[];
 		/** Bindable. */
 		density?: Density;
+		/** Widths the user set by dragging a header edge, in pixels by column id. Bindable. */
+		widths?: Record<string, number>;
 		/** The search text. Bindable. */
 		query?: string;
 		/** Named views for the picker in the toolbar. Picking one sets sort, filters, columns and density. */
@@ -103,9 +105,11 @@
 		cellText,
 		chipVariant,
 		columnWidth,
+		minWidthOf,
 		dayOf,
 		editText,
 		filterRows,
+		isLive,
 		fromControl,
 		inputAttrs,
 		inputKind,
@@ -130,6 +134,7 @@
 		createRecordGridController
 	} from './record-grid.js';
 	import RecordToolbar from './record-toolbar.svelte';
+	import ColumnResizer from './column-resizer.svelte';
 	import RecordHeader, { type HeaderAction } from './record-header.svelte';
 	import type { FilterOperator, RecordColumn } from './types.js';
 	import { createVirtualRows } from './virtual-rows.svelte.js';
@@ -143,6 +148,7 @@
 		hidden = $bindable([]),
 		filters = $bindable([]),
 		density = $bindable('comfortable'),
+		widths = $bindable({}),
 		query = $bindable(''),
 		views,
 		view = $bindable(),
@@ -210,10 +216,27 @@
 	const trailingWidth = $derived(
 		(addColumn ? ADD_WIDTH : 0) + (hiddenColumns.length ? HIDDEN_WIDTH : 0)
 	);
-	const pinnedWidth = $derived(pinned ? columnWidth(pinned) : 0);
-	const width = $derived(
-		SELECT_WIDTH + visible.reduce((total, c) => total + columnWidth(c), 0) + trailingWidth
+	// A column's width before growing: what the user dragged it to, else its own.
+	const baseWidth = (column: RecordColumn<T>) =>
+		Math.max(minWidthOf(column), widths[column.id] ?? columnWidth(column));
+	const baseTotal = $derived(
+		SELECT_WIDTH + visible.reduce((total, c) => total + baseWidth(c), 0) + trailingWidth
 	);
+	// The viewport's inner width. The grow column takes what the others leave, so no blank
+	// filler shows; a column the user has resized keeps its width and no longer grows.
+	let viewportWidth = $state(0);
+	const grower = $derived(visible.find((c) => c.grow && widths[c.id] === undefined));
+	const spare = $derived(grower ? Math.max(0, Math.floor(viewportWidth - baseTotal)) : 0);
+	const widthOf = (column: RecordColumn<T>) => baseWidth(column) + (column === grower ? spare : 0);
+	const pinnedWidth = $derived(pinned ? widthOf(pinned) : 0);
+	const width = $derived(baseTotal + spare);
+
+	function resize(column: RecordColumn<T>, px: number) {
+		widths = { ...widths, [column.id]: px };
+	}
+	function resetWidth(column: RecordColumn<T>) {
+		widths = Object.fromEntries(Object.entries(widths).filter(([id]) => id !== column.id));
+	}
 
 	// A new order for the columns that show; hidden ones keep their place.
 	function reorder(next: string[]) {
@@ -445,14 +468,24 @@
 	}
 
 	// ── Filters ──────────────────────────────────────────────────────────────
-	let filtering = $state<{ columnId: string; filterId?: string; anchor: Element | null } | null>(
-		null
-	);
+	// `opened` keys the editor: it stays mounted while its own changes add and update the filter.
+	// `session` is a plain object made when the popup opens: the editor's changes go to it, so one
+	// it flushes while closing still lands on its own column, never on the next popup's.
+	type FilterSession = { columnId: string; filterId?: string };
+	// Raw, not a deep proxy: `change` writes to this very `session` object.
+	let filtering = $state.raw<{
+		columnId: string;
+		session: FilterSession;
+		change: (operator: FilterOperator, value: string) => void;
+		anchor: Element | null;
+		opened: number;
+	} | null>(null);
 	// Gets focus back when the filter popup closes: a column's menu button or a chip's edit button.
 	let filterOpener: HTMLElement | null = null;
 	let filterContent = $state<HTMLElement | null>(null);
 	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
-	const filteringFilter = $derived(filters.find((f) => f.id === filtering?.filterId));
+	// Read once, when the editor opens (as its starting value).
+	const filteringFilter = $derived(filters.find((f) => f.id === filtering?.session.filterId));
 
 	// The parent may take a column's filter over; otherwise the popup opens.
 	function requestFilter(columnId: string, opener: HTMLElement | null) {
@@ -463,21 +496,51 @@
 		returnTo = null;
 		filterOpener = opener;
 		// Under a column, the popup lines up with the whole header cell.
-		filtering = { columnId, filterId, anchor: opener?.closest('[data-th]') ?? opener };
+		const session: FilterSession = { columnId, filterId };
+		filtering = {
+			columnId,
+			session,
+			change: (operator, value) => changeFilter(session, operator, value),
+			anchor: opener?.closest('[data-th]') ?? opener,
+			opened: Date.now()
+		};
 	}
 
-	function applyFilter(operator: FilterOperator, value: string) {
-		if (!filtering) return;
-		const existing = filteringFilter;
+	// The editor applies as you go. A filter with no value yet is not kept, so clearing the last
+	// pick or the text removes it, and the chip bar never shows an empty filter.
+	function changeFilter(session: FilterSession, operator: FilterOperator, value: string) {
+		const existing = filters.find((f) => f.id === session.filterId);
+		if (!isLive({ operator, value })) {
+			if (existing) filters = filters.filter((f) => f.id !== existing.id);
+			session.filterId = undefined;
+			return;
+		}
 		const next = {
-			id: existing?.id ?? `f-${filtering.columnId}-${Date.now().toString(36)}`,
-			columnId: filtering.columnId,
+			id: existing?.id ?? `f-${session.columnId}-${Date.now().toString(36)}`,
+			columnId: session.columnId,
 			operator,
 			value
 		};
 		filters = existing ? filters.map((f) => (f.id === existing.id ? next : f)) : [...filters, next];
+		session.filterId = next.id;
+	}
+
+	function clearFilter() {
+		const id = filtering?.session.filterId;
+		if (id) filters = filters.filter((f) => f.id !== id);
 		filtering = null;
 	}
+
+	// What the list in the editor counts: the rows every other column's filter lets through.
+	const facetRows = $derived(
+		filtering
+			? filterRows(
+					searched,
+					data.columns,
+					filters.filter((f) => f.columnId !== filtering?.columnId)
+				)
+			: []
+	);
 
 	// ── Views and export ─────────────────────────────────────────────────────
 	function pickView(next: RecordView) {
@@ -546,6 +609,16 @@
 	}
 </script>
 
+{#snippet resizer(column: RecordColumn<T>)}
+	<ColumnResizer
+		width={widthOf(column)}
+		min={minWidthOf(column)}
+		label={column.header}
+		onResize={(px) => resize(column, px)}
+		onReset={() => resetWidth(column)}
+	/>
+{/snippet}
+
 {#snippet headerRows(order: string[], grabbed: string | null)}
 	{@const columns = columnsFor(order)}
 	<div role="rowgroup" class="sticky top-0 z-30 font-medium text-muted-foreground">
@@ -572,7 +645,7 @@
 						data-th={column.id}
 						aria-sort={ariaSort}
 						class={cn(LINE, 'group/head sticky z-10 flex')}
-						style="width: {columnWidth(column)}px; left: {SELECT_WIDTH}px"
+						style="width: {widthOf(column)}px; left: {SELECT_WIDTH}px"
 					>
 						<RecordHeader
 							{column}
@@ -581,13 +654,14 @@
 							instructionsId="{uid}-move"
 							onAction={(action, trigger) => headerAction(column, action, trigger)}
 						/>
+						{@render resizer(column)}
 					</div>
 				{:else}
 					<RecordGridColumn
 						value={column.id}
 						data-th={column.id}
 						aria-sort={ariaSort}
-						style="width: {columnWidth(column)}px"
+						style="width: {widthOf(column)}px"
 						class={cn(
 							LINE,
 							'group/head relative flex',
@@ -605,6 +679,7 @@
 							instructionsId="{uid}-move"
 							onAction={(action, trigger) => headerAction(column, action, trigger)}
 						/>
+						{@render resizer(column)}
 					</RecordGridColumn>
 				{/if}
 			{/each}
@@ -658,7 +733,7 @@
 					<div
 						role="columnheader"
 						class={cn(LINE, 'flex items-center overflow-hidden px-2', c === 0 && 'sticky z-10')}
-						style:width="{columnWidth(column)}px"
+						style:width="{widthOf(column)}px"
 						style:left={c === 0 ? `${SELECT_WIDTH}px` : undefined}
 					>
 						{@render headerExtra({ columnId: column.id, filled: filled[column.id] ?? 0 })}
@@ -735,7 +810,7 @@
 						data-col={column.id}
 						data-editing={edit ? '' : undefined}
 						aria-colindex={c + 2}
-						style="width: {columnWidth(column)}px{c === 0 ? `; left: ${SELECT_WIDTH}px` : ''}"
+						style="width: {widthOf(column)}px{c === 0 ? `; left: ${SELECT_WIDTH}px` : ''}"
 						class={cn(
 							CELL,
 							c === 0 && 'sticky z-10',
@@ -883,6 +958,7 @@
 
 	<div
 		bind:this={viewport}
+		bind:clientWidth={viewportWidth}
 		{@attach virtual.connect}
 		class="isolate max-h-[32rem] [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none"
 		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
@@ -938,6 +1014,7 @@
 			{rows}
 			bind:chosen
 			{width}
+			{widthOf}
 			selectWidth={SELECT_WIDTH}
 			{trailingWidth}
 			cellClass={LINE}
@@ -1000,22 +1077,29 @@
 		bind:ref={filterContent}
 		customAnchor={filtering?.anchor}
 		align="start"
-		class="w-64"
+		class="w-72"
 		onOpenAutoFocus={(event) => {
 			event.preventDefault();
 			filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
 		}}
 		onCloseAutoFocus={(event) => {
 			event.preventDefault();
+			// Bits remounts the focus scope while the popup opens, which also fires this. Only a real
+			// close hands focus back; otherwise it would pull focus out of the field just opened.
+			if (filtering) return;
 			filterOpener?.focus();
 		}}
 	>
 		{#if filtering && filteringColumn}
-			{#key `${filtering.columnId}-${filtering.filterId ?? 'new'}`}
+			{#key filtering.opened}
 				<RecordFilterEditor
 					column={filteringColumn}
 					initial={filteringFilter}
-					onApply={applyFilter}
+					all={data.rows}
+					rows={facetRows}
+					onChange={filtering.change}
+					onClear={clearFilter}
+					onDone={() => (filtering = null)}
 				/>
 			{/key}
 		{/if}

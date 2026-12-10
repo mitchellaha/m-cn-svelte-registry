@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import XIcon from '@lucide/svelte/icons/x';
-	import { OPERATOR_LABELS, VALUELESS, filterValueLabel } from './logic.js';
+	import { VALUELESS, filterValueLabel, operatorLabel } from './logic.js';
 	import type { ColumnFilter, RecordColumn } from './types.js';
 
 	/** The active filters as chips above the grid. A click edits one, × removes it. */
@@ -40,7 +40,7 @@
 					>
 						{#if column.icon}<column.icon class="size-3.5" />{/if}
 						<span class="font-medium text-foreground">{column.header}</span>
-						<span>{OPERATOR_LABELS[filter.operator]}</span>
+						<span>{operatorLabel(filter)}</span>
 						{#if !VALUELESS.has(filter.operator)}
 							<span class="text-foreground">{filterValueLabel(column, filter.value) || '…'}</span>
 						{/if}
