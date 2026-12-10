@@ -57,6 +57,7 @@
 					/>
 				{:else}
 					<NavRow {module} {active} {isPage} onNavigate={navigate} />
+					{#if module.badge}<Sidebar.MenuBadge>{module.badge}</Sidebar.MenuBadge>{/if}
 					{#if inline && module.screens.length}
 						<Sidebar.MenuSub class="me-0 border-l-0 pe-0">
 							{#each module.screens as screen (screen.id)}

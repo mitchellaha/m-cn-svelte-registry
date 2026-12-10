@@ -1,6 +1,9 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
-	import type { CommandPaletteAction } from '$lib/registry/blocks/command-palette/types.js';
+	import type {
+		CommandPaletteAction,
+		CommandPaletteLabels
+	} from '$lib/registry/blocks/command-palette/types.js';
 	import type {
 		AppShellData,
 		AppShellLabels,
@@ -34,6 +37,8 @@
 		/** State of the dark mode switch in the account menu. The consumer applies it. */
 		dark?: boolean;
 		labels?: Partial<AppShellLabels>;
+		/** Labels of the search palette (its group headings, placeholder). */
+		paletteLabels?: Partial<CommandPaletteLabels>;
 		/** Logo, shown at 16px. */
 		logo?: Snippet;
 		/** The page. */
@@ -86,6 +91,7 @@
 		sidebarOpen = $bindable(true),
 		dark = $bindable(false),
 		labels: labelOverrides,
+		paletteLabels,
 		logo,
 		children,
 		conversation,
@@ -429,6 +435,7 @@
 
 <CommandPalette
 	bind:open={searchOpen}
+	labels={paletteLabels}
 	data={{ modules: paletteModules, actions: data.actions }}
 	onSelect={(selection) => {
 		if (selection.type === 'action') return onAction?.(selection.action);

@@ -17,6 +17,9 @@ export type AppShellModule = AppShellScreen & {
 	alwaysOpen?: boolean;
 	/** A label for its screens rather than a page of its own, as bookmarks are. */
 	heading?: boolean;
+	/** Short tag at the end of the row, such as a count. Shown only while the row has no flyout
+	 *  (no screens, or its screens are open under it). Hidden when icons only. */
+	badge?: string;
 };
 
 export type AppShellMenuItem = {
