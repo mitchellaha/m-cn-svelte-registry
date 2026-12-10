@@ -21,10 +21,12 @@
 
 	let input = $state<HTMLElement | null>(null);
 	// Shown inside a form as well as a popup, so it takes focus itself.
-	$effect(() => input?.focus());
+	// preventScroll: the popup is not placed yet, and the page would jump to where it starts.
+	$effect(() => input?.focus({ preventScroll: true }));
 </script>
 
-<Command.Root value={value ?? ''} class="rounded-lg">
+<!-- No initial scroll: it runs before the popup is placed and scrolls the page instead. -->
+<Command.Root value={value ?? ''} class="rounded-lg" disableInitialScroll>
 	<Command.Input bind:ref={input} placeholder="Search" aria-label={ariaLabel} />
 	<Command.List class="max-h-64">
 		<Command.Empty>No results</Command.Empty>

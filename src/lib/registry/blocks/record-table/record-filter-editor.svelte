@@ -26,21 +26,19 @@
 		rangeOf,
 		toList
 	} from './logic.js';
-	import { onDestroy } from 'svelte';
 	import type { ColumnFilter, FilterOperator, RecordColumn } from './types.js';
 
 	/**
-	 * The form for one column's filter. It applies as you go: every change calls `onChange`, and
-	 * the table filters at once. Clear removes the filter; Done (or Enter, or Escape) closes.
+	 * The form for one column's filter. Nothing filters until Apply filter (or Enter) calls
+	 * `onApply`; closing it any other way drops the changes. Clear removes the filter.
 	 */
 	let {
 		column,
 		initial,
 		all,
 		rows,
-		onChange,
-		onClear,
-		onDone
+		onApply,
+		onClear
 	}: {
 		column: RecordColumn<T>;
 		initial?: Pick<ColumnFilter, 'operator' | 'value'>;
@@ -48,9 +46,8 @@
 		all: T[];
 		/** The records the other filters let through: the counts in the list. */
 		rows: T[];
-		onChange: (operator: FilterOperator, value: string) => void;
+		onApply: (operator: FilterOperator, value: string) => void;
 		onClear: () => void;
-		onDone: () => void;
 	} = $props();
 
 	const operators = $derived(operatorsFor(column));
@@ -85,32 +82,8 @@
 							: 'text';
 	const family = $derived(familyOf(operator));
 
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	/** Tell the table now, or after a short pause while the user is still typing. */
-	function emit(next: string, typing = false) {
-		value = next;
-		clearTimeout(timer);
-		timer = undefined;
-		if (typing)
-			timer = setTimeout(() => {
-				timer = undefined;
-				onChange(operator, value);
-			}, 200);
-		else onChange(operator, value);
-	}
-
-	// Closing by a click outside must not drop what was typed in the last 200ms.
-	onDestroy(() => {
-		if (timer === undefined) return;
-		clearTimeout(timer);
-		onChange(operator, value);
-	});
-
-	function clear() {
-		clearTimeout(timer);
-		timer = undefined;
-		onClear();
-	}
+	// The form's own value; the table only sees it on Apply.
+	const emit = (next: string) => (value = next);
 
 	function pickOperator(next: string) {
 		const op = next as FilterOperator;
@@ -134,7 +107,7 @@
 	let min = $state(rangeMin);
 	let max = $state(rangeMax);
 	function setRange() {
-		emit(min.trim() || max.trim() ? `${min.trim()}..${max.trim()}` : '', true);
+		emit(min.trim() || max.trim() ? `${min.trim()}..${max.trim()}` : '');
 	}
 	const rangeBad = $derived(numberInvalid(min) || numberInvalid(max));
 	const bounds = $derived(rangeOf(value));
@@ -154,10 +127,7 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		clearTimeout(timer);
-		timer = undefined;
-		onChange(operator, value);
-		onDone();
+		onApply(operator, value);
 	}
 </script>
 
@@ -231,7 +201,7 @@
 			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
 			aria-invalid={numberInvalid(value)}
 			data-autofocus
-			oninput={(event) => emit(event.currentTarget.value, true)}
+			oninput={(event) => emit(event.currentTarget.value)}
 		/>
 		{#if numberInvalid(value)}
 			<p class="text-xs text-destructive">Enter a number, for example 100</p>
@@ -269,12 +239,12 @@
 			placeholder="Type to filter"
 			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
 			data-autofocus
-			oninput={(event) => emit(event.currentTarget.value, true)}
+			oninput={(event) => emit(event.currentTarget.value)}
 		/>
 	{/if}
 
 	<div class="flex items-center justify-between pt-0.5">
-		<Button type="button" variant="ghost" size="sm" onclick={clear}>Clear</Button>
-		<Button type="submit" size="sm">Done</Button>
+		<Button type="button" variant="ghost" size="sm" onclick={onClear}>Clear</Button>
+		<Button type="submit" size="sm">Apply filter</Button>
 	</div>
 </form>

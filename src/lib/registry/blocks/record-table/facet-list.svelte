@@ -25,14 +25,16 @@
 	} = $props();
 
 	let input = $state<HTMLElement | null>(null);
-	$effect(() => input?.focus());
+	// preventScroll: the popup is not placed yet, and the page would jump to where it starts.
+	$effect(() => input?.focus({ preventScroll: true }));
 
 	function toggle(value: string) {
 		onChange(picked.includes(value) ? picked.filter((v) => v !== value) : [...picked, value]);
 	}
 </script>
 
-<Command.Root class="rounded-lg border" shouldFilter>
+<!-- No initial scroll: it runs before the popup is placed and scrolls the page instead. -->
+<Command.Root class="rounded-lg border" shouldFilter disableInitialScroll>
 	<Command.Input bind:ref={input} placeholder="Search values" aria-label={ariaLabel} />
 	<Command.List class="max-h-60">
 		<Command.Empty>No values</Command.Empty>

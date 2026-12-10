@@ -1,0 +1,313 @@
+import Columns from '../demos/record-table/columns.svelte';
+import Editing from '../demos/record-table/editing.svelte';
+import Filters from '../demos/record-table/filters.svelte';
+import Slots from '../demos/record-table/slots.svelte';
+import Views from '../demos/record-table/views.svelte';
+import type { ItemDocs } from './types.js';
+
+const DIR = 'src/routes/demos/record-table';
+
+const docs: ItemDocs = {
+	lead: 'A spreadsheet-feel table for flat records: typed cells, inline editing, filters, saved views and keyboard navigation.',
+	setup: [
+		{
+			text: 'Grid focus, the cell block, column reorder and the virtualizer come from `@ui-sdk/core` (beta, pinned). Add its layer as the first line of your stylesheet.',
+			snippet: { lang: 'css', file: 'src/app.css', code: '@layer ui-sdk;\n@import "tailwindcss";' }
+		},
+		{
+			text: 'The item ships with `record-table-data.ts`, the demo rows. Delete it once the table reads your own rows.'
+		}
+	],
+	usage: [
+		{
+			lang: 'svelte',
+			code: `<script lang="ts">
+  import RecordTable from '#lib/components/record-table/record-table.svelte';
+  import type { RecordColumn } from '#lib/components/record-table/types.js';
+
+  type Account = { id: string; company: string; revenue: number | null };
+
+  let rows = $state<Account[]>([]);
+
+  const columns: RecordColumn<Account>[] = [
+    { id: 'company', header: 'Company', type: 'text', accessor: (r) => r.company, editable: true },
+    { id: 'revenue', header: 'Revenue', type: 'currency', accessor: (r) => r.revenue, aggregate: 'sum' }
+  ];
+</script>
+
+<RecordTable
+  data={{ rows, columns }}
+  getRowId={(r) => r.id}
+  onCellCommit={(rowId, columnId, value) =>
+    (rows = rows.map((r) => (r.id === rowId ? { ...r, [columnId]: value } : r)))}
+/>`
+		}
+	],
+	features: [
+		{
+			title: 'Cells',
+			items: [
+				'Types: text, number, currency, domain chip, tag, person, date, true/false',
+				'Pinned title column with a chip that opens the row',
+				'Letter or logo square and a placeholder for the title',
+				'Your own cell content through a `cell` snippet'
+			]
+		},
+		{
+			title: 'Editing',
+			items: [
+				'Click, Enter, F2 or typing opens a cell',
+				'Searchable picker for options, a calendar for dates',
+				'Saving dot and saved check mark per cell',
+				'The table reports edits; your rows stay yours'
+			]
+		},
+		{
+			title: 'Filter, sort, search',
+			items: [
+				'Filters apply when you click Apply filter, shown in a chip bar',
+				'Pick any of or none of the values, with a count per value',
+				'Numbers: between, at least, at most',
+				'Dates: a day, a range, or a period like the next 30 days',
+				'Search box; sort and filter from each column menu'
+			]
+		},
+		{
+			title: 'Columns',
+			items: [
+				'Reorder by drag or keyboard from the grip',
+				'Resize from the header edge down to `minWidth`; double-click resets',
+				'A `grow` column takes the spare width',
+				'Menu per column: sort, filter, move, hide',
+				'Calculate figure per column in the footer'
+			]
+		},
+		{
+			title: 'Rows and keyboard',
+			items: [
+				'One tab stop; arrow keys move between cells',
+				'Select a block by drag or Shift+arrows; copy as tab-separated text',
+				'Row checkboxes you can drag across',
+				'Right-click (or Shift+F10) row menu',
+				'Virtualized rows'
+			]
+		},
+		{
+			title: 'Toolbar',
+			items: [
+				'Saved views; the picker reads "Custom view" once you change it',
+				'Column and row counts',
+				'Density and column visibility',
+				'CSV export of what shows'
+			]
+		}
+	],
+	examples: [
+		{
+			id: 'editing',
+			title: 'Editing',
+			description:
+				'Mark columns `editable` and write each `onCellCommit` into your rows. `cellStatus` shows a dot while saving and a check mark once saved.',
+			component: Editing,
+			file: `${DIR}/editing.svelte`
+		},
+		{
+			id: 'filters',
+			title: 'Filters',
+			description:
+				'Bind `filters` to start with some and read them back. Tag and person columns pick from their values; numbers take a range.',
+			component: Filters,
+			file: `${DIR}/filters.svelte`
+		},
+		{
+			id: 'views',
+			title: 'Saved views',
+			description:
+				'Each view sets sort, filters, hidden columns and density. `onViewSave` hands you the current state to name and add.',
+			component: Views,
+			file: `${DIR}/views.svelte`
+		},
+		{
+			id: 'columns',
+			title: 'Column layout',
+			description:
+				'Bind `order`, `hidden` and `widths` to keep the layout the user makes. Drag a header edge or the grip to try it.',
+			component: Columns,
+			file: `${DIR}/columns.svelte`
+		},
+		{
+			id: 'snippets',
+			title: 'Toolbar, header, footer and empty state',
+			description:
+				'`toolbar` adds buttons after the search box, `headerExtra` draws a second header row (here `RecordFill`), `footer` adds a last row and `empty` shows when there are no rows.',
+			component: Slots,
+			file: `${DIR}/slots.svelte`
+		}
+	],
+	api: [
+		{
+			title: 'RecordTable',
+			description: 'Props marked bindable can be read back with `bind:`.',
+			rows: [
+				{
+					name: 'data',
+					type: '{ rows: T[]; columns: RecordColumn<T>[] }',
+					description: '`columns[0]` is the title: pinned, cannot move or hide.'
+				},
+				{ name: 'getRowId', type: '(row: T) => string', description: 'A stable id per row.' },
+				{
+					name: 'onCellCommit',
+					type: '(rowId, columnId, value) => void',
+					description: 'An edit was made. Write it into your rows.'
+				},
+				{
+					name: 'selection',
+					type: 'string[]',
+					default: '[]',
+					description: 'Checked row ids. Bindable.'
+				},
+				{ name: 'sort', type: 'SortState', default: 'null', description: 'Bindable.' },
+				{ name: 'filters', type: 'ColumnFilter[]', default: '[]', description: 'Bindable.' },
+				{
+					name: 'order',
+					type: 'string[]',
+					description: 'Movable column ids in display order. Bindable.'
+				},
+				{
+					name: 'hidden',
+					type: 'string[]',
+					default: '[]',
+					description: 'Hidden column ids. Bindable.'
+				},
+				{
+					name: 'widths',
+					type: 'Record<string, number>',
+					default: '{}',
+					description: 'Widths the user dragged, by column id. Bindable.'
+				},
+				{ name: 'density', type: 'Density', default: "'comfortable'", description: 'Bindable.' },
+				{ name: 'query', type: 'string', default: "''", description: 'Search text. Bindable.' },
+				{ name: 'views', type: 'RecordView[]', description: 'Named views for the toolbar picker.' },
+				{ name: 'view', type: 'string', description: 'Id of the view last picked. Bindable.' },
+				{
+					name: 'onViewSave',
+					type: '(state) => void',
+					description: '"Save as new view" was picked.'
+				},
+				{
+					name: 'exportName',
+					type: 'string | null',
+					default: "'records'",
+					description: 'CSV file name; `null` hides Export.'
+				},
+				{
+					name: 'cellStatus',
+					type: 'CellStatus',
+					description: 'Saving dot or saved check per `rowId:columnId`.'
+				},
+				{ name: 'onRowOpen', type: '(rowId) => void', description: 'The title chip was pressed.' },
+				{
+					name: 'onCellOpen',
+					type: '(rowId, columnId) => void',
+					description: 'A cell that is not editable was pressed.'
+				},
+				{
+					name: 'openRowId',
+					type: 'string | null',
+					default: 'null',
+					description: 'The row shown as open, for example in a side panel.'
+				},
+				{
+					name: 'activeCell',
+					type: 'CellRef | null',
+					default: 'null',
+					description: 'The cell with the ring. Bindable; setting it scrolls to it.'
+				},
+				{
+					name: 'onColumnFilter',
+					type: '(columnId) => boolean | void',
+					description: 'Return true to open your own filter.'
+				},
+				{
+					name: 'rowMenu',
+					type: 'Snippet<[RowMenuTarget]>',
+					description: 'Right-click menu items. Use `ContextMenu.Item`.'
+				},
+				{ name: 'toolbar', type: 'Snippet', description: 'After the search box.' },
+				{
+					name: 'headerExtra',
+					type: 'Snippet<[{ columnId; filled }]>',
+					description: 'A second header row.'
+				},
+				{ name: 'footer', type: 'Snippet', description: 'A last row, like "Add row".' },
+				{ name: 'empty', type: 'Snippet', description: 'Shown when there are no rows.' },
+				{ name: 'addColumn', type: 'Snippet', description: 'A header cell after the last column.' }
+			]
+		},
+		{
+			title: 'RecordColumn',
+			rows: [
+				{ name: 'id', type: 'string', description: 'Unique per table.' },
+				{ name: 'header', type: 'string', description: 'Header text.' },
+				{
+					name: 'type',
+					type: 'ColumnType',
+					description: 'text, number, currency, domain, tag, person, date, boolean.'
+				},
+				{
+					name: 'accessor',
+					type: '(row: T) => CellValue',
+					description: 'Reads the value from a row.'
+				},
+				{
+					name: 'editable',
+					type: 'boolean',
+					description: 'Click, Enter, F2 or typing opens the cell.'
+				},
+				{
+					name: 'options',
+					type: 'ColumnOption[]',
+					description: 'Choices of a tag or person column, with tones.'
+				},
+				{ name: 'width', type: 'number', default: '150', description: 'Pixels.' },
+				{
+					name: 'minWidth',
+					type: 'number',
+					default: '60',
+					description: 'Narrowest the user can drag it.'
+				},
+				{ name: 'grow', type: 'boolean', description: 'Takes the spare width.' },
+				{ name: 'facet', type: 'boolean', description: 'Filter a text column by picking values.' },
+				{
+					name: 'values',
+					type: '(row: T) => string[]',
+					description: 'Separate values of a multi-value cell. Implies `facet`.'
+				},
+				{ name: 'aggregate', type: 'Aggregate', description: 'The footer figure it starts with.' },
+				{ name: 'icon', type: 'Component', description: 'Before the header text and in menus.' },
+				{
+					name: 'avatar',
+					type: '(row: T) => string | null',
+					description: 'Logo URL, or nothing for the first letter.'
+				},
+				{ name: 'placeholder', type: 'string', description: 'Muted text while empty.' },
+				{
+					name: 'format',
+					type: '(value: number) => string',
+					description: 'Formats numbers in cells and footer.'
+				},
+				{ name: 'currency', type: 'string', default: "'USD'", description: 'ISO 4217 code.' },
+				{
+					name: 'inputType',
+					type: 'InputKind',
+					description: 'The keyboard a phone shows while editing.'
+				},
+				{ name: 'cell', type: 'Snippet<[T]>', description: 'Your own cell content.' },
+				{ name: 'headerAddon', type: 'Snippet', description: 'After the header button.' },
+				{ name: 'menuItems', type: 'Snippet', description: 'Extra column menu items.' }
+			]
+		}
+	]
+};
+
+export default docs;

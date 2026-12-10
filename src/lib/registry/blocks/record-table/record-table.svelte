@@ -80,6 +80,12 @@
 		empty?: Snippet;
 		/** Sits in a header cell after the last column. */
 		addColumn?: Snippet;
+		/**
+		 * Fill the height the parent gives instead of stopping at 32rem: the rows scroll inside
+		 * whatever room is left. The parent sets the height (or a max-height) and lays the table
+		 * out as a flex column.
+		 */
+		fill?: boolean;
 		class?: string;
 		'aria-label'?: string;
 	};
@@ -168,6 +174,7 @@
 		footer,
 		empty,
 		addColumn,
+		fill = false,
 		class: className,
 		'aria-label': ariaLabel = 'Records'
 	}: RecordTableProps<T> = $props();
@@ -468,9 +475,8 @@
 	}
 
 	// ── Filters ──────────────────────────────────────────────────────────────
-	// `opened` keys the editor: it stays mounted while its own changes add and update the filter.
-	// `session` is a plain object made when the popup opens: the editor's changes go to it, so one
-	// it flushes while closing still lands on its own column, never on the next popup's.
+	// `opened` keys the editor, so each opening starts from the saved filter. `session` is made when
+	// the popup opens and names the filter that Apply replaces.
 	type FilterSession = { columnId: string; filterId?: string };
 	// Raw, not a deep proxy: `change` writes to this very `session` object.
 	let filtering = $state.raw<{
@@ -479,20 +485,31 @@
 		change: (operator: FilterOperator, value: string) => void;
 		anchor: Element | null;
 		opened: number;
+		start?: { operator: FilterOperator; value: string };
 	} | null>(null);
 	// Gets focus back when the filter popup closes: a column's menu button or a chip's edit button.
 	let filterOpener: HTMLElement | null = null;
 	let filterContent = $state<HTMLElement | null>(null);
 	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
 	// Read once, when the editor opens (as its starting value).
-	const filteringFilter = $derived(filters.find((f) => f.id === filtering?.session.filterId));
+	// A filter switched to another column or operator starts from `start`, not its old value.
+	const filteringFilter = $derived.by(() => {
+		if (filtering?.start) return filtering.start;
+		const saved = filters.find((f) => f.id === filtering?.session.filterId);
+		return saved?.columnId === filtering?.columnId ? saved : undefined;
+	});
 
 	// The parent may take a column's filter over; otherwise the popup opens.
 	function requestFilter(columnId: string, opener: HTMLElement | null) {
 		if (!onColumnFilter?.(columnId)) openFilter(columnId, opener);
 	}
 
-	function openFilter(columnId: string, opener: HTMLElement | null, filterId?: string) {
+	function openFilter(
+		columnId: string,
+		opener: HTMLElement | null,
+		filterId?: string,
+		start?: { operator: FilterOperator; value: string }
+	) {
 		returnTo = null;
 		filterOpener = opener;
 		// Under a column, the popup lines up with the whole header cell.
@@ -502,12 +519,13 @@
 			session,
 			change: (operator, value) => changeFilter(session, operator, value),
 			anchor: opener?.closest('[data-th]') ?? opener,
-			opened: Date.now()
+			opened: Date.now(),
+			start
 		};
 	}
 
-	// The editor applies as you go. A filter with no value yet is not kept, so clearing the last
-	// pick or the text removes it, and the chip bar never shows an empty filter.
+	// Apply writes the filter. One with no value is not kept, so applying an empty pick or empty
+	// text removes it, and the chip bar never shows an empty filter.
 	function changeFilter(session: FilterSession, operator: FilterOperator, value: string) {
 		const existing = filters.find((f) => f.id === session.filterId);
 		if (!isLive({ operator, value })) {
@@ -910,7 +928,7 @@
 	{/if}
 {/snippet}
 
-<DataGrid.Panel class={cn('overflow-hidden p-0', className)}>
+<DataGrid.Panel class={cn('overflow-hidden p-0', fill && 'flex min-h-0 flex-col', className)}>
 	<RecordToolbar
 		columns={data.columns}
 		shownColumns={visible.length}
@@ -918,14 +936,11 @@
 		totalRows={data.rows.length}
 		selected={selection.length}
 		bind:query
-		bind:sort
-		filterCount={filters.length}
 		{views}
 		view={edited ? undefined : view}
 		onViewPick={pickView}
 		onViewSave={onViewSave &&
 			(() => onViewSave({ sort, filters, hidden, order: fullOrder, density }))}
-		onFilter={requestFilter}
 		onExport={exportName === null ? undefined : exportCsv}
 	>
 		{@render toolbar?.()}
@@ -947,6 +962,9 @@
 		{filters}
 		columns={data.columns}
 		onEdit={(filter, anchor) => openFilter(filter.columnId, anchor, filter.id)}
+		onSwitch={(filter, anchor, columnId, operator) =>
+			openFilter(columnId, anchor, filter.id, { operator, value: '' })}
+		onChange={(next) => (filters = filters.map((f) => (f.id === next.id ? next : f)))}
 		onRemove={(id) => (filters = filters.filter((f) => f.id !== id))}
 		onClear={() => (filters = [])}
 	/>
@@ -960,7 +978,10 @@
 		bind:this={viewport}
 		bind:clientWidth={viewportWidth}
 		{@attach virtual.connect}
-		class="isolate max-h-[32rem] [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none"
+		class={cn(
+			'isolate [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none',
+			fill ? 'min-h-0 flex-initial' : 'max-h-[32rem]'
+		)}
 		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
 	>
 		<RecordGrid
@@ -1080,7 +1101,7 @@
 		class="w-72"
 		onOpenAutoFocus={(event) => {
 			event.preventDefault();
-			filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+			filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
 		}}
 		onCloseAutoFocus={(event) => {
 			event.preventDefault();
@@ -1097,9 +1118,11 @@
 					initial={filteringFilter}
 					all={data.rows}
 					rows={facetRows}
-					onChange={filtering.change}
+					onApply={(operator, value) => {
+						filtering?.change(operator, value);
+						filtering = null;
+					}}
 					onClear={clearFilter}
-					onDone={() => (filtering = null)}
 				/>
 			{/key}
 		{/if}

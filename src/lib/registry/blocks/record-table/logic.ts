@@ -337,6 +337,18 @@ export const NUMERIC_OPERATORS = new Set<FilterOperator>(['gt', 'lt', 'gte', 'lt
 
 export const LIST_OPERATORS = new Set<FilterOperator>(['anyOf', 'noneOf']);
 
+// Operators that read their value the same way, so switching between them keeps it.
+const SAME_VALUE: FilterOperator[][] = [
+	['anyOf', 'noneOf'],
+	['gte', 'lte', 'eq', 'gt', 'lt'],
+	['on', 'before', 'after'],
+	['contains', 'notContains', 'is', 'isNot']
+];
+
+/** Whether a filter can switch from one operator to the other and keep its value. */
+export const keepsValue = (from: FilterOperator, to: FilterOperator) =>
+	SAME_VALUE.some((family) => family.includes(from) && family.includes(to));
+
 /** The values of an `anyOf` or `noneOf` filter. A plain string is one value. */
 export function listOf(value: string): string[] {
 	if (!value.startsWith('[')) return value ? [value] : [];
