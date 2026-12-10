@@ -475,87 +475,87 @@
 	}
 
 	// ── Filters ──────────────────────────────────────────────────────────────
-	// `opened` keys the editor, so each opening starts from the saved filter. `session` is made when
-	// the popup opens and names the filter that Apply replaces.
-	type FilterSession = { columnId: string; filterId?: string };
-	// Raw, not a deep proxy: `change` writes to this very `session` object.
+	// The open filter popup. `filterId` names the filter that Apply replaces; `initial` is what the
+	// editor starts from, read once when it opens; `switched` marks a filter moved to another
+	// column or operator, which an empty Apply leaves as it was; `opened` keys the editor.
+	type FilterStart = { operator: FilterOperator; value: string };
 	let filtering = $state.raw<{
 		columnId: string;
-		session: FilterSession;
-		change: (operator: FilterOperator, value: string) => void;
+		filterId?: string;
+		initial?: FilterStart;
+		switched: boolean;
 		anchor: Element | null;
 		opened: number;
-		start?: { operator: FilterOperator; value: string };
 	} | null>(null);
-	// Gets focus back when the filter popup closes: a column's menu button or a chip's edit button.
+	// Gets focus back when the filter popup closes: a column's menu button or a chip's segment.
 	let filterOpener: HTMLElement | null = null;
 	let filterContent = $state<HTMLElement | null>(null);
 	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
-	// Read once, when the editor opens (as its starting value).
-	// A filter switched to another column or operator starts from `start`, not its old value.
-	const filteringFilter = $derived.by(() => {
-		if (filtering?.start) return filtering.start;
-		const saved = filters.find((f) => f.id === filtering?.session.filterId);
-		return saved?.columnId === filtering?.columnId ? saved : undefined;
-	});
 
-	// The parent may take a column's filter over; otherwise the popup opens.
+	// The parent may take a column's filter over; otherwise the popup opens, on the column's own
+	// filter if it has one, so Apply edits it instead of adding a second.
 	function requestFilter(columnId: string, opener: HTMLElement | null) {
-		if (!onColumnFilter?.(columnId)) openFilter(columnId, opener);
+		if (onColumnFilter?.(columnId)) return;
+		openFilter(columnId, opener, filters.find((f) => f.columnId === columnId)?.id);
 	}
 
+	/** `start` replaces the saved value, for a filter switched to another column or operator. */
 	function openFilter(
 		columnId: string,
 		opener: HTMLElement | null,
 		filterId?: string,
-		start?: { operator: FilterOperator; value: string }
+		start?: FilterStart
 	) {
 		returnTo = null;
 		filterOpener = opener;
-		// Under a column, the popup lines up with the whole header cell.
-		const session: FilterSession = { columnId, filterId };
+		const saved = filters.find((f) => f.id === filterId);
 		filtering = {
 			columnId,
-			session,
-			change: (operator, value) => changeFilter(session, operator, value),
+			filterId,
+			initial: start ?? (saved?.columnId === columnId ? saved : undefined),
+			switched: !!start,
+			// Under a column, the popup lines up with the whole header cell.
 			anchor: opener?.closest('[data-th]') ?? opener,
-			opened: Date.now(),
-			start
+			opened: Date.now()
 		};
 	}
 
-	// Apply writes the filter. One with no value is not kept, so applying an empty pick or empty
-	// text removes it, and the chip bar never shows an empty filter.
-	function changeFilter(session: FilterSession, operator: FilterOperator, value: string) {
-		const existing = filters.find((f) => f.id === session.filterId);
+	// Apply writes the filter and closes. One with no value is not kept, so applying an empty pick
+	// or empty text removes it, and the chip bar never shows an empty filter.
+	function applyFilter(operator: FilterOperator, value: string) {
+		if (!filtering) return;
+		const { columnId, filterId, switched } = filtering;
+		filtering = null;
+		const existing = filters.find((f) => f.id === filterId);
 		if (!isLive({ operator, value })) {
-			if (existing) filters = filters.filter((f) => f.id !== existing.id);
-			session.filterId = undefined;
+			if (existing && !switched) filters = filters.filter((f) => f.id !== existing.id);
 			return;
 		}
 		const next = {
-			id: existing?.id ?? `f-${session.columnId}-${Date.now().toString(36)}`,
-			columnId: session.columnId,
+			id: existing?.id ?? `f-${columnId}-${Date.now().toString(36)}`,
+			columnId,
 			operator,
 			value
 		};
-		filters = existing ? filters.map((f) => (f.id === existing.id ? next : f)) : [...filters, next];
-		session.filterId = next.id;
+		// One filter per column: a filter moved onto a column replaces the one already there.
+		const kept = filters.filter((f) => f.id === next.id || f.columnId !== columnId);
+		filters = existing ? kept.map((f) => (f.id === existing.id ? next : f)) : [...kept, next];
 	}
 
 	function clearFilter() {
-		const id = filtering?.session.filterId;
+		const id = filtering?.filterId;
 		if (id) filters = filters.filter((f) => f.id !== id);
 		filtering = null;
 	}
 
-	// What the list in the editor counts: the rows every other column's filter lets through.
+	// What the list in the editor counts: the rows every other filter lets through, leaving out
+	// this column's and the one Apply replaces.
 	const facetRows = $derived(
 		filtering
 			? filterRows(
 					searched,
 					data.columns,
-					filters.filter((f) => f.columnId !== filtering?.columnId)
+					filters.filter((f) => f.columnId !== filtering?.columnId && f.id !== filtering?.filterId)
 				)
 			: []
 	);
@@ -930,7 +930,8 @@
 
 <DataGrid.Panel class={cn('overflow-hidden p-0', fill && 'flex min-h-0 flex-col', className)}>
 	<RecordToolbar
-		columns={data.columns}
+		columns={columnsFor(fullOrder)}
+		bind:hidden
 		shownColumns={visible.length}
 		rows={rows.length}
 		totalRows={data.rows.length}
@@ -945,16 +946,7 @@
 	>
 		{@render toolbar?.()}
 		{#snippet end()}
-			<DataGrid.DisplayMenu
-				bind:density
-				columns={fullOrder.flatMap((id) => {
-					const column = byId.get(id);
-					return column ? [{ id, label: column.header }] : [];
-				})}
-				bind:visible={
-					() => movableIds, (next) => (hidden = fullOrder.filter((id) => !next.includes(id)))
-				}
-			/>
+			<DataGrid.DisplayMenu bind:density />
 		{/snippet}
 	</RecordToolbar>
 
@@ -1115,13 +1107,10 @@
 			{#key filtering.opened}
 				<RecordFilterEditor
 					column={filteringColumn}
-					initial={filteringFilter}
+					initial={filtering.initial}
 					all={data.rows}
 					rows={facetRows}
-					onApply={(operator, value) => {
-						filtering?.change(operator, value);
-						filtering = null;
-					}}
+					onApply={applyFilter}
 					onClear={clearFilter}
 				/>
 			{/key}

@@ -8,19 +8,18 @@
 	import FacetList from './facet-list.svelte';
 	import {
 		DATE_OPERATORS,
-		LIST_OPERATORS,
-		NUMERIC_OPERATORS,
 		OPERATOR_LABELS,
 		PERIODS,
-		VALUELESS,
 		chipVariant,
 		dateBounds,
 		facetsOf,
 		inputAttrs,
 		inputKind,
 		isDay,
+		keepsValue,
 		isFaceted,
 		listOf,
+		operatorFamily,
 		operatorsFor,
 		parseNumber,
 		rangeOf,
@@ -67,30 +66,12 @@
 		return filter;
 	}
 
-	// Which input an operator takes; switching within one family keeps the value.
-	const familyOf = (op: FilterOperator) =>
-		LIST_OPERATORS.has(op)
-			? 'list'
-			: op === 'range'
-				? 'range'
-				: NUMERIC_OPERATORS.has(op)
-					? 'number'
-					: DATE_OPERATORS.has(op)
-						? op
-						: VALUELESS.has(op)
-							? 'none'
-							: 'text';
-	const family = $derived(familyOf(operator));
-
-	// The form's own value; the table only sees it on Apply.
-	const emit = (next: string) => (value = next);
+	const family = $derived(operatorFamily(operator));
 
 	function pickOperator(next: string) {
 		const op = next as FilterOperator;
-		const keep = familyOf(op) === family;
+		if (!keepsValue(operator, op)) value = min = max = '';
 		operator = op;
-		if (!keep) min = max = '';
-		emit(keep ? value : '');
 	}
 
 	const facets = $derived(family === 'list' ? facetsOf(column, all, rows) : []);
@@ -107,7 +88,7 @@
 	let min = $state(rangeMin);
 	let max = $state(rangeMax);
 	function setRange() {
-		emit(min.trim() || max.trim() ? `${min.trim()}..${max.trim()}` : '');
+		value = min.trim() || max.trim() ? `${min.trim()}..${max.trim()}` : '';
 	}
 	const rangeBad = $derived(numberInvalid(min) || numberInvalid(max));
 	const bounds = $derived(rangeOf(value));
@@ -164,7 +145,7 @@
 				{variant}
 				picked={listOf(value)}
 				aria-label="Values for {column.header} {OPERATOR_LABELS[operator]}"
-				onChange={(next) => emit(next.length ? toList(next) : '')}
+				onChange={(next) => (value = next.length ? toList(next) : '')}
 			/>
 		</div>
 	{:else if family === 'range'}
@@ -194,20 +175,19 @@
 		{/if}
 	{:else if family === 'number'}
 		<Input
-			{value}
 			{...inputAttrs('decimal')}
 			enterkeyhint="done"
 			placeholder="For example 100"
 			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
 			aria-invalid={numberInvalid(value)}
 			data-autofocus
-			oninput={(event) => emit(event.currentTarget.value)}
+			bind:value
 		/>
 		{#if numberInvalid(value)}
 			<p class="text-xs text-destructive">Enter a number, for example 100</p>
 		{/if}
 	{:else if operator === 'within'}
-		<Select.Root type="single" value={dateValue} onValueChange={(next) => emit(next)}>
+		<Select.Root type="single" value={dateValue} onValueChange={(next) => (value = next)}>
 			<Select.Trigger class="w-full" aria-label="Period for {column.header}" data-autofocus>
 				{PERIODS[dateValue] ?? 'Choose period'}
 			</Select.Trigger>
@@ -220,26 +200,25 @@
 	{:else if operator === 'between'}
 		<RangeCalendar
 			bind:value={range}
-			onValueChange={(next) => emit(next.start && next.end ? `${next.start}..${next.end}` : '')}
+			onValueChange={(next) => (value = next.start && next.end ? `${next.start}..${next.end}` : '')}
 			class="self-center p-1"
 			captionLayout="dropdown"
 		/>
 	{:else if dated}
 		<Calendar
 			type="single"
-			bind:value={() => day, (next) => emit(next ? next.toString() : '')}
+			bind:value={() => day, (next) => (value = next ? next.toString() : '')}
 			class="self-center p-1"
 			captionLayout="dropdown"
 		/>
 	{:else if family === 'text'}
 		<Input
-			{value}
 			{...inputAttrs(inputKind(column))}
 			enterkeyhint="done"
 			placeholder="Type to filter"
 			aria-label="{column.header} {OPERATOR_LABELS[operator]}"
 			data-autofocus
-			oninput={(event) => emit(event.currentTarget.value)}
+			bind:value
 		/>
 	{/if}
 

@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { error } from '@sveltejs/kit';
-import { codeToHtml } from 'shiki';
 import registry from '../../../../../registry.json';
 import { docs, displaySource } from '../../../docs/index.js';
 import type { Code, CodeLang } from '../../../docs/types.js';
 import { groups } from '../../../groups.js';
+import { highlight as shiki } from '../../../highlight.server.js';
 import type { EntryGenerator, PageServerLoad } from './$types';
 
 // Emits build/components/<name>/index.html, so Pages serves it without a redirect.
@@ -15,12 +15,11 @@ const items = groups.flatMap((g) => g.items);
 
 export const entries: EntryGenerator = () => items.map((item) => ({ name: item.name }));
 
-// Runs at prerender only, so Shiki never ships to the browser.
 const highlight = async (source: string, lang: CodeLang, file?: string): Promise<Code> => ({
 	source,
 	lang,
 	file,
-	html: await codeToHtml(source, { lang, themes: { light: 'github-light', dark: 'github-dark' } })
+	html: await shiki(source, lang)
 });
 
 const read = async (path: string) => displaySource(await readFile(path, 'utf8'));
@@ -39,7 +38,7 @@ export const load: PageServerLoad = async ({ params }) => {
 		`src/routes/demos/${item.name}-demo.svelte`;
 
 	const [demo, usage, examples, setup] = await Promise.all([
-		highlight(await read(demoPath), 'svelte'),
+		read(demoPath).then((source) => highlight(source, 'svelte')),
 		Promise.all(entry.usage.map((s) => highlight(s.code, s.lang, s.file))),
 		Promise.all(
 			entry.examples.map(

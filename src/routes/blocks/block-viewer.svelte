@@ -182,7 +182,7 @@
 							<span class="min-w-0 flex-1 truncate font-mono">{activeFile.path}</span>
 							<CopyButton value={activeFile.source} />
 						</div>
-						<div class="code min-h-0 flex-1 overflow-auto text-xs">
+						<div class="shiki-code min-h-0 flex-1 overflow-auto text-xs">
 							<!-- eslint-disable-next-line svelte/no-at-html-tags -- Shiki output of our own source files, built at prerender. -->
 							{@html activeFile.html}
 						</div>
@@ -192,13 +192,3 @@
 		</Tabs.Content>
 	</Tabs.Root>
 </section>
-
-<style>
-	.code :global(.shiki) {
-		padding: 1rem;
-		background-color: transparent !important;
-	}
-	:global(.dark) .code :global(.shiki span) {
-		color: var(--shiki-dark) !important;
-	}
-</style>

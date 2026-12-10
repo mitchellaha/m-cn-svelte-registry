@@ -165,3 +165,12 @@
 		cursor: pointer;
 	}
 }
+
+/* Code highlighted by Shiki at prerender (highlight.server.ts): the block viewer and item docs. */
+.shiki-code .shiki {
+	padding: 0.875rem 1rem;
+	background-color: transparent !important;
+}
+.dark .shiki-code .shiki span {
+	color: var(--shiki-dark) !important;
+}

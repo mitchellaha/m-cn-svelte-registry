@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { codeToHtml } from 'shiki';
 import registry from '../../../registry.json';
+import { highlight } from '../highlight.server.js';
 import type { PageServerLoad } from './$types';
 
 // Runs at prerender only, so Shiki never ships to the browser.
@@ -22,10 +22,7 @@ export const load: PageServerLoad = async () => {
 					return {
 						path,
 						source,
-						html: await codeToHtml(source, {
-							lang,
-							themes: { light: 'github-light', dark: 'github-dark' }
-						})
+						html: await highlight(source, lang)
 					};
 				})
 			)

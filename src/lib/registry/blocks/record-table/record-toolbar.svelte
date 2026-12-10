@@ -4,12 +4,17 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
 	import type { RecordColumn, RecordView } from './types.js';
 
-	/** The bar above the grid: views, counts, search and export. Sort and filter live in the column menus. */
+	/**
+	 * The bar above the grid: views, the column count (a menu that shows and hides columns), the
+	 * row count, search and export. Sort and filter live in the column menus.
+	 */
 	let {
 		columns,
+		hidden = $bindable([]),
 		shownColumns,
 		rows,
 		totalRows,
@@ -23,8 +28,10 @@
 		children,
 		end
 	}: {
-		/** Every column, for the column count. */
+		/** Every column in display order. The first is the title and always shows. */
 		columns: RecordColumn<T>[];
+		/** Ids of the columns that do not show. Bindable. */
+		hidden?: string[];
 		shownColumns: number;
 		rows: number;
 		totalRows: number;
@@ -68,7 +75,33 @@
 		</DropdownMenu.Root>
 	{/if}
 
-	<span class="text-muted-foreground tabular-nums">{shownColumns}/{columns.length} columns</span>
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger
+			class={cn(
+				buttonVariants({ variant: 'ghost', size: 'sm' }),
+				'text-muted-foreground tabular-nums'
+			)}
+		>
+			{shownColumns}/{columns.length} columns
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="start" class="max-h-80 min-w-48">
+			<DropdownMenu.Group>
+				<DropdownMenu.Label>Visible columns</DropdownMenu.Label>
+				{#each columns as column, i (column.id)}
+					<DropdownMenu.CheckboxItem
+						checked={i === 0 || !hidden.includes(column.id)}
+						disabled={i === 0}
+						closeOnSelect={false}
+						onCheckedChange={(on) =>
+							(hidden = on ? hidden.filter((id) => id !== column.id) : [...hidden, column.id])}
+					>
+						{#if column.icon}<column.icon />{/if}
+						{column.header}
+					</DropdownMenu.CheckboxItem>
+				{/each}
+			</DropdownMenu.Group>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
 	<span class="text-muted-foreground tabular-nums" aria-live="polite">
 		{rows}/{totalRows}
 		{totalRows === 1 ? 'row' : 'rows'}{#if selected}

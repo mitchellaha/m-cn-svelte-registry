@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { Viewport } from '../../../demos/index.js';
 	import { docs } from '../../../docs/index.js';
 	import type { TocItem } from '../../../docs/types.js';
@@ -52,18 +51,11 @@
 		<!-- Keyed so moving to another item remounts its demos; the chosen width carries over. -->
 		{#key data.name}
 			{#if code}
-				<Tabs.Root value="preview" class="gap-2">
-					<Tabs.List>
-						<Tabs.Trigger value="preview">Preview</Tabs.Trigger>
-						<Tabs.Trigger value="code">Code</Tabs.Trigger>
-					</Tabs.List>
-					<Tabs.Content value="preview">
+				<ExampleFrame code={code.demo}>
+					{#snippet preview()}
 						<PreviewFrame name={data.name} title={data.title} bind:viewport />
-					</Tabs.Content>
-					<Tabs.Content value="code">
-						<CodeBlock code={code.demo} class="max-h-[32rem]" />
-					</Tabs.Content>
-				</Tabs.Root>
+					{/snippet}
+				</ExampleFrame>
 			{:else}
 				<PreviewFrame name={data.name} title={data.title} bind:viewport />
 			{/if}
@@ -125,7 +117,13 @@
 									<InlineText text={example.description} />
 								</p>
 							</div>
-							<ExampleFrame component={example.component} code={code.examples[example.id]} />
+							<ExampleFrame code={code.examples[example.id]}>
+								{#snippet preview()}
+									<div class="overflow-x-auto rounded-lg border bg-background p-4">
+										<example.component />
+									</div>
+								{/snippet}
+							</ExampleFrame>
 						</div>
 					{/each}
 				</section>

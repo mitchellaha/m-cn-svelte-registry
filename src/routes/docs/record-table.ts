@@ -96,8 +96,8 @@ const docs: ItemDocs = {
 			title: 'Toolbar',
 			items: [
 				'Saved views; the picker reads "Custom view" once you change it',
-				'Column and row counts',
-				'Density and column visibility',
+				'Column count that opens a show and hide list, and a row count',
+				'Density',
 				'CSV export of what shows'
 			]
 		}

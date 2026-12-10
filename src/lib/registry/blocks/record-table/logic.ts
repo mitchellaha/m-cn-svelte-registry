@@ -320,15 +320,19 @@ export function operatorsFor<T>(
 	return ['contains', 'notContains', 'empty', 'notEmpty'];
 }
 
-/** The operator as a chip reads it: a range open at one end reads "at least" or "at most". */
-export function operatorLabel(filter: Pick<ColumnFilter, 'operator' | 'value'>) {
+/** The operator a filter reads as: a range open at one end is "at least" or "at most". */
+export function shownOperator(filter: Pick<ColumnFilter, 'operator' | 'value'>): FilterOperator {
 	if (filter.operator === 'range') {
 		const { min, max } = rangeOf(filter.value);
-		if (min !== undefined && max === undefined) return OPERATOR_LABELS.gte;
-		if (max !== undefined && min === undefined) return OPERATOR_LABELS.lte;
+		if (min !== undefined && max === undefined) return 'gte';
+		if (max !== undefined && min === undefined) return 'lte';
 	}
-	return OPERATOR_LABELS[filter.operator];
+	return filter.operator;
 }
+
+/** The operator as a chip reads it. */
+export const operatorLabel = (filter: Pick<ColumnFilter, 'operator' | 'value'>) =>
+	OPERATOR_LABELS[shownOperator(filter)];
 
 /** Operators that take no value. */
 export const VALUELESS = new Set<FilterOperator>(['empty', 'notEmpty', 'isTrue', 'isFalse']);
@@ -337,17 +341,20 @@ export const NUMERIC_OPERATORS = new Set<FilterOperator>(['gt', 'lt', 'gte', 'lt
 
 export const LIST_OPERATORS = new Set<FilterOperator>(['anyOf', 'noneOf']);
 
-// Operators that read their value the same way, so switching between them keeps it.
-const SAME_VALUE: FilterOperator[][] = [
-	['anyOf', 'noneOf'],
-	['gte', 'lte', 'eq', 'gt', 'lt'],
-	['on', 'before', 'after'],
-	['contains', 'notContains', 'is', 'isNot']
-];
+/** Which input an operator takes. Operators of one family read their value the same way. */
+export function operatorFamily(op: FilterOperator) {
+	if (LIST_OPERATORS.has(op)) return 'list';
+	if (op === 'range') return 'range';
+	if (NUMERIC_OPERATORS.has(op)) return 'number';
+	if (op === 'on' || op === 'before' || op === 'after') return 'day';
+	if (op === 'between' || op === 'within') return op;
+	if (VALUELESS.has(op)) return 'none';
+	return 'text';
+}
 
 /** Whether a filter can switch from one operator to the other and keep its value. */
 export const keepsValue = (from: FilterOperator, to: FilterOperator) =>
-	SAME_VALUE.some((family) => family.includes(from) && family.includes(to));
+	operatorFamily(from) === operatorFamily(to);
 
 /** The values of an `anyOf` or `noneOf` filter. A plain string is one value. */
 export function listOf(value: string): string[] {

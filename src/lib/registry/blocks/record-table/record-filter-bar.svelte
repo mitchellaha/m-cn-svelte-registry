@@ -14,6 +14,7 @@
 		listOf,
 		operatorLabel,
 		operatorsFor,
+		shownOperator,
 		optionOf
 	} from './logic.js';
 	import RecordChip from './record-chip.svelte';
@@ -67,11 +68,14 @@
 	}
 
 	function switchOperator(filter: ColumnFilter, operator: FilterOperator) {
-		if (operator === filter.operator) return;
+		if (operator === shownOperator(filter)) return;
 		if (VALUELESS.has(operator)) return onChange({ ...filter, operator, value: '' });
-		if (keepsValue(filter.operator, operator)) return onChange({ ...filter, operator });
 		const anchor = groups[filter.id];
-		if (anchor) next = () => onSwitch(filter, anchor, filter.columnId, operator);
+		if (!anchor) return;
+		// "between" on a range that reads "at least": the same filter, so open it to set the other end.
+		if (operator === filter.operator) next = () => onEdit(filter, anchor);
+		else if (keepsValue(filter.operator, operator)) onChange({ ...filter, operator });
+		else next = () => onSwitch(filter, anchor, filter.columnId, operator);
 	}
 
 	// Tag and person columns show their picks as chips, two at most.
@@ -135,7 +139,7 @@
 								{#each operatorsFor(column) as operator (operator)}
 									<DropdownMenu.Item onSelect={() => switchOperator(filter, operator)}>
 										{OPERATOR_LABELS[operator]}
-										{#if operator === filter.operator}<CheckIcon class="ml-auto" />{/if}
+										{#if operator === shownOperator(filter)}<CheckIcon class="ml-auto" />{/if}
 									</DropdownMenu.Item>
 								{/each}
 							</DropdownMenu.Content>
