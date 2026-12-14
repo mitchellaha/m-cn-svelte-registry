@@ -8,12 +8,10 @@ import FeatureMenuDemo from '$lib/registry/blocks/feature-menu/feature-menu-demo
 import MatrixGridDemo from '$lib/registry/blocks/matrix-grid/matrix-grid-demo.svelte';
 import MetricLedgerDemo from '$lib/registry/blocks/metric-ledger/metric-ledger-demo.svelte';
 import ScopeSwitcherDemo from '$lib/registry/blocks/scope-switcher/scope-switcher-demo.svelte';
-import EnergyCardsDemo from '$lib/registry/blocks/energy-cards/energy-cards-demo.svelte';
 import FilterBarDemo from '$lib/registry/blocks/filter-bar/filter-bar-demo.svelte';
 import InvoiceBoardDemo from '$lib/registry/blocks/invoice-board/invoice-board-demo.svelte';
 import RecordTableDemo from '$lib/registry/blocks/record-table/record-table-demo.svelte';
 import TreasuryWaterfallGridDemo from '$lib/registry/blocks/treasury-waterfall-grid/treasury-waterfall-grid-demo.svelte';
-import CopyButtonDemo from './copy-button-demo.svelte';
 import DataGridDemo from './data-grid-demo.svelte';
 import DeltaPillDemo from './delta-pill-demo.svelte';
 import IconTileDemo from './icon-tile-demo.svelte';
@@ -38,7 +36,6 @@ export type Demo = {
 
 // One entry per registry.json item, shared by the main page and /preview/[name].
 export const demos: Record<string, Demo> = {
-	'copy-button': { component: CopyButtonDemo, height: 240, padded: false },
 	'icon-tile': { component: IconTileDemo, height: 240, padded: false },
 	'status-badge': { component: StatusBadgeDemo, height: 160, padded: false },
 	'star-rating': { component: StarRatingDemo, height: 200, padded: false },
@@ -64,7 +61,6 @@ export const demos: Record<string, Demo> = {
 	'record-table': { component: RecordTableDemo, height: 820, padded: true },
 	'filter-bar': { component: FilterBarDemo, height: 620, padded: true },
 	'metric-card': { component: MetricCardDemo, height: 1580, padded: false },
-	'energy-cards': { component: EnergyCardsDemo, height: 1500, padded: true },
 	'dashboard-01': { component: Dashboard01Demo, height: 1400, padded: false }
 };
 

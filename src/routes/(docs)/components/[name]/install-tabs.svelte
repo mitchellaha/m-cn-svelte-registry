@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { installCommand, packageManagers } from '#lib/site.js';
-	import { CopyButton } from '$lib/registry/ui/copy-button/index.js';
+	import CopyButton from '../../../copy-button.svelte';
 
 	let { name }: { name: string } = $props();
 </script>

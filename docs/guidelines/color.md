@@ -79,6 +79,7 @@ Write class names out in full. Tailwind cannot see `bg-${tone}-500`.
 - A strong tint (`-500/25`) needs stronger text, `-800`: `-700` on it is 4.2:1. `compound-tag` uses this for its two halves.
 - A solid amber fill takes dark text (`bg-amber-500 text-amber-950`), because a fill dark enough for white is brown.
 - An icon on a solid mark takes `text-background`, so it is white on `-600` and dark on `-400`.
+- `bom-tree-grid`'s supply badges keep their own tones (`info`, `warning`, `destructive`). "Single source" is sky: it matches none of the five statuses.
 - Gold stars. `star-rating` demos use `amber-500`.
 
 ## Adding a color
@@ -86,11 +87,6 @@ Write class names out in full. Tailwind cannot see `bg-${tone}-500`.
 A new meaning needs a token. Follow shadcn's steps: a variable in `:root` and `.dark`, then `--color-x: var(--x)` in `@theme inline`. In a registry item those are `cssVars.light`, `cssVars.dark` and `cssVars.theme`, and `layout.css` carries the same values for the preview.
 
 A new tone is a row in the list above, added to every item that has the full list.
-
-## Still to change
-
-- `record-table` column options take `tone: 'gray' | 'blue' | 'green' | ...` in the caller's data. They are drawn in the right shades now, but the names are off the list. Renaming them to `neutral`, `sky` and `emerald` breaks callers, so it needs the old names kept for a while, or a note in the release.
-- `bom-tree-grid` draws its supply status with its own badge tones (`info`, `warning`, `destructive`) instead of `StatusBadge`. "Single source" has no status in the table above, so it needs a ruling first.
 
 ## Why
 

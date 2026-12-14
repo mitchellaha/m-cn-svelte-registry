@@ -68,7 +68,7 @@
 
 <script lang="ts">
 	import CommandPalette from '$lib/registry/blocks/command-palette/command-palette.svelte';
-	import { SidePanel } from '$lib/registry/ui/side-panel/index.js';
+	import * as SidePanel from '$lib/registry/ui/side-panel/index.js';
 	import MoveHorizontalIcon from '@lucide/svelte/icons/move-horizontal';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Resizable from '#lib/components/ui/resizable/index.js';
@@ -369,18 +369,22 @@
 
 {#snippet frame(region: AppShellRegion)}
 	{@const entry = visible[region]}
-	<SidePanel
+	<SidePanel.Root
 		side={region}
 		docked={docked.current}
 		bind:open={() => entry !== undefined, (open) => !open && setOpen(region, null)}
-		bind:bodyRef={bodies[region]}
-		title={entry?.title() ?? ''}
-		closeLabel={labels.close}
 		width={docked.current ? '100%' : undefined}
 		height={docked.current ? '100%' : undefined}
 		class="h-full rounded-xl shadow-sm ring-1 ring-foreground/10"
-		actions={region === 'bottom' ? spanToggle : undefined}
-	/>
+	>
+		<SidePanel.Header>
+			<SidePanel.Title>{entry?.title()}</SidePanel.Title>
+			{#if region === 'bottom'}{@render spanToggle()}{/if}
+			<SidePanel.Close aria-label={labels.close} />
+		</SidePanel.Header>
+		<!-- ShellPanel portals its children in here. -->
+		<SidePanel.Content bind:ref={bodies[region]} />
+	</SidePanel.Root>
 {/snippet}
 
 {#snippet spanToggle()}

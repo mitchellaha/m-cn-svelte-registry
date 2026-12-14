@@ -14,7 +14,7 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { installCommand } from '#lib/site.js';
 	import { cn } from '#lib/utils.js';
-	import { CopyButton } from '$lib/registry/ui/copy-button/index.js';
+	import CopyButton from '../copy-button.svelte';
 	import { demos, viewports, type Viewport } from '../demos/index.js';
 
 	type File = { path: string; source: string; html: string };

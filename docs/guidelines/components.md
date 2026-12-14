@@ -9,7 +9,7 @@ Quick test: a prop that holds **content** (a title, an icon, a button) wants to 
 | Use parts                                         | Use props                                     |
 | ------------------------------------------------- | --------------------------------------------- |
 | Callers write the content: `metric-card`, `meter` | One small thing: `delta-pill`, `status-badge` |
-| Pieces get swapped, as a list for a table         | The layout never changes: `copy-button`       |
+| Pieces get swapped, as a list for a table         | The layout never changes: `icon-tile`         |
 | Props like `showX` or `headerText` keep coming    | It draws from data: grids, `BreakdownList`    |
 
 ## Do
@@ -59,15 +59,10 @@ Quick test: a prop that holds **content** (a title, an icon, a button) wants to 
 
 ## Exceptions
 
-- Blocks keep `data` as a required prop (see `CLAUDE.md`) and compose the parts inside, as `energy-cards` does. Their root still takes `class`, `ref`, attributes and a `data-slot`. A block that opens from a button, as `scope-switcher` does, puts them on the button. A dialog on its own (`command-palette`) has no root to put them on.
+- Blocks keep `data` as a required prop (see `CLAUDE.md`) and compose the parts inside, as `invoice-board` does with `StatusBadge`. Their root still takes `class`, `ref`, attributes and a `data-slot`. A block that opens from a button, as `scope-switcher` does, puts them on the button. A dialog on its own (`command-palette`) has no root to put them on.
 - `DataGrid.Search` takes `class` on its group, and `ref` and attributes on the input, because callers focus the input.
 - `side-panel` is an aside, a sheet or a drawer. `ref` and attributes go to the one that shows; `class` goes to the docked one only.
 - A part nearly everyone sets up the same way can be a thin wrapper: `MetricCard.BreakdownBar` is a `Meter` already wired to the breakdown.
-
-## Still to change
-
-- `stat-card` and `side-panel` take their content as props (`label`, `value`, `actions`). Splitting them into parts breaks callers.
-- `copy-button`: a caller's `onclick` replaces the copy. It was chosen to match the React version, before the rule above.
 
 ## Why
 

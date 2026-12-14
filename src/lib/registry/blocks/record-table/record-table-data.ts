@@ -57,11 +57,11 @@ export const accountColumns: RecordColumn<Account>[] = [
 		accessor: (r) => r.stage,
 		editable: true,
 		options: [
-			{ value: 'new', label: 'New', tone: 'blue' },
+			{ value: 'new', label: 'New', tone: 'sky' },
 			{ value: 'qualified', label: 'Qualified', tone: 'violet' },
 			{ value: 'talks', label: 'In talks', tone: 'amber' },
-			{ value: 'won', label: 'Won', tone: 'green' },
-			{ value: 'lost', label: 'Lost', tone: 'gray' }
+			{ value: 'won', label: 'Won', tone: 'emerald' },
+			{ value: 'lost', label: 'Lost', tone: 'neutral' }
 		]
 	},
 	{

@@ -9,7 +9,7 @@ export type Aggregate =
 
 export type CellValue = string | number | boolean | null | undefined;
 
-export type TagTone = 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet';
+export type TagTone = 'neutral' | 'red' | 'amber' | 'emerald' | 'sky' | 'violet';
 
 export type ColumnOption = { value: string; label?: string; tone?: TagTone };
 

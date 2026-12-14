@@ -89,10 +89,6 @@ class={cn(
 - A corner smaller than `rounded-sm` is worked out from it, so it still follows the theme: `rounded-[calc(var(--radius-sm)/2)]`.
 - `star-rating` is vendored and keeps its own classes.
 
-## Still to change
-
-- `energy-cards` sets its columns by the window, so in a narrow column callers must override them. Following the container breaks those overrides.
-
 ## Why
 
 - Taken from the mira components installed here: their controls are `rounded-md`, `text-xs/relaxed` and `h-7`, and their cards `rounded-lg`.

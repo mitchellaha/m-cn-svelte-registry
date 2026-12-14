@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { SidePanel } from '$lib/registry/ui/side-panel/index.js';
+	import * as SidePanel from '$lib/registry/ui/side-panel/index.js';
 
 	let open = $state(false);
 </script>
@@ -11,9 +11,15 @@
 			{open ? 'Close' : 'Open'} panel
 		</Button>
 	</div>
-	<SidePanel bind:open side="bottom" height="50%" title="Notes" class="border-t">
-		<p class="p-4 text-xs text-muted-foreground">
-			Docked below the page from 1024px; a drawer you can swipe away on narrower screens.
-		</p>
-	</SidePanel>
+	<SidePanel.Root bind:open side="bottom" height="50%" class="border-t">
+		<SidePanel.Header>
+			<SidePanel.Title>Notes</SidePanel.Title>
+			<SidePanel.Close />
+		</SidePanel.Header>
+		<SidePanel.Content>
+			<p class="p-4 text-xs text-muted-foreground">
+				Docked below the page from 1024px; a drawer you can swipe away on narrower screens.
+			</p>
+		</SidePanel.Content>
+	</SidePanel.Root>
 </div>

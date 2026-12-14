@@ -3,46 +3,27 @@
 	import { type VariantProps, tv } from 'tailwind-variants';
 	import type { WithElementRef } from '#lib/utils.js';
 
+	// The parts read the tone from CSS variables, so they need no context: `tone` for the dot, and
+	// `text`, `tint` and `line` for the count. Written out in full, so Tailwind finds them.
 	export const statCardVariants = tv({
-		slots: {
-			base: 'flex min-w-0 flex-col gap-1 rounded-lg border bg-card p-4 text-left text-card-foreground',
-			dot: 'size-2 shrink-0 rounded-full',
-			count:
-				'ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset'
-		},
+		base: 'flex min-w-0 flex-col gap-1 rounded-lg border bg-card p-4 text-left text-card-foreground',
 		variants: {
 			tone: {
-				neutral: {
-					dot: 'bg-muted-foreground',
-					count: 'bg-muted text-muted-foreground ring-border'
-				},
-				red: {
-					dot: 'bg-red-600 dark:bg-red-400',
-					count: 'bg-red-500/10 text-red-700 ring-red-500/25 dark:text-red-300'
-				},
-				amber: {
-					dot: 'bg-amber-600 dark:bg-amber-400',
-					count: 'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300'
-				},
-				violet: {
-					dot: 'bg-violet-600 dark:bg-violet-400',
-					count: 'bg-violet-500/10 text-violet-700 ring-violet-500/25 dark:text-violet-300'
-				},
-				emerald: {
-					dot: 'bg-emerald-600 dark:bg-emerald-400',
-					count: 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300'
-				},
-				sky: {
-					dot: 'bg-sky-600 dark:bg-sky-400',
-					count: 'bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300'
-				}
+				neutral:
+					'[--stat-card-line:var(--border)] [--stat-card-text:var(--muted-foreground)] [--stat-card-tint:var(--muted)] [--stat-card-tone:var(--muted-foreground)]',
+				red: '[--stat-card-tone:var(--color-red-600)] [--stat-card-text:var(--color-red-700)] [--stat-card-tint:color-mix(in_oklab,var(--color-red-500)_10%,transparent)] [--stat-card-line:color-mix(in_oklab,var(--color-red-500)_25%,transparent)] dark:[--stat-card-tone:var(--color-red-400)] dark:[--stat-card-text:var(--color-red-300)]',
+				amber:
+					'[--stat-card-tone:var(--color-amber-600)] [--stat-card-text:var(--color-amber-700)] [--stat-card-tint:color-mix(in_oklab,var(--color-amber-500)_10%,transparent)] [--stat-card-line:color-mix(in_oklab,var(--color-amber-500)_25%,transparent)] dark:[--stat-card-tone:var(--color-amber-400)] dark:[--stat-card-text:var(--color-amber-300)]',
+				violet:
+					'[--stat-card-tone:var(--color-violet-600)] [--stat-card-text:var(--color-violet-700)] [--stat-card-tint:color-mix(in_oklab,var(--color-violet-500)_10%,transparent)] [--stat-card-line:color-mix(in_oklab,var(--color-violet-500)_25%,transparent)] dark:[--stat-card-tone:var(--color-violet-400)] dark:[--stat-card-text:var(--color-violet-300)]',
+				emerald:
+					'[--stat-card-tone:var(--color-emerald-600)] [--stat-card-text:var(--color-emerald-700)] [--stat-card-tint:color-mix(in_oklab,var(--color-emerald-500)_10%,transparent)] [--stat-card-line:color-mix(in_oklab,var(--color-emerald-500)_25%,transparent)] dark:[--stat-card-tone:var(--color-emerald-400)] dark:[--stat-card-text:var(--color-emerald-300)]',
+				sky: '[--stat-card-tone:var(--color-sky-600)] [--stat-card-text:var(--color-sky-700)] [--stat-card-tint:color-mix(in_oklab,var(--color-sky-500)_10%,transparent)] [--stat-card-line:color-mix(in_oklab,var(--color-sky-500)_25%,transparent)] dark:[--stat-card-tone:var(--color-sky-400)] dark:[--stat-card-text:var(--color-sky-300)]'
 			},
 			interactive: {
-				true: {
-					base: 'cursor-pointer transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30'
-				}
+				true: 'cursor-pointer transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30'
 			},
-			active: { true: { base: 'border-ring ring-1 ring-ring/40' } }
+			active: { true: 'border-ring ring-1 ring-ring/40' }
 		},
 		defaultVariants: { tone: 'neutral' }
 	});
@@ -50,14 +31,7 @@
 	export type StatCardTone = NonNullable<VariantProps<typeof statCardVariants>['tone']>;
 
 	export type StatCardProps = WithElementRef<HTMLAttributes<HTMLElement>> & {
-		/** Name of the figure, beside the dot. */
-		label: string;
-		/** The figure, already formatted. */
-		value: string;
-		/** A line under the figure. */
-		caption?: string;
-		/** A tinted tag at the top right, such as "6 invoices". */
-		count?: string;
+		/** Colors the dot and the count. */
 		tone?: StatCardTone;
 		/** Marks a clickable card as pressed (`aria-pressed`). Leave unset for a plain action button. */
 		active?: boolean;
@@ -70,19 +44,16 @@
 	let {
 		ref = $bindable(null),
 		class: className,
-		label,
-		value,
-		caption,
-		count,
 		tone = 'neutral',
 		active,
 		onclick,
+		children,
 		...restProps
 	}: StatCardProps = $props();
 
-	// With onclick the card is a button, so it can act as a filter.
+	// With onclick the card is a button, so it can act as a filter. That is also why every part
+	// is a span: a button may not hold a div or a heading.
 	const interactive = $derived(!!onclick);
-	const styles = $derived(statCardVariants({ tone, interactive, active: interactive && !!active }));
 </script>
 
 <svelte:element
@@ -92,15 +63,9 @@
 	data-tone={tone}
 	type={interactive ? 'button' : undefined}
 	aria-pressed={interactive ? active : undefined}
-	class={cn(styles.base(), className)}
+	class={cn(statCardVariants({ tone, interactive, active: interactive && !!active }), className)}
 	{onclick}
 	{...restProps}
 >
-	<span class="flex items-center gap-2">
-		<span class={styles.dot()} aria-hidden="true"></span>
-		<span class="truncate text-sm font-medium">{label}</span>
-		{#if count}<span class={styles.count()}>{count}</span>{/if}
-	</span>
-	<span class="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
-	{#if caption}<span class="truncate text-sm text-muted-foreground">{caption}</span>{/if}
+	{@render children?.()}
 </svelte:element>

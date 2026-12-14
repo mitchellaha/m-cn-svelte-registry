@@ -7,26 +7,6 @@
 	},
 	"items": [
 		{
-			"name": "copy-button",
-			"type": "registry:ui",
-			"categories": ["actions"],
-			"title": "Copy Button",
-			"description": "A button that copies text to the clipboard and shows a check for a moment.",
-			"dependencies": ["@lucide/svelte"],
-			"devDependencies": [],
-			"registryDependencies": ["button"],
-			"files": [
-				{
-					"path": "src/lib/registry/ui/copy-button/copy-button.svelte",
-					"type": "registry:ui"
-				},
-				{
-					"path": "src/lib/registry/ui/copy-button/index.ts",
-					"type": "registry:ui"
-				}
-			]
-		},
-		{
 			"name": "icon-tile",
 			"type": "registry:ui",
 			"categories": ["data-display"],
@@ -515,13 +495,37 @@
 			"type": "registry:ui",
 			"categories": ["layout"],
 			"title": "Side Panel",
-			"description": "A panel docked to the right of or below the page on wide screens. On narrow ones a right panel becomes a sheet and a bottom panel a drawer you can swipe away. Title, header actions, close button and a scrolling body, which `bodyRef` exposes for content portaled in from elsewhere.",
+			"description": "A panel docked to the right of or below the page on wide screens. On narrow ones a right panel becomes a sheet and a bottom panel a drawer you can swipe away. Built from parts: a header with a title, your own buttons and a close button, a description for screen readers, and content that scrolls.",
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
 			"registryDependencies": ["button", "drawer", "sheet"],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/side-panel/side-panel.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/side-panel-header.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/side-panel-title.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/side-panel-description.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/side-panel-close.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/side-panel-content.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/side-panel/state.svelte.ts",
 					"type": "registry:ui"
 				},
 				{
@@ -795,13 +799,33 @@
 			"type": "registry:ui",
 			"categories": ["cards"],
 			"title": "Stat Card",
-			"description": "A summary card: a coloured dot and label, a tinted count tag, a large figure and a caption. Becomes a pressable button when given onclick, for use as a filter.",
+			"description": "A summary card built from parts: a title with a colored dot, a tinted count tag, a large figure and a description. Becomes a pressable button when given onclick, for use as a filter.",
 			"dependencies": ["tailwind-variants"],
 			"devDependencies": [],
 			"registryDependencies": [],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/stat-card/stat-card.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card-header.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card-title.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card-count.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card-value.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/stat-card/stat-card-description.svelte",
 					"type": "registry:ui"
 				},
 				{
@@ -1207,46 +1231,6 @@
 				{
 					"path": "src/lib/registry/ui/metric-card/index.ts",
 					"type": "registry:ui"
-				}
-			]
-		},
-		{
-			"name": "energy-cards",
-			"type": "registry:block",
-			"title": "Energy Cards",
-			"description": "Home energy cards: each a metric card with a small SVG chart that ships inside the block. The demo builds six (EV charge plan over price, grid price with a cheap window, a week of self-sufficiency, solar output, heat pump efficiency with defrosts, battery charge with reserve), every caption worked out from its series. Ships with a demo data file you can delete.",
-			"dependencies": ["@lucide/svelte"],
-			"devDependencies": [],
-			"registryDependencies": [
-				"button",
-				"https://mitchellaha.github.io/m-cn-svelte-registry/r/delta-pill.json",
-				"https://mitchellaha.github.io/m-cn-svelte-registry/r/metric-card.json"
-			],
-			"files": [
-				{
-					"path": "src/lib/registry/blocks/energy-cards/energy-cards.svelte",
-					"type": "registry:component",
-					"target": "energy-cards/energy-cards.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/energy-cards/energy-cards-demo.svelte",
-					"type": "registry:component",
-					"target": "energy-cards/energy-cards-demo.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/energy-cards/energy-cards-data.ts",
-					"type": "registry:component",
-					"target": "energy-cards/energy-cards-data.ts"
-				},
-				{
-					"path": "src/lib/registry/blocks/energy-cards/types.ts",
-					"type": "registry:component",
-					"target": "energy-cards/types.ts"
-				},
-				{
-					"path": "src/lib/registry/blocks/energy-cards/trend-chart.svelte",
-					"type": "registry:component",
-					"target": "energy-cards/trend-chart.svelte"
 				}
 			]
 		}

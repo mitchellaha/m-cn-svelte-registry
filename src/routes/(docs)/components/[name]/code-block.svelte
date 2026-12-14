@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FileIcon from '@lucide/svelte/icons/file';
 	import { cn } from '#lib/utils.js';
-	import { CopyButton } from '$lib/registry/ui/copy-button/index.js';
+	import CopyButton from '../../../copy-button.svelte';
 	import type { Code } from '../../../docs/types.js';
 
 	let { code, class: className }: { code: Code; class?: string } = $props();

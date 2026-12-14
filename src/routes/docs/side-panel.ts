@@ -11,16 +11,20 @@ const docs: ItemDocs = {
 		{
 			lang: 'svelte',
 			code: `<script lang="ts">
-  import { SidePanel } from '#lib/components/ui/side-panel/index.js';
+  import * as SidePanel from '#lib/components/ui/side-panel/index.js';
 
   let open = $state(false);
 </script>
 
 <div class="flex h-96">
   <main class="flex-1">...</main>
-  <SidePanel bind:open title="Details" class="border-l">
-    Panel content
-  </SidePanel>
+  <SidePanel.Root bind:open class="border-l">
+    <SidePanel.Header>
+      <SidePanel.Title>Details</SidePanel.Title>
+      <SidePanel.Close />
+    </SidePanel.Header>
+    <SidePanel.Content>Panel content</SidePanel.Content>
+  </SidePanel.Root>
 </div>`
 		}
 	],
@@ -35,11 +39,11 @@ const docs: ItemDocs = {
 			]
 		},
 		{
-			title: 'Header and body',
+			title: 'Parts',
 			items: [
-				'Title, a close button, and an `actions` snippet before the close button',
-				'`description` is read by screen readers',
-				'The body scrolls; `bodyRef` gives you that element'
+				'`Header` holds the `Title`, any buttons of your own, and `Close`',
+				'`Description` is read by screen readers only',
+				'`Content` scrolls; its `ref` is a target for content from elsewhere'
 			]
 		}
 	],
@@ -56,7 +60,7 @@ const docs: ItemDocs = {
 			id: 'actions',
 			title: 'Header actions',
 			description:
-				'The `actions` snippet adds buttons before the close button. `description` and `closeLabel` set the text read by screen readers.',
+				'Put buttons between `Title` and `Close`. `Description`, and an `aria-label` on `Close`, set the text read by screen readers.',
 			component: Actions,
 			file: `${DIR}/actions.svelte`
 		},
@@ -71,21 +75,9 @@ const docs: ItemDocs = {
 	],
 	api: [
 		{
-			title: 'SidePanel',
+			title: 'Root',
 			rows: [
 				{ name: 'open', type: 'boolean', default: 'false', description: 'Bindable.' },
-				{ name: 'title', type: 'string', description: 'Header text and the panel name.' },
-				{
-					name: 'description',
-					type: 'string',
-					description: 'Screen-reader description.'
-				},
-				{
-					name: 'actions',
-					type: 'Snippet',
-					description: 'Buttons in the header, before the close button.'
-				},
-				{ name: 'children', type: 'Snippet', description: 'The panel body.' },
 				{
 					name: 'side',
 					type: "'right' | 'bottom'",
@@ -112,18 +104,6 @@ const docs: ItemDocs = {
 					description:
 						'Docked or overlay, decided by the parent. Unset, the panel docks from 1024px up.'
 				},
-				{
-					name: 'closeLabel',
-					type: 'string',
-					default: "'Close'",
-					description: 'Close button label.'
-				},
-				{
-					name: 'bodyRef',
-					type: 'HTMLElement | null',
-					default: 'null',
-					description: 'The scrolling body element. Null while closed. Bindable.'
-				},
 				{ name: 'class', type: 'string', description: 'Classes for the docked panel.' },
 				{
 					name: 'ref',
@@ -131,6 +111,39 @@ const docs: ItemDocs = {
 					default: 'null',
 					description:
 						'Whichever root is showing: the docked panel, the sheet or the drawer. Null while closed. Bindable. Other attributes go to the same element.'
+				}
+			]
+		},
+		{
+			title: 'Parts',
+			description:
+				"Each takes `class`, a bindable `ref` and its element's attributes. `useSidePanel()` gives a part of your own the `layout` and `close()`.",
+			rows: [
+				{
+					name: 'Header',
+					type: 'div',
+					description: 'The bar at the top, for the parts below and your own buttons.'
+				},
+				{
+					name: 'Title',
+					type: 'h2',
+					description: 'Names the panel. Always include one, or pass `aria-label` to `Root`.'
+				},
+				{
+					name: 'Description',
+					type: 'p',
+					description: 'What the panel is for. Read by screen readers only.'
+				},
+				{
+					name: 'Close',
+					type: 'Button',
+					description:
+						'Closes the panel. Takes the props of `Button`. Its name is "Close" unless you pass `aria-label`; children replace the icon. Call `preventDefault()` in `onclick` to keep it open.'
+				},
+				{
+					name: 'Content',
+					type: 'div',
+					description: 'The body, which scrolls. Its `ref` is null while the panel is closed.'
 				}
 			]
 		}

@@ -3,10 +3,8 @@ import avatarLabel from './avatar-label.js';
 import bomTreeGrid from './bom-tree-grid.js';
 import commandPalette from './command-palette.js';
 import compoundTag from './compound-tag.js';
-import copyButton from './copy-button.js';
 import dataGrid from './data-grid.js';
 import deltaPill from './delta-pill.js';
-import energyCards from './energy-cards.js';
 import featureMenu from './feature-menu.js';
 import filterBar from './filter-bar.js';
 import iconTile from './icon-tile.js';
@@ -33,10 +31,8 @@ export const docs: Record<string, ItemDocs> = {
 	'bom-tree-grid': bomTreeGrid,
 	'command-palette': commandPalette,
 	'compound-tag': compoundTag,
-	'copy-button': copyButton,
 	'data-grid': dataGrid,
 	'delta-pill': deltaPill,
-	'energy-cards': energyCards,
 	'feature-menu': featureMenu,
 	'filter-bar': filterBar,
 	'icon-tile': iconTile,

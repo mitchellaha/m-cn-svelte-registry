@@ -6,13 +6,13 @@
 	let {
 		variant,
 		label,
-		tone = 'gray'
+		tone = 'neutral'
 	}: { variant: 'tag' | 'person' | 'domain'; label: string; tone?: TagTone } = $props();
 
 	const DOT: Record<TagTone, string> = {
-		gray: 'bg-muted-foreground',
-		blue: 'bg-sky-600 dark:bg-sky-400',
-		green: 'bg-emerald-600 dark:bg-emerald-400',
+		neutral: 'bg-muted-foreground',
+		sky: 'bg-sky-600 dark:bg-sky-400',
+		emerald: 'bg-emerald-600 dark:bg-emerald-400',
 		amber: 'bg-amber-600 dark:bg-amber-400',
 		red: 'bg-red-600 dark:bg-red-400',
 		violet: 'bg-violet-600 dark:bg-violet-400'

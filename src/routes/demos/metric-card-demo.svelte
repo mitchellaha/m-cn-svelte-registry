@@ -12,7 +12,7 @@
 	import { DeltaPill, formatValue } from '$lib/registry/ui/delta-pill/index.js';
 	import * as Meter from '$lib/registry/ui/meter/index.js';
 	import * as MetricCard from '$lib/registry/ui/metric-card/index.js';
-	import TrendChart from '$lib/registry/blocks/energy-cards/trend-chart.svelte';
+	import TrendChart from './metric-card/trend-chart.svelte';
 
 	const money = (value: number) => formatValue('currency', value);
 

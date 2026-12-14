@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { SidePanel } from '$lib/registry/ui/side-panel/index.js';
+	import * as SidePanel from '$lib/registry/ui/side-panel/index.js';
 
 	let open = $state(false);
 	// Opens docked on wide screens; on narrow ones it would cover the page as a sheet.
@@ -21,16 +21,18 @@
 			{open ? 'Close' : 'Open'} panel
 		</Button>
 	</div>
-	<SidePanel bind:open title="Activity" width="18rem" class="border-l">
-		{#snippet actions()}
-			<Button variant="ghost" size="icon-sm" aria-label="Panel settings">
-				<SettingsIcon />
-			</Button>
-		{/snippet}
-		<ul class="flex flex-col divide-y text-xs">
-			{#each ['Route 12 started', 'Unit 1019 checked in', 'Inspection passed', 'Fuel card used'] as item (item)}
-				<li class="px-4 py-3">{item}</li>
-			{/each}
-		</ul>
-	</SidePanel>
+	<SidePanel.Root bind:open width="18rem" class="border-l">
+		<SidePanel.Header>
+			<SidePanel.Title>Activity</SidePanel.Title>
+			<Button variant="ghost" size="icon-sm" aria-label="Panel settings"><SettingsIcon /></Button>
+			<SidePanel.Close />
+		</SidePanel.Header>
+		<SidePanel.Content>
+			<ul class="flex flex-col divide-y text-xs">
+				{#each ['Route 12 started', 'Unit 1019 checked in', 'Inspection passed', 'Fuel card used'] as item (item)}
+					<li class="px-4 py-3">{item}</li>
+				{/each}
+			</ul>
+		</SidePanel.Content>
+	</SidePanel.Root>
 </div>

@@ -10,20 +10,27 @@ const docs: ItemDocs = {
 		{
 			lang: 'svelte',
 			code: `<script lang="ts">
-  import { StatCard } from '#lib/components/ui/stat-card/index.js';
+  import * as StatCard from '#lib/components/ui/stat-card/index.js';
 </script>
 
-<StatCard label="Open" tone="sky" count="12 orders" value="$18,420" caption="Due this week" />`
+<StatCard.Root tone="sky">
+  <StatCard.Header>
+    <StatCard.Title>Open</StatCard.Title>
+    <StatCard.Count>12 orders</StatCard.Count>
+  </StatCard.Header>
+  <StatCard.Value>$18,420</StatCard.Value>
+  <StatCard.Description>Due this week</StatCard.Description>
+</StatCard.Root>`
 		}
 	],
 	features: [
 		{
 			title: 'Content',
 			items: [
-				'A dot and `label` on top, the `value` below, an optional `caption`',
-				'A tinted `count` tag at the top right',
+				'Built from parts: leave one out, or put your own markup between them',
+				'`Title` has a dot in the tone, and `Count` is a tinted tag at the top right',
 				'Six tones: `neutral`, `red`, `amber`, `violet`, `emerald`, `sky`',
-				'You format `value`; the card shows it as text'
+				'You format the figure; `Value` shows it'
 			]
 		},
 		{
@@ -39,7 +46,8 @@ const docs: ItemDocs = {
 		{
 			id: 'tones',
 			title: 'Tones',
-			description: '`tone` colors the dot and the count tag. `count` and `caption` are optional.',
+			description:
+				'`tone` on `Root` colors the dot and the count. `Count` and `Description` are optional.',
 			component: Tones,
 			file: `${DIR}/tones.svelte`
 		},
@@ -54,22 +62,14 @@ const docs: ItemDocs = {
 	],
 	api: [
 		{
-			title: 'StatCard',
-			description: 'Other element attributes pass through.',
+			title: 'Root',
+			description: "Every part takes `class`, a bindable `ref` and its element's attributes.",
 			rows: [
-				{ name: 'label', type: 'string', description: 'Name of the figure, beside the dot.' },
-				{ name: 'value', type: 'string', description: 'The figure, already formatted.' },
-				{ name: 'caption', type: 'string', description: 'A line under the figure.' },
-				{
-					name: 'count',
-					type: 'string',
-					description: 'A tinted tag at the top right, such as "6 invoices".'
-				},
 				{
 					name: 'tone',
 					type: "'neutral' | 'red' | 'amber' | 'violet' | 'emerald' | 'sky'",
 					default: "'neutral'",
-					description: 'Color of the dot and the count tag.'
+					description: 'Color of the dot and the count.'
 				},
 				{
 					name: 'active',
@@ -80,13 +80,30 @@ const docs: ItemDocs = {
 				{
 					name: 'onclick',
 					type: 'MouseEventHandler',
-					description: 'Set, the card is a button.'
+					description: 'Set, the card is a `button`. Put no other button or link inside it.'
+				}
+			]
+		},
+		{
+			title: 'Parts',
+			description: 'All are a `span`, so they may sit in a button.',
+			rows: [
+				{ name: 'Header', type: 'span', description: 'The top row, for `Title` and `Count`.' },
+				{
+					name: 'Title',
+					type: 'span',
+					description: 'Name of the figure, after a dot in the tone.'
 				},
 				{
-					name: 'ref',
-					type: 'HTMLElement | null',
-					default: 'null',
-					description: 'The element. Bindable.'
+					name: 'Count',
+					type: 'span',
+					description: 'A tinted tag at the right, such as "6 invoices".'
+				},
+				{ name: 'Value', type: 'span', description: 'The figure, already formatted.' },
+				{
+					name: 'Description',
+					type: 'span',
+					description: 'One line under the figure. It truncates.'
 				}
 			]
 		}

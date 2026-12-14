@@ -1,7 +1,7 @@
 <script lang="ts">
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { StatCard } from '$lib/registry/ui/stat-card/index.js';
+	import * as StatCard from '$lib/registry/ui/stat-card/index.js';
 	import InvoiceBoard from './invoice-board.svelte';
 	import { DEMO_TODAY, invoiceBoardData } from './invoice-board-data.js';
 	import { formatMoney, summarize, toCsv } from './invoice.js';
@@ -54,21 +54,23 @@
 
 	<div class="grid gap-3 sm:grid-cols-3">
 		{#each summary.groups as g (g.group.id)}
-			<StatCard
-				label={g.group.label}
-				tone={g.group.tone}
-				count={plural(g.count)}
-				value={formatMoney(g.amount, 'USD')}
-				caption={CAPTIONS[g.group.id]}
-			/>
+			<StatCard.Root tone={g.group.tone}>
+				<StatCard.Header>
+					<StatCard.Title>{g.group.label}</StatCard.Title>
+					<StatCard.Count>{plural(g.count)}</StatCard.Count>
+				</StatCard.Header>
+				<StatCard.Value>{formatMoney(g.amount, 'USD')}</StatCard.Value>
+				<StatCard.Description>{CAPTIONS[g.group.id]}</StatCard.Description>
+			</StatCard.Root>
 		{/each}
-		<StatCard
-			label="Next {summary.forecast.days} Days"
-			tone="emerald"
-			count={plural(summary.forecast.count)}
-			value={formatMoney(summary.forecast.amount, 'USD')}
-			caption="From promises and pay habits"
-		/>
+		<StatCard.Root tone="emerald">
+			<StatCard.Header>
+				<StatCard.Title>Next {summary.forecast.days} Days</StatCard.Title>
+				<StatCard.Count>{plural(summary.forecast.count)}</StatCard.Count>
+			</StatCard.Header>
+			<StatCard.Value>{formatMoney(summary.forecast.amount, 'USD')}</StatCard.Value>
+			<StatCard.Description>From promises and pay habits</StatCard.Description>
+		</StatCard.Root>
 	</div>
 
 	<InvoiceBoard

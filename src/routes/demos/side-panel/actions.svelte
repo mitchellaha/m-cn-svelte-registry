@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { SidePanel } from '$lib/registry/ui/side-panel/index.js';
+	import * as SidePanel from '$lib/registry/ui/side-panel/index.js';
 
 	let open = $state(false);
 	let clicks = $state(0);
@@ -17,21 +17,19 @@
 		<Button variant="outline" onclick={() => (open = true)}>Open panel</Button>
 		<p class="text-xs text-muted-foreground">Settings pressed {clicks} times</p>
 	</div>
-	<SidePanel
-		bind:open
-		title="Unit 1019"
-		description="Details for unit 1019"
-		width="16rem"
-		closeLabel="Close details"
-		class="border-l"
-	>
-		{#snippet actions()}
+	<SidePanel.Root bind:open width="16rem" class="border-l">
+		<SidePanel.Header>
+			<SidePanel.Title>Unit 1019</SidePanel.Title>
 			<Button variant="ghost" size="icon-sm" aria-label="Settings" onclick={() => clicks++}>
 				<SettingsIcon />
 			</Button>
-		{/snippet}
-		<p class="p-4 text-xs text-muted-foreground">
-			The header takes buttons before the close button.
-		</p>
-	</SidePanel>
+			<SidePanel.Close aria-label="Close details" />
+		</SidePanel.Header>
+		<SidePanel.Description>Details for unit 1019</SidePanel.Description>
+		<SidePanel.Content>
+			<p class="p-4 text-xs text-muted-foreground">
+				Buttons in the header go between the title and the close button.
+			</p>
+		</SidePanel.Content>
+	</SidePanel.Root>
 </div>

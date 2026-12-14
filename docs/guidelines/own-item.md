@@ -47,11 +47,10 @@ One more sign: it has behavior of its own, such as keyboard steps, a hover reado
 
 Pieces that may have outgrown their place. None has passed all four checks yet.
 
-- `energy-cards/trend-chart`: used by two demos, but it fails check 4. A chart library is meant to replace it.
 - `metric-ledger/sparkline`: passes 1, 3 and 4, and needs a second use.
 - `treasury-waterfall-grid/attainment-ring`: a small progress ring. `bom-tree-grid` draws the same ring inline, so there are two copies. It fails check 3, because the 80% line is treasury's. At a third copy it goes into the `data-grid` kit, with a `tone` prop.
 - `app-shell/account-menu`: `app-header` draws a second one, with its own copy of the initials rule.
 
 ## Why
 
-- `docs/decisions.md`: 2026-12-14 "`meter` is its own ui item", 2026-11-29 "The Display menu is a kit piece", 2026-11-28 "`energy-cards` is a thin block" (the chart that was published and taken back).
+- `docs/decisions.md`: 2026-12-14 "`meter` is its own ui item", 2026-11-29 "The Display menu is a kit piece".
