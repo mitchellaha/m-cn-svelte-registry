@@ -4,6 +4,8 @@ A shadcn-svelte component registry on Bits UI (`record-table` also uses `@ui-sdk
 
 Why things are the way they are: `docs/decisions.md`. Read it before changing layout, aliases, lint config, or hosting.
 
+How to build and style components: `docs/guidelines/README.md`. Read it, and the file it points to, before creating or restyling one.
+
 ## Stack
 
 SvelteKit 3, Svelte 5 (runes), Tailwind v4, shadcn-svelte 1.8, Bits UI 2, `@sveltejs/adapter-static`, hosted on GitHub Pages.
