@@ -1,3 +1,7 @@
+import Editing from '../demos/data-grid/editing.svelte';
+import OwnTable from '../demos/data-grid/own-table.svelte';
+import Saving from '../demos/data-grid/saving.svelte';
+import Sections from '../demos/data-grid/sections.svelte';
 import Density from '../demos/data-grid/density.svelte';
 import DepthMenu from '../demos/data-grid/depth-menu.svelte';
 import DisplayMenu from '../demos/data-grid/display-menu.svelte';
@@ -9,67 +13,122 @@ import type { ItemDocs } from './types.js';
 const DIR = 'src/routes/demos/data-grid';
 
 const docs: ItemDocs = {
-	lead: 'Shared parts for building a data grid: panel, search, row toggle, menus, pager and helpers. Bring your own table.',
+	lead: 'A data grid built from parts: editable rows under section totals, with views, filters, undo and bulk edits. Keep the parts you need.',
+	setup: [
+		{
+			text: 'Arrow keys, the cell block, column reorder and row virtualization come from UI SDK (beta, pinned). Add its layer as the first line of your stylesheet. Only `Root` and `Table` need it.',
+			snippet: { lang: 'css', file: 'src/app.css', code: '@layer ui-sdk;\n@import "tailwindcss";' }
+		}
+	],
 	usage: [
 		{
 			lang: 'svelte',
 			code: `<script lang="ts">
-  import * as Table from '#lib/components/ui/table/index.js';
   import * as DataGrid from '#lib/components/ui/data-grid/index.js';
 
-  let search = $state('');
-  let density = $state<DataGrid.Density>('comfortable');
+  type Store = { id: string; name: string; region: string; sales: number };
+
+  let stores = $state.raw<Store[]>([]);
+
+  const columns: DataGrid.GridColumn<Store>[] = [
+    { id: 'name', header: 'Store', type: 'text', accessor: (s) => s.name, editable: true },
+    { id: 'region', header: 'Region', type: 'text', accessor: (s) => s.region, groupable: true },
+    { id: 'sales', header: 'Sales', type: 'currency', accessor: (s) => s.sales, editable: true, total: 'sum' }
+  ];
 </script>
 
-<DataGrid.Panel class="flex flex-col gap-3">
-  <div class="flex items-center justify-between gap-2">
-    <DataGrid.Search bind:value={search} />
-    <DataGrid.DensitySelect bind:value={density} />
-  </div>
-  <DataGrid.Viewport>
-    <Table.Root>
-      <!-- Your rows. Pad cells with DataGrid.densityCellClass(density). -->
-    </Table.Root>
-  </DataGrid.Viewport>
-</DataGrid.Panel>`
+<DataGrid.Root bind:rows={stores} {columns} grouping={['region']} class="h-160">
+  {#snippet children(grid)}
+    <DataGrid.Toolbar>
+      <DataGrid.GroupMenu />
+      <DataGrid.Search bind:value={grid.query} />
+      <DataGrid.Status />
+      <DataGrid.UndoRedo />
+    </DataGrid.Toolbar>
+    <DataGrid.Filters />
+    <DataGrid.Table aria-label="Stores" />
+    <DataGrid.SelectionBar />
+  {/snippet}
+</DataGrid.Root>`
 		}
 	],
 	features: [
 		{
-			title: 'Frame',
+			title: 'Sections',
 			items: [
-				'`Panel` is the bordered box for the toolbar and the table',
-				'`Viewport` is the bordered box around the table, which scrolls sideways inside it'
+				"Rows sit under bars that carry each section's totals and stick while you scroll",
+				'Section by one or two columns, or none',
+				'A rate divides two sums, so a small row never counts as much as a large one',
+				'Changing the sectioned value moves the row, and the totals that moved light up'
 			]
 		},
 		{
-			title: 'Toolbar parts',
+			title: 'Editing',
 			items: [
+				'One click, Enter or typing edits; Tab goes along the row',
+				'Lists for options, a calendar for dates, a switch for true or false',
+				'Paste a block from a spreadsheet; drag a block to see its sum',
+				'Undo and redo, from the toolbar or the keyboard',
+				'Every change is reported first, and you can refuse it'
+			]
+		},
+		{
+			title: 'Rows and columns',
+			items: [
+				'Tick rows by dragging down the boxes, then set or remove them at once',
+				'A right-click menu for the row, or for every ticked one',
+				'Sort, filter, move, resize and hide columns from their headers',
+				'Saved views, search and CSV export',
+				'Only the rows in view are drawn; tested with 20,000'
+			]
+		},
+		{
+			title: 'Parts for a table of your own',
+			items: [
+				'`Panel` is the bordered box for the toolbar and the table',
+				'`Viewport` is the bordered box around the table, which scrolls sideways inside it',
 				'`Search` is an input group with a search icon and an optional end slot',
 				'`DensitySelect` picks comfortable or compact',
 				'`DisplayMenu` is one popover with density, an optional switch and optional column chips',
-				'`DepthMenu` is an expand-all button with a jump-to-depth menu'
-			]
-		},
-		{
-			title: 'Rows',
-			items: [
+				'`DepthMenu` is an expand-all button with a jump-to-depth menu',
 				"`RowToggle` is the expand button for a row's first cell, driven by plain props",
-				'`Pagination` holds no state: you pass the page and handle the changes',
-				'`Pagination` shows a window of page numbers with gaps'
-			]
-		},
-		{
-			title: 'Helpers',
-			items: [
-				'`densityCellClass` gives cell padding for a density',
-				'`GRID_ROW_CLASS` stops a row holding a `RowToggle` from taking the open-row shading',
-				'`GRID_TABLE_DEFAULTS` turns off TanStack Table state resets; spread it into `createTable`',
-				'`pinnedExpanded` returns `true` while a search is set, so every match shows'
+				'`Pagination` holds no state: you pass the page and handle the changes'
 			]
 		}
 	],
 	examples: [
+		{
+			id: 'editing',
+			title: 'Editing',
+			description:
+				'Each column type has its own editor. `id` names the key an edit sets; give a column `write` when the value lives elsewhere.',
+			component: Editing,
+			file: `${DIR}/editing.svelte`
+		},
+		{
+			id: 'sections',
+			title: 'Sections',
+			description:
+				'`groupable` columns show in the Sections menu. `total` is `sum`, or the two figures of a rate: `{ of, per }`.',
+			component: Sections,
+			file: `${DIR}/sections.svelte`
+		},
+		{
+			id: 'saving',
+			title: 'Saving changes',
+			description:
+				'`onChange` runs before each change, undo included. Save it from there, or return `false` to refuse it.',
+			component: Saving,
+			file: `${DIR}/saving.svelte`
+		},
+		{
+			id: 'own-table',
+			title: 'A table of your own',
+			description:
+				'The small parts work without `Root`. They hold no rows, so they fit TanStack Table or a plain table.',
+			component: OwnTable,
+			file: `${DIR}/own-table.svelte`
+		},
 		{
 			id: 'search',
 			title: 'Search',
@@ -119,6 +178,218 @@ const docs: ItemDocs = {
 		}
 	],
 	api: [
+		{
+			title: 'Root',
+			description:
+				'Also takes `ref`, `class` and the attributes of a `div`. Give it a height: the table scrolls inside it. `children` gets the grid, for `bind:value={grid.query}` and parts of your own.',
+			rows: [
+				{
+					name: 'rows',
+					type: 'T[]',
+					description:
+						'Bindable. An edit replaces the row it changes, so keep them in `$state.raw`.'
+				},
+				{
+					name: 'columns',
+					type: 'GridColumn<T>[]',
+					description: "See below. The first is the row's title: pinned, and always shown."
+				},
+				{
+					name: 'getRowId',
+					type: '(row: T) => string',
+					default: 'row.id',
+					description: 'A stable id for each row.'
+				},
+				{
+					name: 'onChange',
+					type: '(change: GridChange<T>) => boolean | void',
+					description:
+						'Runs before each change, with its `reason`, `edits`, `changed`, `added` and `removed` rows. Return `false` to refuse it.'
+				},
+				{
+					name: 'createRow',
+					type: '(within: Record<string, string>) => T',
+					description:
+						'Makes an empty row that fits the section it goes in. Without it there is no way to add one.'
+				},
+				{
+					name: 'removable',
+					type: 'boolean',
+					default: 'false',
+					description: 'The menus offer to remove rows.'
+				},
+				{
+					name: 'grouping',
+					type: 'string[]',
+					default: '[]',
+					description: 'Ids of the columns the rows are sectioned by, outermost first. Bindable.'
+				},
+				{
+					name: 'defaultLevel',
+					type: 'number',
+					description: 'How deep the sections open at first. 1 shows the outermost only.'
+				},
+				{
+					name: 'keepEmpty',
+					type: 'boolean',
+					default: 'false',
+					description: "A section for each of the column's options, also the empty ones."
+				},
+				{
+					name: 'sort, sortGroups, filters, query',
+					type: 'SortState, boolean, ColumnFilter[], string',
+					description: 'Which rows show, and in what order. Each bindable.'
+				},
+				{
+					name: 'hidden, order, widths, density, subtotals',
+					type: 'string[], string[], Record<string, number>, Density, boolean',
+					description: 'How the table is set up. Each bindable.'
+				},
+				{
+					name: 'selection',
+					type: 'string[]',
+					default: '[]',
+					description: 'Ids of the ticked rows. Bindable.'
+				},
+				{
+					name: 'noun',
+					type: '{ one: string; many: string }',
+					default: "{ one: 'row', many: 'rows' }",
+					description: 'What a row is called, for buttons and counts.'
+				}
+			]
+		},
+		{
+			title: 'GridColumn',
+			rows: [
+				{
+					name: 'id, header',
+					type: 'string',
+					description: 'The id is also the key an edit sets on the row.'
+				},
+				{
+					name: 'type',
+					type: "'text' | 'number' | 'currency' | 'percent' | 'domain' | 'tag' | 'person' | 'date' | 'boolean'",
+					description:
+						'How the value is drawn, edited, filtered and sorted. A percent is a share: 0.42.'
+				},
+				{ name: 'accessor', type: '(row: T) => CellValue', description: "The column's value." },
+				{ name: 'editable', type: 'boolean', description: 'A click or typing changes it.' },
+				{
+					name: 'write',
+					type: '(row: T, value: CellValue) => T',
+					description: 'The row with a new value, when it is not simply the key named by `id`.'
+				},
+				{
+					name: 'options',
+					type: 'ColumnOption[]',
+					description: 'Choices to pick from, with a label and the dot color of a tag.'
+				},
+				{ name: 'groupable', type: 'boolean', description: 'Rows can be sectioned by it.' },
+				{
+					name: 'total',
+					type: "'sum' | { of, per }",
+					description:
+						'What a section and the last line show: the sum, or one sum divided by another.'
+				},
+				{
+					name: 'summary',
+					type: '(rows: T[]) => string',
+					description: 'A few words for a section, where there is no figure to add up.'
+				},
+				{
+					name: 'band',
+					type: 'string',
+					description: 'The header band over it. Neighbours with the same one share it.'
+				},
+				{
+					name: 'format, currency, width, minWidth',
+					type: '(value: number) => string, string, number, number',
+					description: 'How figures read, and how wide the column starts.'
+				},
+				{
+					name: 'cell, headerAddon, menuItems',
+					type: 'Snippet',
+					description: 'Your own cell content, header button and menu items.'
+				}
+			]
+		},
+		{
+			title: 'Parts inside Root',
+			description: 'Each takes `ref`, `class` and the attributes of its element.',
+			rows: [
+				{
+					name: 'Table',
+					type: 'rowMenu, empty',
+					description:
+						'The rows. `rowMenu` is a snippet that gets the row, or every ticked one; `empty` shows when there are none. `aria-label` is required.'
+				},
+				{ name: 'Toolbar', type: 'children', description: 'A line of controls. Gone while empty.' },
+				{
+					name: 'ViewMenu',
+					type: 'views, value',
+					description: 'Saved setups to switch, save and delete. `views` and `value` bind.'
+				},
+				{
+					name: 'GroupMenu',
+					type: '',
+					description: 'What the rows are sectioned by, with a × for a flat table.'
+				},
+				{ name: 'GroupNav', type: '', description: 'The sections, to jump to.' },
+				{ name: 'Filters', type: '', description: 'The filters that are on, to change or remove.' },
+				{
+					name: 'Status',
+					type: '',
+					description: 'The sum of the selected cells, or else what the last change did.'
+				},
+				{ name: 'UndoRedo', type: '', description: 'One step back or forward.' },
+				{
+					name: 'ExportButton',
+					type: 'filename',
+					description: 'Saves the rows that match as CSV, in the order on screen.'
+				},
+				{ name: 'AddButton', type: '', description: 'Adds a row. Needs `createRow`.' },
+				{
+					name: 'SelectionBar',
+					type: 'children',
+					description: 'Sets or removes the ticked rows. `children` adds your own buttons.'
+				},
+				{
+					name: 'RowMenuItems',
+					type: 'rows, children',
+					description: 'The usual items for `rowMenu`. `children` adds your own.'
+				}
+			]
+		},
+		{
+			title: 'The grid',
+			description:
+				'What `children` of `Root` gets, and `useDataGrid()` returns in a component inside it.',
+			rows: [
+				{
+					name: 'edit, setAll, insert, remove',
+					type: 'methods',
+					description: 'Change rows as one step to undo.'
+				},
+				{ name: 'undo, redo, canUndo, canRedo', type: '', description: 'The steps.' },
+				{
+					name: 'query, filters, sort, grouping, hidden, density, selection, ...',
+					type: 'read and write',
+					description: 'The same as the props of `Root`.'
+				},
+				{
+					name: 'filtered, sorted, groups, all, selectedRows',
+					type: 'read only',
+					description:
+						'The rows after search, filters and sort, and the sections with their totals.'
+				},
+				{
+					name: 'choices, visible, depth',
+					type: '',
+					description: 'The props of `DisplayMenu` and `DepthMenu`, ready to pass.'
+				}
+			]
+		},
 		{
 			title: 'Panel and Viewport',
 			description: 'Both take the attributes of a `div`, plus `ref` (bindable) and `children`.',

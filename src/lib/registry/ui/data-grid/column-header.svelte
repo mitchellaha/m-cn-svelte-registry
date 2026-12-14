@@ -1,5 +1,6 @@
 <script lang="ts" module>
-	export type HeaderAction = 'asc' | 'desc' | 'clear-sort' | 'filter' | 'hide' | 'left' | 'right';
+	export type HeaderAction =
+		'asc' | 'desc' | 'clear-sort' | 'filter' | 'group' | 'hide' | 'left' | 'right';
 </script>
 
 <script lang="ts" generics="T">
@@ -10,11 +11,12 @@
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import GripVerticalIcon from '@lucide/svelte/icons/grip-vertical';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
+	import RowsIcon from '@lucide/svelte/icons/rows-3';
 	import XIcon from '@lucide/svelte/icons/x';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { cn } from '#lib/utils.js';
 	import { isNumeric } from './logic.js';
-	import type { RecordColumn, SortState } from './types.js';
+	import type { GridColumn, SortState } from './types.js';
 
 	/** What sits in a column header: a grip that moves the column, the menu button, and the column's addon. */
 	let {
@@ -23,17 +25,23 @@
 		first = false,
 		last = false,
 		sort,
+		filtered = false,
+		groups = false,
 		grabbed = false,
 		instructionsId,
 		onAction
 	}: {
-		column: RecordColumn<T>;
+		column: GridColumn<T>;
 		/** The title column: it does not move or hide. */
 		pinned?: boolean;
 		/** First or last of the columns that move. */
 		first?: boolean;
 		last?: boolean;
 		sort: SortState;
+		/** A filter is on it: the header says so. */
+		filtered?: boolean;
+		/** Offers to section the rows by it. */
+		groups?: boolean;
 		grabbed?: boolean;
 		instructionsId: string;
 		/** `trigger` is the menu button, for a popup that opens from it. */
@@ -47,13 +55,15 @@
 	const sorted = $derived(sort?.columnId === column.id ? sort.direction : null);
 </script>
 
-<span class="flex h-full min-w-0 flex-1 items-center pr-1">
+<span class="relative flex h-full min-w-0 flex-1 items-center">
 	{#if !pinned}
+		<!-- Over the end the name is not at, so the name lines up with its cells. -->
 		<button
 			type="button"
 			data-grip
 			class={cn(
-				'ml-0.5 grid h-5.5 w-4 shrink-0 cursor-grab touch-none place-content-center rounded-sm text-muted-foreground/70 opacity-0 outline-none select-none group-hover/head:opacity-100 hover:bg-muted/50 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:opacity-100',
+				'absolute top-1/2 z-10 grid h-5.5 w-4 -translate-y-1/2 cursor-grab touch-none place-content-center rounded-sm bg-background text-muted-foreground opacity-0 outline-none select-none group-hover/head:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:opacity-100',
+				isNumeric(column) ? 'left-0.5' : 'right-1.5',
 				grabbed && 'text-primary opacity-100'
 			)}
 			aria-label="Move column {column.header}"
@@ -75,19 +85,26 @@
 			bind:ref={trigger}
 			class={cn(
 				'flex h-full min-w-0 flex-1 items-center gap-1 px-2 whitespace-nowrap outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
-				!pinned && 'pl-0.5',
-				isNumeric(column) && 'justify-end'
+				isNumeric(column) && 'flex-row-reverse',
+				(sorted || filtered) && 'text-foreground'
 			)}
 		>
-			{#if column.icon}<column.icon class="size-3.5 shrink-0" />{/if}
-			<span class="truncate">{column.header}</span>
+			<span class="flex min-w-0 items-center gap-1">
+				{#if column.icon}<column.icon class="size-3.5 shrink-0" />{/if}
+				<span class="truncate">{column.header}</span>
+			</span>
 			{#if sorted === 'asc'}
 				<ArrowUpIcon class="size-3 shrink-0" />
 			{:else if sorted === 'desc'}
 				<ArrowDownIcon class="size-3 shrink-0" />
 			{/if}
+			{#if filtered}<ListFilterIcon class="size-3 shrink-0" aria-label="Filtered" />{/if}
 		</DropdownMenu.Trigger>
-		<DropdownMenu.Content align="start" sideOffset={2} class="min-w-48">
+		<DropdownMenu.Content
+			align={isNumeric(column) ? 'end' : 'start'}
+			sideOffset={2}
+			class="min-w-48"
+		>
 			<DropdownMenu.Group>
 				<DropdownMenu.Label>{column.header}</DropdownMenu.Label>
 				<DropdownMenu.Item onSelect={() => onAction('asc', trigger)}>
@@ -104,6 +121,11 @@
 				<DropdownMenu.Item onSelect={() => (filterNext = true)}>
 					<ListFilterIcon />Filter
 				</DropdownMenu.Item>
+				{#if groups}
+					<DropdownMenu.Item onSelect={() => onAction('group', trigger)}>
+						<RowsIcon />Section by {column.header.toLowerCase()}
+					</DropdownMenu.Item>
+				{/if}
 			</DropdownMenu.Group>
 			<DropdownMenu.Separator />
 			<DropdownMenu.Item disabled={pinned || first} onSelect={() => onAction('left', trigger)}>

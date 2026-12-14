@@ -30,40 +30,66 @@
 			"name": "data-grid",
 			"type": "registry:ui",
 			"categories": ["layout"],
-			"title": "Data Grid Kit",
-			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu, a density select and a Display menu (density, an optional switch, optional column chips, your own fields), a pager, plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
-			"dependencies": ["@lucide/svelte", "bits-ui"],
+			"title": "Data Grid",
+			"description": "A data grid built from parts. Root takes your rows and columns and shares them with the parts inside it: Table, Toolbar, ViewMenu, GroupMenu, GroupNav, Filters, Status, UndoRedo, ExportButton, AddButton and SelectionBar. Rows can be sectioned by one or two columns, under bars that carry each section's totals and stick while you scroll; a rate divides two sums, so it stays right. Typed cells (text, number, currency, percent, domain, tag, person, date, true/false) edit in place with one click, arrow keys, Tab and paste from a spreadsheet; drag a block to see its sum; undo and redo; tick rows by dragging, then set or remove them at once; a right-click row menu; column filters, sort, reorder, resize and hide; saved views; CSV export; rows are virtualized. Your rows stay yours: every change is reported first and can be refused. Also has the small parts the other grid blocks use on their own: panel, viewport, search, row toggle, depth menu, density select, Display menu, pager and helpers. Grid focus, the cell block, reorder and the virtualizer come from @ui-sdk/core (beta, pinned); to use Root and Table, add `@layer ui-sdk;` as the first line of your stylesheet.",
+			"dependencies": [
+				"@internationalized/date",
+				"@lucide/svelte",
+				"@ui-sdk/core@0.1.0-beta.23",
+				"@ui-sdk/svelte@0.1.0-beta.23",
+				"bits-ui"
+			],
 			"devDependencies": [],
 			"registryDependencies": [
 				"button",
 				"button-group",
+				"calendar",
+				"checkbox",
+				"command",
+				"context-menu",
+				"dialog",
 				"dropdown-menu",
 				"field",
+				"input",
 				"input-group",
+				"label",
 				"popover",
+				"range-calendar",
 				"select",
 				"switch",
 				"toggle-group"
 			],
 			"files": [
 				{
-					"path": "src/lib/registry/ui/data-grid/pagination.svelte",
+					"path": "src/lib/registry/ui/data-grid/add-button.svelte",
 					"type": "registry:ui"
 				},
 				{
-					"path": "src/lib/registry/ui/data-grid/panel.svelte",
+					"path": "src/lib/registry/ui/data-grid/cell-grid.ts",
 					"type": "registry:ui"
 				},
 				{
-					"path": "src/lib/registry/ui/data-grid/viewport.svelte",
+					"path": "src/lib/registry/ui/data-grid/cell-picker.svelte",
 					"type": "registry:ui"
 				},
 				{
-					"path": "src/lib/registry/ui/data-grid/search.svelte",
+					"path": "src/lib/registry/ui/data-grid/cell.svelte",
 					"type": "registry:ui"
 				},
 				{
-					"path": "src/lib/registry/ui/data-grid/row-toggle.svelte",
+					"path": "src/lib/registry/ui/data-grid/chip.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/column-header.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/column-resizer.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/data-grid.ts",
 					"type": "registry:ui"
 				},
 				{
@@ -79,11 +105,123 @@
 					"type": "registry:ui"
 				},
 				{
-					"path": "src/lib/registry/ui/data-grid/data-grid.ts",
+					"path": "src/lib/registry/ui/data-grid/drag-select.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/export-button.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/facet-list.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/filter-chips.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/filter-editor.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/filter-popup.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/filters.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/group-label.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/group-menu.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/group-nav.svelte",
 					"type": "registry:ui"
 				},
 				{
 					"path": "src/lib/registry/ui/data-grid/index.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/keep-focus.svelte.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/logic.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/option-picker.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/pagination.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/panel.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/root.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/row-menu-items.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/row-toggle.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/search.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/selection-bar.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/state.svelte.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/status.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/table.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/toolbar.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/types.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/undo-redo.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/view-menu.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/viewport.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/virtual-rows.svelte.ts",
 					"type": "registry:ui"
 				}
 			]
@@ -985,25 +1123,14 @@
 			"categories": ["data-grid"],
 			"title": "Record Table",
 			"description": "A spreadsheet-feel table for flat records. A pinned title column with a chip that opens the row, typed cells (text, number, currency, domain chip, tag, person, date, true/false), one tab stop with arrow keys, a block of cells by drag or Shift+arrows that copies as tab-separated text, click-to-edit with a searchable picker for options, a calendar for dates and a saving indicator, column filters from each column menu that apply when you click Apply filter, with a chip bar: tag and person columns, and text columns marked `facet` or given `values` for multi-value cells, pick any of or none of their values from a searchable list with a count per value; numbers filter between, at least or at most; date columns filter by day, range or a period like the next 30 days, on a calendar, column reorder from a grip by drag or keyboard, column resize from the header edge by drag or arrow keys (double-click resets) down to a per-column `minWidth`, a `grow` column that takes the spare width so no blank space shows, a menu per column (sort, filter, move, hide), a hidden-columns menu, virtualized rows, row checkboxes you can drag across, a right-click row menu, search, and a Calculate figure per column. A toolbar with saved views, column and row counts, search and CSV export. A second header row that can show how much of each column is filled in (`RecordFill`), a letter or logo square and a placeholder for the title. Snippets for the toolbar, the second header row, an add-row footer, the empty state and an add-column cell. Grid focus, the cell block, reorder and the virtualizer come from @ui-sdk/core (beta, pinned); add `@layer ui-sdk;` as the first line of your stylesheet. Ships with a demo data file you can delete.",
-			"dependencies": [
-				"@internationalized/date",
-				"@lucide/svelte",
-				"@ui-sdk/core@0.1.0-beta.23",
-				"@ui-sdk/svelte@0.1.0-beta.23"
-			],
+			"dependencies": ["@lucide/svelte", "@ui-sdk/core@0.1.0-beta.23"],
 			"devDependencies": [],
 			"registryDependencies": [
 				"button",
-				"button-group",
-				"calendar",
 				"checkbox",
-				"command",
 				"context-menu",
 				"dropdown-menu",
-				"input",
 				"popover",
-				"range-calendar",
-				"select",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json"
 			],
 			"files": [
@@ -1028,59 +1155,9 @@
 					"target": "record-table/types.ts"
 				},
 				{
-					"path": "src/lib/registry/blocks/record-table/logic.ts",
-					"type": "registry:component",
-					"target": "record-table/logic.ts"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-grid.ts",
-					"type": "registry:component",
-					"target": "record-table/record-grid.ts"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-cell.svelte",
-					"type": "registry:component",
-					"target": "record-table/record-cell.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-chip.svelte",
-					"type": "registry:component",
-					"target": "record-table/record-chip.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-header.svelte",
-					"type": "registry:component",
-					"target": "record-table/record-header.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/column-resizer.svelte",
-					"type": "registry:component",
-					"target": "record-table/column-resizer.svelte"
-				},
-				{
 					"path": "src/lib/registry/blocks/record-table/record-aggregates.svelte",
 					"type": "registry:component",
 					"target": "record-table/record-aggregates.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-filter-bar.svelte",
-					"type": "registry:component",
-					"target": "record-table/record-filter-bar.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/record-filter-editor.svelte",
-					"type": "registry:component",
-					"target": "record-table/record-filter-editor.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/facet-list.svelte",
-					"type": "registry:component",
-					"target": "record-table/facet-list.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/option-picker.svelte",
-					"type": "registry:component",
-					"target": "record-table/option-picker.svelte"
 				},
 				{
 					"path": "src/lib/registry/blocks/record-table/record-toolbar.svelte",
@@ -1091,16 +1168,6 @@
 					"path": "src/lib/registry/blocks/record-table/record-fill.svelte",
 					"type": "registry:component",
 					"target": "record-table/record-fill.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/drag-select.ts",
-					"type": "registry:component",
-					"target": "record-table/drag-select.ts"
-				},
-				{
-					"path": "src/lib/registry/blocks/record-table/virtual-rows.svelte.ts",
-					"type": "registry:component",
-					"target": "record-table/virtual-rows.svelte.ts"
 				}
 			]
 		},

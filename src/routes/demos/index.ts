@@ -43,7 +43,7 @@ export const demos: Record<string, Demo> = {
 	'delta-pill': { component: DeltaPillDemo, height: 240, padded: false },
 	indicator: { component: IndicatorDemo, height: 220, padded: false },
 	'side-panel': { component: SidePanelDemo, height: 440, padded: true },
-	'data-grid': { component: DataGridDemo, height: 480, padded: true },
+	'data-grid': { component: DataGridDemo, height: 700, padded: true },
 	'bom-tree-grid': { component: BomTreeGridDemo, height: 760, padded: true },
 	'treasury-waterfall-grid': { component: TreasuryWaterfallGridDemo, height: 760, padded: true },
 	'scope-switcher': { component: ScopeSwitcherDemo, height: 600, padded: true },

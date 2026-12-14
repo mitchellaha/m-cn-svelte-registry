@@ -1,4 +1,26 @@
 import type { ComponentProps } from 'svelte';
+import Cell from './cell.svelte';
+import CellPicker from './cell-picker.svelte';
+import Chip from './chip.svelte';
+import ColumnHeader, { type HeaderAction } from './column-header.svelte';
+import ColumnResizer from './column-resizer.svelte';
+import FacetList from './facet-list.svelte';
+import FilterChips from './filter-chips.svelte';
+import FilterEditor from './filter-editor.svelte';
+import OptionPicker from './option-picker.svelte';
+import AddButton from './add-button.svelte';
+import ExportButton from './export-button.svelte';
+import Filters from './filters.svelte';
+import GroupMenu from './group-menu.svelte';
+import GroupNav from './group-nav.svelte';
+import Root from './root.svelte';
+import RowMenuItems from './row-menu-items.svelte';
+import SelectionBar from './selection-bar.svelte';
+import Status from './status.svelte';
+import Table from './table.svelte';
+import Toolbar from './toolbar.svelte';
+import UndoRedo from './undo-redo.svelte';
+import ViewMenu from './view-menu.svelte';
 import DensitySelect from './density-select.svelte';
 import DepthMenu from './depth-menu.svelte';
 import DisplayMenu from './display-menu.svelte';
@@ -17,8 +39,45 @@ export {
 	type Density
 } from './data-grid.js';
 
+export * from './logic.js';
+export * from './types.js';
+export {
+	CellGrid,
+	CellGridCell,
+	CellGridColumn,
+	createCellGridController,
+	type CellGridController
+} from './cell-grid.js';
+export { createDragSelect, type DragSelectOptions } from './drag-select.js';
+export { keepCellFocus } from './keep-focus.svelte.js';
+export { createVirtualRows } from './virtual-rows.svelte.js';
+
 export type { DisplayMenuColumn, DisplayMenuProps } from './display-menu.svelte';
 
+export type { DataGridProps } from './root.svelte';
+export type { TableProps as DataGridTableProps } from './table.svelte';
+export {
+	DataGridState,
+	useDataGrid,
+	type CellBlock,
+	type CellEdit,
+	type GridChange,
+	type GridGroup,
+	type GridLine,
+	type TableHandle
+} from './state.svelte.js';
+
+export type AddButtonProps = ComponentProps<typeof AddButton>;
+export type ExportButtonProps = ComponentProps<typeof ExportButton>;
+export type FiltersProps = ComponentProps<typeof Filters>;
+export type GroupMenuProps = ComponentProps<typeof GroupMenu>;
+export type GroupNavProps = ComponentProps<typeof GroupNav>;
+export type RowMenuItemsProps = ComponentProps<typeof RowMenuItems>;
+export type SelectionBarProps = ComponentProps<typeof SelectionBar>;
+export type StatusProps = ComponentProps<typeof Status>;
+export type ToolbarProps = ComponentProps<typeof Toolbar>;
+export type UndoRedoProps = ComponentProps<typeof UndoRedo>;
+export type ViewMenuProps = ComponentProps<typeof ViewMenu>;
 export type DensitySelectProps = ComponentProps<typeof DensitySelect>;
 export type DepthMenuProps = ComponentProps<typeof DepthMenu>;
 export type PaginationProps = ComponentProps<typeof Pagination>;
@@ -28,6 +87,30 @@ export type SearchProps = ComponentProps<typeof Search>;
 export type ViewportProps = ComponentProps<typeof Viewport>;
 
 export {
+	AddButton,
+	ExportButton,
+	Filters,
+	GroupMenu,
+	GroupNav,
+	Root,
+	RowMenuItems,
+	SelectionBar,
+	Status,
+	Table,
+	Toolbar,
+	UndoRedo,
+	ViewMenu,
+	//
+	Cell,
+	CellPicker,
+	Chip,
+	ColumnHeader,
+	type HeaderAction,
+	ColumnResizer,
+	FacetList,
+	FilterChips,
+	FilterEditor,
+	OptionPicker,
 	DensitySelect,
 	DepthMenu,
 	DisplayMenu,
@@ -37,6 +120,19 @@ export {
 	Search,
 	Viewport,
 	//
+	AddButton as DataGridAddButton,
+	ExportButton as DataGridExportButton,
+	Filters as DataGridFilters,
+	GroupMenu as DataGridGroupMenu,
+	GroupNav as DataGridGroupNav,
+	Root as DataGrid,
+	RowMenuItems as DataGridRowMenuItems,
+	SelectionBar as DataGridSelectionBar,
+	Status as DataGridStatus,
+	Table as DataGridTable,
+	Toolbar as DataGridToolbar,
+	UndoRedo as DataGridUndoRedo,
+	ViewMenu as DataGridViewMenu,
 	DensitySelect as DataGridDensitySelect,
 	DepthMenu as DataGridDepthMenu,
 	DisplayMenu as DataGridDisplayMenu,

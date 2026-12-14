@@ -17,8 +17,8 @@
 		shownOperator,
 		optionOf
 	} from './logic.js';
-	import RecordChip from './record-chip.svelte';
-	import type { ColumnFilter, FilterOperator, RecordColumn } from './types.js';
+	import Chip from './chip.svelte';
+	import type { ColumnFilter, FilterOperator, GridColumn } from './types.js';
 
 	/**
 	 * The active filters above the grid, each a segmented row like the `filter-bar` block. The
@@ -37,7 +37,7 @@
 		onClear
 	}: {
 		filters: ColumnFilter[];
-		columns: RecordColumn<T>[];
+		columns: GridColumn<T>[];
 		/** Open the filter as it is. */
 		onEdit: (filter: ColumnFilter, anchor: HTMLElement) => void;
 		/** Open the filter on another column or operator, with no value yet. */
@@ -63,7 +63,7 @@
 		run();
 	};
 
-	function switchColumn(filter: ColumnFilter, column: RecordColumn<T>) {
+	function switchColumn(filter: ColumnFilter, column: GridColumn<T>) {
 		if (column.id === filter.columnId) return;
 		const anchor = groups[filter.id];
 		if (anchor) next = () => onSwitch(filter, anchor, column.id, operatorsFor(column)[0]);
@@ -81,7 +81,7 @@
 	}
 
 	// Tag and person columns show their picks as chips, two at most.
-	const chipped = (column: RecordColumn<T>, filter: ColumnFilter) =>
+	const chipped = (column: GridColumn<T>, filter: ColumnFilter) =>
 		LIST_OPERATORS.has(filter.operator) && (column.type === 'tag' || column.type === 'person');
 </script>
 
@@ -158,7 +158,7 @@
 									{@const picked = listOf(filter.value)}
 									{#each picked.slice(0, 2) as value (value)}
 										{@const option = optionOf(column, value)}
-										<RecordChip
+										<Chip
 											variant={chipVariant(column)}
 											label={option?.label ?? value}
 											tone={option?.tone}

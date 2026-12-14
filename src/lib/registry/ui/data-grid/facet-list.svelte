@@ -3,7 +3,7 @@
 	import * as Command from '#lib/components/ui/command/index.js';
 	import { cn } from '#lib/utils.js';
 	import type { Facet } from './logic.js';
-	import RecordChip from './record-chip.svelte';
+	import Chip from './chip.svelte';
 
 	/**
 	 * The values a column holds as a searchable checkbox list, each with how many rows hold it.
@@ -62,7 +62,7 @@
 					{#if variant === 'text'}
 						{facet.label}
 					{:else}
-						<RecordChip {variant} label={facet.label} tone={facet.tone} />
+						<Chip {variant} label={facet.label} tone={facet.tone} />
 					{/if}
 				</span>
 				<span class="ml-auto text-muted-foreground tabular-nums">{facet.count}</span>

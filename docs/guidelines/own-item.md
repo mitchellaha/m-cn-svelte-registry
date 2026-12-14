@@ -11,7 +11,7 @@ Move one step down only when the current one stops working.
 | Step                          | Move here when                                    | Example                           |
 | ----------------------------- | ------------------------------------------------- | --------------------------------- |
 | 1. Markup in the component    | It starts here                                    |                                   |
-| 2. A private file beside it   | It has its own logic, or the file is hard to read | `record-table/record-chip.svelte` |
+| 2. A private file beside it   | It has its own logic, or the file is hard to read | `record-table/record-fill.svelte` |
 | 3. A part of a compound       | Callers want to leave it out, move it or swap it  | `MetricCard.BreakdownList`        |
 | 4. Its own `registry:ui` item | All four checks below pass                        | `meter`                           |
 
@@ -40,7 +40,7 @@ One more sign: it has behavior of its own, such as keyboard steps, a hover reado
 
 ## Exceptions
 
-- A piece of the grids goes into the `data-grid` kit, not an item of its own. `DataGrid.DisplayMenu` moved there at its third copy.
+- A piece of the grids goes into `data-grid`, not an item of its own. `DataGrid.DisplayMenu` moved there at its third copy, and the cells, filters and keyboard of `record-table` when the Data Grid needed them.
 - A vendored component is an item from the start, with its license.
 
 ## Worth a look
@@ -49,6 +49,7 @@ Pieces that may have outgrown their place. None has passed all four checks yet.
 
 - `metric-ledger/sparkline`: passes 1, 3 and 4, and needs a second use.
 - `treasury-waterfall-grid/attainment-ring`: a small progress ring. `bom-tree-grid` draws the same ring inline, so there are two copies. It fails check 3, because the 80% line is treasury's. At a third copy it goes into the `data-grid` kit, with a `tone` prop.
+- `matrix-grid/group-menu` and `DataGrid.GroupMenu` both pick what rows are grouped by. Matrix's takes a longer list that the user reorders; the Data Grid's takes two. Moving `matrix-grid` onto `DataGrid.Root` would leave one.
 - `app-shell/account-menu`: `app-header` draws a second one, with its own copy of the initials rule.
 
 ## Why

@@ -100,54 +100,51 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import { parseDate } from '@internationalized/date';
 	import type { GridCell } from '@ui-sdk/core';
-	import { untrack } from 'svelte';
-	import { Calendar } from '#lib/components/ui/calendar/index.js';
+	import { tick, untrack } from 'svelte';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
-	import { createDragSelect } from './drag-select.js';
 	import {
+		Cell,
+		CellGrid,
+		caretKeys,
+		CellPicker,
+		keepCellFocus,
+		CellGridCell,
+		CellGridColumn,
 		cellText,
-		chipVariant,
+		ColumnHeader,
+		type HeaderAction,
+		ColumnResizer,
 		columnWidth,
-		minWidthOf,
-		dayOf,
+		createCellGridController,
+		createDragSelect,
+		createVirtualRows,
 		editText,
+		FilterChips,
+		FilterEditor,
 		filterRows,
-		isLive,
 		fromControl,
 		inputAttrs,
 		inputKind,
 		isEmpty,
+		isLive,
 		isNumeric,
+		minWidthOf,
 		parseEdit,
 		searchRows,
 		sortRows,
 		textEditable,
 		toCsv,
 		viewMatches
-	} from './logic.js';
-	import OptionPicker from './option-picker.svelte';
+	} from '$lib/registry/ui/data-grid/index.js';
 	import RecordAggregates from './record-aggregates.svelte';
-	import RecordCell from './record-cell.svelte';
-	import RecordFilterBar from './record-filter-bar.svelte';
-	import RecordFilterEditor from './record-filter-editor.svelte';
-	import {
-		RecordGrid,
-		RecordGridCell,
-		RecordGridColumn,
-		createRecordGridController
-	} from './record-grid.js';
 	import RecordToolbar from './record-toolbar.svelte';
-	import ColumnResizer from './column-resizer.svelte';
-	import RecordHeader, { type HeaderAction } from './record-header.svelte';
 	import type { FilterOperator, RecordColumn } from './types.js';
-	import { createVirtualRows } from './virtual-rows.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -189,7 +186,7 @@
 	const ADD_WIDTH = 160;
 	const HIDDEN_WIDTH = 52;
 	const uid = $props.id();
-	const controller = createRecordGridController();
+	const controller = createCellGridController();
 
 	// Opaque backgrounds on the cells, not the row: pinned cells must hide what scrolls under them.
 	const LINE = 'shrink-0 border-r border-b bg-background';
@@ -386,7 +383,25 @@
 	const pickingColumn = $derived(picking ? byId.get(picking.columnId) : undefined);
 	const pickingRow = $derived(picking && rows.find((r) => getRowId(r) === picking?.rowId));
 	// The cell that gets focus back when a picker or the filter popup closes.
-	let returnTo: GridCell | null = null;
+	let returnTo: CellRef | null = null;
+
+	/** Puts the ring on a cell by its record: an edit may have sorted the row somewhere else. */
+	async function focusRef(ref: CellRef) {
+		await tick();
+		const row = rowIds.indexOf(ref.rowId);
+		const col = visible.findIndex((c) => c.id === ref.columnId);
+		if (row >= 0 && col >= 0) controller.focusCell({ row, col });
+	}
+	keepCellFocus({
+		rows: () => rowIds,
+		viewport: () => viewport,
+		cellOf: (el) => {
+			const columnId = el.closest<HTMLElement>('[data-col]')?.dataset.col;
+			const rowId = el.closest<HTMLElement>('[data-row-id]')?.dataset.rowId;
+			return columnId && rowId ? { rowId, columnId } : null;
+		},
+		focus: focusRef
+	});
 
 	function startEdit(
 		row: T,
@@ -400,14 +415,15 @@
 		if (column.type === 'boolean') {
 			onCellCommit?.(rowId, column.id, column.accessor(row) !== true);
 		} else if (column.options || column.type === 'date') {
-			returnTo = at;
+			returnTo = { rowId, columnId: column.id };
 			picking = { rowId, columnId: column.id, anchor: cell };
 		} else {
 			editing = { rowId, columnId: column.id, text: typed ?? editText(column, row) };
 		}
 	}
 
-	function finishEdit(commit: boolean, move?: GridCell) {
+	/** `to` is the column the focus goes to, in the same record. */
+	function finishEdit(commit: boolean, to?: string) {
 		const edit = editing;
 		if (!edit) return;
 		editing = null;
@@ -418,7 +434,7 @@
 			// Text that is not a number leaves a numeric cell as it was.
 			if (value !== null || !edit.text.trim()) onCellCommit?.(edit.rowId, edit.columnId, value);
 		}
-		if (move) controller.focusCell(move);
+		if (to) focusRef({ rowId: edit.rowId, columnId: to });
 	}
 
 	function cellKeydown(event: KeyboardEvent, row: T, column: RecordColumn<T>, at: GridCell) {
@@ -459,19 +475,22 @@
 		// Shift and Cmd/Ctrl clicks extend the block of cells; the chip and the editor have their own clicks.
 		if (event.shiftKey || event.metaKey || event.ctrlKey) return;
 		if (fromControl(event, event.currentTarget as Element)) return;
-		startEdit(row, column, event.currentTarget as HTMLElement, at);
+		// A second click on the cell closes its list.
+		if (picking?.anchor === event.currentTarget) picking = null;
+		else startEdit(row, column, event.currentTarget as HTMLElement, at);
 	}
 
 	function editorKeydown(event: KeyboardEvent, at: GridCell) {
 		// Keys typed in the editor do not reach the grid.
 		event.stopPropagation();
+		if (caretKeys(event)) return;
 		if (event.key === 'Tab') {
 			event.preventDefault();
 			const col = Math.max(0, Math.min(at.col + (event.shiftKey ? -1 : 1), visible.length - 1));
-			finishEdit(true, { row: at.row, col });
+			finishEdit(true, visible[col].id);
 		} else if (event.key === 'Escape') {
 			event.preventDefault();
-			finishEdit(false, at);
+			finishEdit(false, visible[at.col].id);
 		}
 	}
 
@@ -671,7 +690,7 @@
 						class={cn(LINE, 'group/head sticky z-10 flex')}
 						style="width: {widthOf(column)}px; left: {SELECT_WIDTH}px"
 					>
-						<RecordHeader
+						<ColumnHeader
 							{column}
 							pinned
 							{sort}
@@ -681,20 +700,20 @@
 						{@render resizer(column)}
 					</div>
 				{:else}
-					<RecordGridColumn
+					<CellGridColumn
 						value={column.id}
 						data-th={column.id}
 						aria-sort={ariaSort}
 						style="width: {widthOf(column)}px"
 						class={cn(
 							LINE,
-							'group/head relative flex',
+							'group/head relative isolate flex',
 							'data-dragging:*:opacity-45 data-grabbed:bg-[color-mix(in_oklch,var(--primary)_7%,var(--background))]',
 							grabbed === column.id && GRABBED,
 							'data-drag-preview:rounded-sm data-drag-preview:border data-drag-preview:border-primary data-drag-preview:opacity-95 data-drag-preview:shadow-md'
 						)}
 					>
-						<RecordHeader
+						<ColumnHeader
 							{column}
 							first={c === 1}
 							last={c === columns.length - 1}
@@ -704,7 +723,7 @@
 							onAction={(action, trigger) => headerAction(column, action, trigger)}
 						/>
 						{@render resizer(column)}
-					</RecordGridColumn>
+					</CellGridColumn>
 				{/if}
 			{/each}
 			{#if trailingWidth}
@@ -827,7 +846,7 @@
 					{@const edit =
 						editing?.rowId === rowId && editing.columnId === column.id ? editing : null}
 					{@const status = cellStatus?.[`${rowId}:${column.id}`]}
-					<RecordGridCell
+					<CellGridCell
 						id="{rowId}\u001f{column.id}"
 						row={r}
 						col={c}
@@ -851,14 +870,14 @@
 								class={cn(TITLE_CHIP, 'hover:bg-foreground/10')}
 								onclick={() => onRowOpen(rowId)}
 							>
-								<RecordCell {column} {row} />
+								<Cell {column} {row} />
 							</button>
 						{:else if c === 0}
 							<span class={TITLE_CHIP}>
-								<RecordCell {column} {row} />
+								<Cell {column} {row} />
 							</span>
 						{:else}
-							<RecordCell {column} {row} />
+							<Cell {column} {row} />
 						{/if}
 
 						{#if edit}
@@ -866,7 +885,7 @@
 								class="absolute -top-px -left-px z-20 flex h-8.5 w-max max-w-85 min-w-[calc(100%+2px)] cursor-text items-center rounded-sm border border-primary bg-background px-2"
 								onsubmit={(event) => {
 									event.preventDefault();
-									finishEdit(true, at);
+									finishEdit(true, column.id);
 								}}
 							>
 								<input
@@ -905,7 +924,7 @@
 								{/if}
 							</span>
 						{/if}
-					</RecordGridCell>
+					</CellGridCell>
 				{/each}
 				{#if trailingWidth}
 					<div role="presentation" class={BODY} style:width="{trailingWidth}px"></div>
@@ -963,7 +982,7 @@
 		{/snippet}
 	</RecordToolbar>
 
-	<RecordFilterBar
+	<FilterChips
 		{filters}
 		columns={data.columns}
 		onEdit={(filter, anchor) => openFilter(filter.columnId, anchor, filter.id)}
@@ -989,7 +1008,7 @@
 		)}
 		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
 	>
-		<RecordGrid
+		<CellGrid
 			rows={rows.length}
 			pinned={pinned ? 1 : 0}
 			pageSize={10}
@@ -1033,7 +1052,7 @@
 					{@render bodyRows(state.order, state.grabbed)}
 				{/if}
 			{/snippet}
-		</RecordGrid>
+		</CellGrid>
 
 		<RecordAggregates
 			columns={visible}
@@ -1048,50 +1067,17 @@
 	</div>
 </DataGrid.Panel>
 
-<!-- One picker for every cell with options, anchored to the cell being edited. -->
-<Popover.Root
-	open={picking !== null}
-	onOpenChange={(open) => {
-		if (!open) picking = null;
+<CellPicker
+	anchor={picking?.anchor ?? null}
+	column={pickingColumn}
+	value={pickingColumn && pickingRow ? pickingColumn.accessor(pickingRow) : null}
+	onPick={(next) => {
+		if (picking) onCellCommit?.(picking.rowId, picking.columnId, next);
+		picking = null;
 	}}
->
-	<Popover.Content
-		customAnchor={picking?.anchor}
-		align="start"
-		sideOffset={2}
-		class={cn('gap-0 p-0', pickingColumn?.type === 'date' ? 'w-auto' : 'w-56')}
-		onCloseAutoFocus={(event) => {
-			event.preventDefault();
-			if (returnTo) controller.focusCell(returnTo);
-		}}
-	>
-		{#if picking && pickingColumn?.type === 'date' && !pickingColumn.options}
-			{@const day = pickingRow ? dayOf(pickingColumn.accessor(pickingRow)) : ''}
-			<Calendar
-				type="single"
-				value={day ? parseDate(day) : undefined}
-				onValueChange={(next) => {
-					if (picking && next) onCellCommit?.(picking.rowId, picking.columnId, next.toString());
-					picking = null;
-				}}
-				captionLayout="dropdown"
-				initialFocus
-			/>
-		{:else if picking && pickingColumn?.options}
-			{@const value = pickingRow ? pickingColumn.accessor(pickingRow) : null}
-			<OptionPicker
-				options={pickingColumn.options}
-				value={isEmpty(value) ? null : String(value)}
-				variant={chipVariant(pickingColumn)}
-				aria-label={pickingColumn.header}
-				onPick={(next) => {
-					if (picking) onCellCommit?.(picking.rowId, picking.columnId, next);
-					picking = null;
-				}}
-			/>
-		{/if}
-	</Popover.Content>
-</Popover.Root>
+	onClose={() => (picking = null)}
+	onReturn={() => returnTo && focusRef(returnTo)}
+/>
 
 <Popover.Root
 	open={filtering !== null}
@@ -1118,7 +1104,7 @@
 	>
 		{#if filtering && filteringColumn}
 			{#key filtering.opened}
-				<RecordFilterEditor
+				<FilterEditor
 					column={filteringColumn}
 					initial={filtering.initial}
 					all={data.rows}

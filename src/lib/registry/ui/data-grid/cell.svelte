@@ -1,12 +1,12 @@
 <script lang="ts" generics="T">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { cellText, isEmpty, optionOf } from './logic.js';
-	import RecordChip from './record-chip.svelte';
-	import type { RecordColumn } from './types.js';
+	import { cellText, isEmpty, isNumeric, optionOf } from './logic.js';
+	import Chip from './chip.svelte';
+	import type { GridColumn } from './types.js';
 
 	/** One cell's value, drawn by its column type, or by the column's own `cell` snippet. */
-	let { column, row }: { column: RecordColumn<T>; row: T } = $props();
+	let { column, row }: { column: GridColumn<T>; row: T } = $props();
 
 	const value = $derived(column.accessor(row));
 	const text = $derived(cellText(column, row));
@@ -42,12 +42,12 @@
 			<span class="truncate text-muted-foreground">{column.placeholder}</span>
 		{/if}
 	{:else if column.type === 'domain'}
-		<RecordChip variant="domain" label={text} />
+		<Chip variant="domain" label={text} />
 	{:else if column.type === 'tag'}
-		<RecordChip variant="tag" label={text} tone={optionOf(column, value)?.tone} />
+		<Chip variant="tag" label={text} tone={optionOf(column, value)?.tone} />
 	{:else if column.type === 'person'}
-		<RecordChip variant="person" label={text} />
-	{:else if column.type === 'number' || column.type === 'currency'}
+		<Chip variant="person" label={text} />
+	{:else if isNumeric(column)}
 		<span class="ml-auto truncate tabular-nums">{text}</span>
 	{:else}
 		<span class="truncate">{text}</span>

@@ -11,6 +11,13 @@ export type DragSelectOptions = {
 	/** The selection while the drag runs; `null` when it ends. */
 	preview: (ids: string[] | null) => void;
 	viewport: () => HTMLElement | null;
+	/**
+	 * The place in `ids` at a height on screen, for a drag that began at `from`. Without it the row
+	 * is the one under the pointer (`data-ri`), which fails where something covers the rows.
+	 */
+	rowAt?: (y: number, from: number) => number;
+	/** Heights of what covers the rows at the top and the bottom of the viewport. */
+	covered?: () => { top: number; bottom: number };
 };
 
 const EDGE = 36;
@@ -72,10 +79,13 @@ export function createDragSelect(options: DragSelectOptions) {
 		const viewport = options.viewport();
 
 		const update = () => {
-			const row = document
-				.elementFromPoint(pointer.x, pointer.y)
-				?.closest<HTMLElement>('[data-ri]');
-			const at = row ? Number(row.dataset.ri) : null;
+			const under = () => {
+				const row = document
+					.elementFromPoint(pointer.x, pointer.y)
+					?.closest<HTMLElement>('[data-ri]');
+				return row ? Number(row.dataset.ri) : null;
+			};
+			const at = options.rowAt ? options.rowAt(pointer.y, index) : under();
 			if (at === null || at === last) return;
 			if (!moved) {
 				moved = true;
@@ -94,7 +104,10 @@ export function createDragSelect(options: DragSelectOptions) {
 			}
 			if (viewport && moved) {
 				const box = viewport.getBoundingClientRect();
-				const dy = pointer.y < box.top + EDGE ? -SPEED : pointer.y > box.bottom - EDGE ? SPEED : 0;
+				const { top, bottom } = options.covered?.() ?? { top: 0, bottom: 0 };
+				const up = pointer.y < box.top + top + EDGE;
+				const down = pointer.y > box.bottom - bottom - EDGE;
+				const dy = up ? -SPEED : down ? SPEED : 0;
 				if (dy) {
 					viewport.scrollTop += dy;
 					update();

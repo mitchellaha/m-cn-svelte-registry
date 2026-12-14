@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Command from '#lib/components/ui/command/index.js';
-	import RecordChip from './record-chip.svelte';
+	import Chip from './chip.svelte';
 	import type { ColumnOption } from './types.js';
 
 	/** A searchable list of a column's options. The same in a cell and in a filter. */
@@ -36,7 +36,7 @@
 				keywords={[option.label ?? option.value]}
 				onSelect={() => onPick(option.value)}
 			>
-				<RecordChip {variant} label={option.label ?? option.value} tone={option.tone} />
+				<Chip {variant} label={option.label ?? option.value} tone={option.tone} />
 			</Command.Item>
 		{/each}
 	</Command.List>

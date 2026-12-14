@@ -25,7 +25,7 @@
 		rangeOf,
 		toList
 	} from './logic.js';
-	import type { ColumnFilter, FilterOperator, RecordColumn } from './types.js';
+	import type { ColumnFilter, FilterOperator, GridColumn } from './types.js';
 
 	/**
 	 * The form for one column's filter. Nothing filters until Apply filter (or Enter) calls
@@ -39,7 +39,7 @@
 		onApply,
 		onClear
 	}: {
-		column: RecordColumn<T>;
+		column: GridColumn<T>;
 		initial?: Pick<ColumnFilter, 'operator' | 'value'>;
 		/** Every record, so a value with no rows left still shows in the list. */
 		all: T[];

@@ -6,11 +6,11 @@ Make a compound component (`Card.Root`, `Card.Header`) when callers fill in, lea
 
 Quick test: a prop that holds **content** (a title, an icon, a button) wants to be a part. A prop that holds a **setting** (`tone`, `size`) stays a prop. The number of props does not decide it: `delta-pill` has eight settings and is one component.
 
-| Use parts                                         | Use props                                     |
-| ------------------------------------------------- | --------------------------------------------- |
-| Callers write the content: `metric-card`, `meter` | One small thing: `delta-pill`, `status-badge` |
-| Pieces get swapped, as a list for a table         | The layout never changes: `icon-tile`         |
-| Props like `showX` or `headerText` keep coming    | It draws from data: grids, `BreakdownList`    |
+| Use parts                                         | Use props                                        |
+| ------------------------------------------------- | ------------------------------------------------ |
+| Callers write the content: `metric-card`, `meter` | One small thing: `delta-pill`, `status-badge`    |
+| Pieces get swapped, as a list for a table         | The layout never changes: `icon-tile`            |
+| Props like `showX` or `headerText` keep coming    | It draws from data: grid blocks, `BreakdownList` |
 
 ## Do
 
@@ -60,6 +60,7 @@ Quick test: a prop that holds **content** (a title, an icon, a button) wants to 
 ## Exceptions
 
 - Blocks keep `data` as a required prop (see `CLAUDE.md`) and compose the parts inside, as `invoice-board` does with `StatusBadge`. Their root still takes `class`, `ref`, attributes and a `data-slot`. A block that opens from a button, as `scope-switcher` does, puts them on the button. A dialog on its own (`command-palette`) has no root to put them on.
+- `DataGrid.Root` draws from `rows` and `columns`, but its toolbar, filters and table are parts, because callers leave some out and add their own. The rows themselves stay one part, `Table`.
 - `DataGrid.Search` takes `class` on its group, and `ref` and attributes on the input, because callers focus the input.
 - `side-panel` is an aside, a sheet or a drawer. `ref` and attributes go to the one that shows; `class` goes to the docked one only.
 - A part nearly everyone sets up the same way can be a thin wrapper: `MetricCard.BreakdownBar` is a `Meter` already wired to the breakdown.

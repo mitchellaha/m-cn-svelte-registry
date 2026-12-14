@@ -8,7 +8,7 @@
 		aggregate,
 		aggregatesFor,
 		isNumeric
-	} from './logic.js';
+	} from '$lib/registry/ui/data-grid/index.js';
 	import type { Aggregate, RecordColumn } from './types.js';
 
 	/** The Calculate row: one figure per column (count, empty, sums ...), over the rows that show. */
