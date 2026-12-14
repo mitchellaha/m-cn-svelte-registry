@@ -106,7 +106,7 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'EnergyCard',
-			description: 'Most fields are passed to `MetricCard`.',
+			description: 'What each `MetricCard` is built from.',
 			rows: [
 				{ name: 'id', type: 'string', description: 'Stable id, passed to `onOpen`.' },
 				{ name: 'title', type: 'string', description: 'Card title.' },

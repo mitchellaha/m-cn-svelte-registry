@@ -1,8 +1,8 @@
 <script lang="ts">
 	import CircleIcon from '@lucide/svelte/icons/circle';
-	import { MetricCard, type MetricCardTone } from '$lib/registry/ui/metric-card/index.js';
+	import * as MetricCard from '$lib/registry/ui/metric-card/index.js';
 
-	const tones: MetricCardTone[] = [
+	const tones: MetricCard.Tone[] = [
 		'neutral',
 		'pink',
 		'orange',
@@ -16,6 +16,13 @@
 
 <div class="grid gap-3 sm:grid-cols-2">
 	{#each tones as tone (tone)}
-		<MetricCard {tone} icon={CircleIcon} title={tone} value="42" />
+		<MetricCard.Root {tone}>
+			<MetricCard.Header>
+				<MetricCard.Title><CircleIcon /> {tone}</MetricCard.Title>
+			</MetricCard.Header>
+			<MetricCard.Content>
+				<MetricCard.Value>42</MetricCard.Value>
+			</MetricCard.Content>
+		</MetricCard.Root>
 	{/each}
 </div>

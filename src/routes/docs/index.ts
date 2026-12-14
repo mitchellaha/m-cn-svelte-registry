@@ -13,6 +13,7 @@ import iconTile from './icon-tile.js';
 import indicator from './indicator.js';
 import invoiceBoard from './invoice-board.js';
 import matrixGrid from './matrix-grid.js';
+import meter from './meter.js';
 import metricCard from './metric-card.js';
 import metricLedger from './metric-ledger.js';
 import periodTrack from './period-track.js';
@@ -42,6 +43,7 @@ export const docs: Record<string, ItemDocs> = {
 	indicator: indicator,
 	'invoice-board': invoiceBoard,
 	'matrix-grid': matrixGrid,
+	meter: meter,
 	'metric-card': metricCard,
 	'metric-ledger': metricLedger,
 	'period-track': periodTrack,

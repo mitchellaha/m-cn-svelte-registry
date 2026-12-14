@@ -25,6 +25,7 @@ import SidePanelDemo from './side-panel-demo.svelte';
 import StatCardDemo from './stat-card-demo.svelte';
 import PeriodTrackDemo from './period-track-demo.svelte';
 import AvatarLabelDemo from './avatar-label-demo.svelte';
+import MeterDemo from './meter-demo.svelte';
 import MetricCardDemo from './metric-card-demo.svelte';
 
 export type Demo = {
@@ -57,11 +58,12 @@ export const demos: Record<string, Demo> = {
 	'app-shell': { component: AppShellDemo, height: 900, padded: false },
 	'stat-card': { component: StatCardDemo, height: 420, padded: false },
 	'period-track': { component: PeriodTrackDemo, height: 240, padded: false },
+	meter: { component: MeterDemo, height: 280, padded: false },
 	'avatar-label': { component: AvatarLabelDemo, height: 280, padded: false },
 	'invoice-board': { component: InvoiceBoardDemo, height: 1000, padded: true },
 	'record-table': { component: RecordTableDemo, height: 820, padded: true },
 	'filter-bar': { component: FilterBarDemo, height: 620, padded: true },
-	'metric-card': { component: MetricCardDemo, height: 620, padded: false },
+	'metric-card': { component: MetricCardDemo, height: 1580, padded: false },
 	'energy-cards': { component: EnergyCardsDemo, height: 1500, padded: true },
 	'dashboard-01': { component: Dashboard01Demo, height: 1400, padded: false }
 };

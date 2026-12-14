@@ -831,6 +831,50 @@
 			]
 		},
 		{
+			"name": "meter",
+			"type": "registry:ui",
+			"categories": ["data-display"],
+			"title": "Meter",
+			"description": "A usage bar split into parts, for storage, budgets and quotas. Built from Root, Header, Bar and Legend. Parts step down in shade or take a colour each. Pointing at a part, or stepping through with the arrow keys, shows its value and share in the header.",
+			"dependencies": ["tailwind-variants"],
+			"devDependencies": [],
+			"registryDependencies": [],
+			"files": [
+				{
+					"path": "src/lib/registry/ui/meter/meter.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/meter-header.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/meter-bar.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/meter-legend.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/meter-swatch.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/shade.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/state.svelte.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/meter/index.ts",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
 			"name": "avatar-label",
 			"type": "registry:ui",
 			"categories": ["data-display"],
@@ -1100,15 +1144,64 @@
 			"type": "registry:ui",
 			"categories": ["cards"],
 			"title": "Metric Card",
-			"description": "A card with a tinted icon and title, meta text with an optional link chevron, a large figure with unit and a Delta Pill for the change from a prior figure, a caption, and a chart slot underneath.",
+			"description": "A card for one figure, built from parts like shadcn's Card: Root, Header, Title, Action, Content, Value, Unit, Description and Chart, plus a Breakdown of the lines behind the figure that holds a share bar, a list (folded after a few, or selectable), a shadcn Table or your own chart. A tone on Root colours the icon, chart and breakdown.",
 			"dependencies": ["@lucide/svelte", "tailwind-variants"],
 			"devDependencies": [],
 			"registryDependencies": [
-				"https://mitchellaha.github.io/m-cn-svelte-registry/r/delta-pill.json"
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/delta-pill.json",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/meter.json"
 			],
 			"files": [
 				{
 					"path": "src/lib/registry/ui/metric-card/metric-card.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-header.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-title.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-action.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-content.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-value.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-unit.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-description.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-chart.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-breakdown.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-breakdown-bar.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/metric-card-breakdown-list.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/metric-card/breakdown.svelte.ts",
 					"type": "registry:ui"
 				},
 				{
@@ -1125,6 +1218,8 @@
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
 			"registryDependencies": [
+				"button",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/delta-pill.json",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/metric-card.json"
 			],
 			"files": [

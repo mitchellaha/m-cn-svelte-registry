@@ -1,14 +1,15 @@
 <script lang="ts">
 	import UsersIcon from '@lucide/svelte/icons/users';
-	import { MetricCard } from '$lib/registry/ui/metric-card/index.js';
+	import * as MetricCard from '$lib/registry/ui/metric-card/index.js';
 </script>
 
-<MetricCard
-	class="max-w-xs"
-	title="Active users"
-	icon={UsersIcon}
-	tone="emerald"
-	meta="Last 7 days"
-	value="382"
-	caption="Highest this quarter"
-/>
+<MetricCard.Root tone="emerald" class="max-w-xs">
+	<MetricCard.Header>
+		<MetricCard.Title><UsersIcon /> Active users</MetricCard.Title>
+		<MetricCard.Action>Last 7 days</MetricCard.Action>
+	</MetricCard.Header>
+	<MetricCard.Content>
+		<MetricCard.Value>382</MetricCard.Value>
+		<MetricCard.Description>Highest this quarter</MetricCard.Description>
+	</MetricCard.Content>
+</MetricCard.Root>
