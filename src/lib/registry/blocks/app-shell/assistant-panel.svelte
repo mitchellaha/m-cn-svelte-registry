@@ -36,13 +36,13 @@
 		{#if children}
 			{@render children()}
 		{:else}
-			<p class="text-xl font-semibold tracking-tight">{labels.greeting}</p>
+			<p class="cn-font-heading text-xl font-semibold tracking-tight">{labels.greeting}</p>
 			<ul class="flex flex-col gap-1">
 				{#each suggestions as suggestion (suggestion)}
 					<li>
 						<button
 							type="button"
-							class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted focus-visible:bg-muted focus-visible:outline-hidden [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+							class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
 							onclick={() => {
 								prompt = suggestion;
 								box?.focus();

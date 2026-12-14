@@ -49,8 +49,8 @@ Pieces that may have outgrown their place. None has passed all four checks yet.
 
 - `energy-cards/trend-chart`: used by two demos, but it fails check 4. A chart library is meant to replace it.
 - `metric-ledger/sparkline`: passes 1, 3 and 4, and needs a second use.
-- `treasury-waterfall-grid/attainment-ring`: a small progress ring. Same: needs a second use.
-- `treasury-waterfall-grid/delta-badge`: close to `delta-pill`. Check whether an option there would cover it.
+- `treasury-waterfall-grid/attainment-ring`: a small progress ring. `bom-tree-grid` draws the same ring inline, so there are two copies. It fails check 3, because the 80% line is treasury's. At a third copy it goes into the `data-grid` kit, with a `tone` prop.
+- `app-shell/account-menu`: `app-header` draws a second one, with its own copy of the initials rule.
 
 ## Why
 

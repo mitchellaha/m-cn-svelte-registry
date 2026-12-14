@@ -9,9 +9,13 @@
 		InvoiceScope,
 		IsoDate
 	} from './types.js';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { Density } from '$lib/registry/ui/data-grid/index.js';
 
-	export type InvoiceBoardProps = {
+	export type InvoiceBoardProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'hidden'>
+	> & {
 		data: InvoiceBoardData;
 		/** The day late counts and the timeline are measured from. Pass it for output that matches between server and browser. */
 		today?: IsoDate | Date;
@@ -74,6 +78,7 @@
 	} from './invoice.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		today: todayProp,
 		currency = 'USD',
@@ -88,7 +93,8 @@
 		searchShortcut = 'k',
 		searchPlaceholder = 'Search invoices, customers...',
 		onStep,
-		class: className
+		class: className,
+		...restProps
 	}: InvoiceBoardProps = $props();
 
 	const today = $derived(dayNumber(todayProp ?? new Date()));
@@ -171,7 +177,12 @@
 </script>
 
 <!-- One box: the toolbar is a strip on top of the table, which runs edge to edge under it. -->
-<DataGrid.Panel class={cn('flex flex-col overflow-hidden p-0', className)}>
+<DataGrid.Panel
+	bind:ref
+	data-slot="invoice-board"
+	class={cn('flex flex-col overflow-hidden p-0', className)}
+	{...restProps}
+>
 	<div class="flex flex-wrap items-center gap-2 border-b p-2">
 		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 			<DropdownMenu.Root>
@@ -309,7 +320,7 @@
 	<DataGrid.Viewport class="rounded-none border-0">
 		<!-- Rules between columns; a group row is one cell, so it has none. -->
 		<Table.Root
-			class="min-w-[1080px] [&_td]:border-r [&_td:last-child]:border-r-0 [&_th]:border-r [&_th:last-child]:border-r-0"
+			class="min-w-270 [&_td]:border-r [&_td:last-child]:border-r-0 [&_th]:border-r [&_th:last-child]:border-r-0"
 		>
 			<Table.Header class="bg-muted/50 [&_th]:font-normal [&_th]:text-muted-foreground">
 				<Table.Row class="hover:bg-transparent">
@@ -339,7 +350,7 @@
 										</Tooltip.Trigger>
 										<Tooltip.Content class="max-w-60 text-xs">
 											Grey runs from issue to due date. Once late, the time past due shows in the
-											status colour. The dot is the payment outlook.
+											status color. The dot is the payment outlook.
 										</Tooltip.Content>
 									</Tooltip.Root>
 								</Tooltip.Provider>

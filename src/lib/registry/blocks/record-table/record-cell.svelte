@@ -39,7 +39,7 @@
 		</span>
 	{:else if isEmpty(value)}
 		{#if column.placeholder}
-			<span class="truncate text-muted-foreground/70">{column.placeholder}</span>
+			<span class="truncate text-muted-foreground">{column.placeholder}</span>
 		{/if}
 	{:else if column.type === 'domain'}
 		<RecordChip variant="domain" label={text} />

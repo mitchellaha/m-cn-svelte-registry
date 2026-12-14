@@ -41,7 +41,7 @@
 <div class="flex flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground">
 	<div class="flex items-start justify-between gap-4">
 		<div class="min-w-0">
-			<h2 class="font-semibold">Invoices</h2>
+			<h2 class="cn-font-heading font-semibold">Invoices</h2>
 			<p class="text-sm text-muted-foreground">
 				What customers owe, when they will pay and what to do next
 			</p>

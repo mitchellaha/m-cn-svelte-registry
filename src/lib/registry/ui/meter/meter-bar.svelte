@@ -35,8 +35,10 @@
 		onkeydown?.(e);
 		// With a modifier the keys are the browser's: Alt+Left and Cmd+Left go back.
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-		const last = meter.parts.length - 1;
-		const at = meter.parts.findIndex((p) => p.label === meter.active);
+		// Parts with no length are not drawn, so the keys skip them.
+		const drawn = meter.parts.filter((p) => p.value > 0);
+		const last = drawn.length - 1;
+		const at = drawn.findIndex((p) => p.label === meter.active);
 		const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
 		let to: number;
 		if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) to = Math.min(last, at + 1);
@@ -46,7 +48,7 @@
 		else if (e.key === 'Escape' && at >= 0) to = -1;
 		else return;
 		e.preventDefault();
-		meter.active = meter.parts[to]?.label ?? null;
+		meter.active = drawn[to]?.label ?? null;
 	}
 
 	// Focusable so a keyboard can step through the parts; the value text then names the part.

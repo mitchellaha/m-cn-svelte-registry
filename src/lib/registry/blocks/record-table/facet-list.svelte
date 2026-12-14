@@ -47,6 +47,7 @@
 				onSelect={() => toggle(facet.value)}
 				class="gap-2"
 			>
+				<!-- Mirrors Checkbox, so the whole row stays one Command item. -->
 				<span
 					class={cn(
 						'grid size-3.5 shrink-0 place-content-center rounded-[calc(var(--radius-sm)-2px)] border border-input',

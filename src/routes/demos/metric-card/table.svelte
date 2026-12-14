@@ -13,7 +13,7 @@
 	];
 </script>
 
-<MetricCard.Root tone="sky" class="max-w-md">
+<MetricCard.Root tone="sky" class="@container max-w-md">
 	<MetricCard.Header>
 		<MetricCard.Title><CircleDollarSignIcon /> Earned Revenue</MetricCard.Title>
 		<MetricCard.Action>YTD</MetricCard.Action>
@@ -33,7 +33,7 @@
 					<Table.Row>
 						<Table.Head>Line</Table.Head>
 						<Table.Head>Change</Table.Head>
-						<Table.Head class="hidden text-right sm:table-cell">Share</Table.Head>
+						<Table.Head class="hidden text-right @sm:table-cell">Share</Table.Head>
 						<Table.Head class="text-right">Amount</Table.Head>
 					</Table.Row>
 				</Table.Header>
@@ -42,7 +42,7 @@
 						<Table.Row {...breakdown.row(line)}>
 							<Table.Cell class="font-medium">{line.label}</Table.Cell>
 							<Table.Cell><DeltaPill value={line.value} prior={line.prior} /></Table.Cell>
-							<Table.Cell class="hidden text-right tabular-nums sm:table-cell"
+							<Table.Cell class="hidden text-right tabular-nums @sm:table-cell"
 								>{breakdown.share(line)}</Table.Cell
 							>
 							<Table.Cell class="text-right tabular-nums">{breakdown.format(line.value)}</Table.Cell

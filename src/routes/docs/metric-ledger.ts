@@ -58,7 +58,7 @@ const docs: ItemDocs = {
 			items: [
 				'Sparkline per cell from `trend`, drawn as a smooth curve',
 				'Change pill against `prior`, with a hover that shows both figures when `windows` is set',
-				'`lowerIsBetter` flips the pill colour',
+				'`lowerIsBetter` flips the pill color',
 				'Sparkline and pill columns appear only when some cell uses them'
 			]
 		},
@@ -143,9 +143,14 @@ const docs: ItemDocs = {
 					name: 'sparklineClass',
 					type: 'string',
 					default: "'text-primary'",
-					description: 'Sparkline colour, as a text colour class.'
+					description: 'Sparkline color, as a text color class.'
 				},
-				{ name: 'class', type: 'string', description: 'Extra classes on the outer box.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Extra classes on the outer box. The root also takes `ref` and the usual div attributes.'
+				}
 			]
 		},
 		{
@@ -188,7 +193,7 @@ const docs: ItemDocs = {
 				{
 					name: 'lowerIsBetter',
 					type: 'boolean',
-					description: 'Flips the pill colour: a fall is good.'
+					description: 'Flips the pill color: a fall is good.'
 				},
 				{
 					name: 'cells',

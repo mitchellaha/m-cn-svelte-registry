@@ -1,7 +1,12 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 
-	export type SidePanelProps = {
+	/** `ref` and the attributes go to whichever root is showing: the docked aside, the sheet or the drawer. */
+	export type SidePanelProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'>
+	> & {
 		open?: boolean;
 		title: string;
 		description?: string;
@@ -43,13 +48,20 @@
 		docked,
 		closeLabel = 'Close',
 		bodyRef = $bindable(null),
-		class: className
+		ref = $bindable(null),
+		class: className,
+		style,
+		...restProps
 	}: SidePanelProps = $props();
+
+	// Sheet and Drawer type their attributes more narrowly than HTML does (no `null`).
+	const overlayProps = $derived(restProps as Record<string, unknown>);
 
 	// Docks beside or below the page at 1024px and up; below it a right panel is a sheet and a
 	// bottom panel a drawer. False during prerender, so the server renders it closed.
 	const wide = new MediaQuery('min-width: 1024px', false);
 	const isDocked = $derived(docked ?? wide.current);
+	const descriptionId = $props.id();
 </script>
 
 {#snippet body(overlay: 'sheet' | 'drawer' | null)}
@@ -68,7 +80,7 @@
 			<XIcon />
 		</Button>
 	</div>
-	{#if description && !overlay}<p class="sr-only">{description}</p>{/if}
+	{#if description && !overlay}<p id={descriptionId} class="sr-only">{description}</p>{/if}
 	<div bind:this={bodyRef} class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 		{@render children?.()}
 	</div>
@@ -77,11 +89,15 @@
 {#if isDocked}
 	{#if open}
 		<aside
+			bind:this={ref}
 			data-slot="side-panel"
 			aria-label={title}
+			aria-describedby={description ? descriptionId : undefined}
 			class={cn('flex shrink-0 flex-col overflow-hidden bg-background', className)}
+			{style}
 			style:width={side === 'right' ? width : undefined}
 			style:height={side === 'bottom' ? height : undefined}
+			{...restProps}
 		>
 			{@render body(null)}
 		</aside>
@@ -89,9 +105,11 @@
 {:else if side === 'bottom'}
 	<Drawer.Root bind:open>
 		<Drawer.Content
+			bind:ref={() => ref as HTMLDivElement | null, (el) => (ref = el)}
 			data-slot="side-panel"
 			class="h-(--side-panel-height)"
-			style="--side-panel-height: {height}"
+			style="--side-panel-height: {height};{style ?? ''}"
+			{...overlayProps}
 		>
 			{#if description}
 				<Drawer.Description class="sr-only">{description}</Drawer.Description>
@@ -102,11 +120,13 @@
 {:else}
 	<Sheet.Root bind:open>
 		<Sheet.Content
+			bind:ref={() => ref as HTMLDivElement | null, (el) => (ref = el)}
 			data-slot="side-panel"
 			side="right"
 			showCloseButton={false}
 			class="w-full gap-0 p-0 sm:max-w-(--side-panel-width)"
-			style="--side-panel-width: {width}"
+			style="--side-panel-width: {width};{style ?? ''}"
+			{...overlayProps}
 		>
 			{#if description}
 				<Sheet.Description class="sr-only">{description}</Sheet.Description>

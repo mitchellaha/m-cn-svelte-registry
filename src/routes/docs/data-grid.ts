@@ -136,6 +136,7 @@ const docs: ItemDocs = {
 			title: 'Search',
 			rows: [
 				{ name: 'value', type: 'string', default: "''", description: 'Search text. Bindable.' },
+				{ name: 'class', type: 'string', description: 'Added to the box around the input.' },
 				{
 					name: 'ref',
 					type: 'HTMLInputElement | null',
@@ -154,9 +155,9 @@ const docs: ItemDocs = {
 					description: 'Shown at the end of the box, such as a `Kbd` hint.'
 				},
 				{
-					name: 'id, name, aria-label, autocomplete, disabled',
+					name: 'id, name, aria-label, autocomplete, disabled, ...',
 					type: 'input attributes',
-					description: 'Passed to the input.'
+					description: 'Any other attribute of an `input` goes to the input.'
 				}
 			]
 		},
@@ -174,6 +175,8 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'DensitySelect',
+			description:
+				'Also takes a bindable `ref` and the attributes of `Select.Trigger`, both on the trigger.',
 			rows: [
 				{
 					name: 'value',
@@ -197,6 +200,8 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'DisplayMenu',
+			description:
+				'`class`, a bindable `ref` and the attributes of a `button` go to the default trigger, and are ignored when you pass your own `trigger`.',
 			rows: [
 				{
 					name: 'density',
@@ -238,11 +243,18 @@ const docs: ItemDocs = {
 					name: 'trigger',
 					type: 'Snippet<[props]>',
 					description: 'Your own button in place of the default one. Spread `props` onto it.'
+				},
+				{
+					name: 'children',
+					type: 'Snippet',
+					description: 'Your own fields, under the density and the switch.'
 				}
 			]
 		},
 		{
 			title: 'DepthMenu',
+			description:
+				'Also takes a bindable `ref` and the attributes of a `div`, on the button group.',
 			rows: [
 				{
 					name: 'levelCount',
@@ -270,6 +282,8 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'Pagination',
+			description:
+				'Also takes a bindable `ref` and the attributes of a `div`. It is a navigation landmark labeled "Pagination"; pass `aria-label` to rename it. A `pageIndex` past the last page shows the last page.',
 			rows: [
 				{ name: 'pageIndex', type: 'number', description: 'The current page, starting at 0.' },
 				{ name: 'pageSize', type: 'number', description: 'Rows per page.' },

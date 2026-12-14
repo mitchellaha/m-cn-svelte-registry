@@ -1,8 +1,13 @@
 <script lang="ts" module>
-	import type { Component } from 'svelte';
+	import type { Component, ComponentProps } from 'svelte';
+	import type { PopoverTrigger } from '#lib/components/ui/popover/index.js';
 	import type { ScopeGroup, ScopeItem, ScopeSwitcherLabels } from './types.js';
 
-	export type ScopeSwitcherProps = {
+	export type ScopeSwitcherProps = Omit<
+		ComponentProps<typeof PopoverTrigger>,
+		'child' | 'children' | 'class' | 'ref'
+	> & {
+		ref?: HTMLElement | null;
 		items: ScopeItem[];
 		groups?: ScopeGroup[];
 		/** Selected item ids. Empty means everything is in scope. */
@@ -35,6 +40,7 @@
 	import { defaultScopeSwitcherLabels } from './types.js';
 
 	let {
+		ref = $bindable(null),
 		items,
 		groups = [],
 		selected = $bindable([]),
@@ -44,7 +50,8 @@
 		labels: labelOverrides,
 		onCreateGroup,
 		compactOnMobile = false,
-		class: className
+		class: className,
+		...restProps
 	}: ScopeSwitcherProps = $props();
 
 	const labels = $derived({ ...defaultScopeSwitcherLabels, ...labelOverrides });
@@ -102,11 +109,13 @@
 
 <Popover.Root bind:open>
 	<Popover.Trigger
+		bind:ref
 		data-slot="scope-switcher-trigger"
 		class={cn(
-			'flex h-10 max-w-88 min-w-0 shrink items-center gap-2 rounded-lg px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50',
+			'flex h-10 max-w-88 min-w-0 shrink items-center gap-2 rounded-lg px-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
 			className
 		)}
+		{...restProps}
 	>
 		<span
 			class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
@@ -147,6 +156,7 @@
 					<Command.Group heading={labels.itemsHeading}>
 						<Command.Item
 							value={labels.all}
+							aria-current={view === null ? 'true' : undefined}
 							class={cn('py-2 pointer-coarse:py-2.5', view === null && 'bg-muted')}
 							onSelect={() => showList(null)}
 						>
@@ -159,6 +169,7 @@
 						{#each groups as group (group.id)}
 							<Command.Item
 								value="{group.label} {group.id}"
+								aria-current={view === group.id ? 'true' : undefined}
 								class={cn('py-2 pointer-coarse:py-2.5', view === group.id && 'bg-muted')}
 								onSelect={() => showList(group.id)}
 							>
@@ -183,7 +194,7 @@
 								onCreateGroup();
 							}}
 						>
-							<PlusIcon />
+							<PlusIcon data-icon="inline-start" />
 							{labels.createGroup}
 						</Button>
 					</div>
@@ -205,7 +216,7 @@
 					>
 						<ChevronLeftIcon />
 					</Button>
-					<span class="flex-1 truncate text-sm font-semibold">
+					<span class="cn-font-heading flex-1 truncate text-sm font-semibold">
 						{activeGroup?.label ?? labels.all}
 					</span>
 					<span class="text-xs text-muted-foreground tabular-nums">{viewItems.length}</span>

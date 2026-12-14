@@ -18,7 +18,7 @@
 
 <div class="flex flex-col items-start gap-2">
 	<Button variant="outline" onclick={() => (open = true)}>
-		<SearchIcon />
+		<SearchIcon data-icon="inline-start" />
 		Open palette
 	</Button>
 	<p class="text-xs text-muted-foreground">picked: {picked || 'nothing yet'}</p>

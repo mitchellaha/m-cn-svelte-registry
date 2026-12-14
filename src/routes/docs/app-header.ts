@@ -216,7 +216,12 @@ const docs: ItemDocs = {
 					type: 'Partial<AppHeaderLabels>',
 					description: 'Search button, account menu, profile and sign out strings.'
 				},
-				{ name: 'class', type: 'string', description: 'Classes for the header.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes for the header. It also takes a bindable `ref` and the attributes of a `header`.'
+				}
 			]
 		},
 		{

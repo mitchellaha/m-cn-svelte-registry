@@ -246,7 +246,7 @@
 	{#if shown('next')}
 		<Table.Cell class={size.pad}>
 			{#if waiting}
-				<span class="flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground">
+				<span class="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
 					<StepIcon class="size-4 shrink-0" />
 					{invoice.next.label}
 				</span>

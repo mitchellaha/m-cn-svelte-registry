@@ -1,9 +1,13 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { FeatureModule, FeatureScreen } from '$lib/registry/blocks/feature-menu/types.js';
 	import type { DashboardData } from './types.js';
 
-	export type Dashboard01Props = {
+	export type Dashboard01Props = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+	> & {
 		data: DashboardData;
 		/** Selected scope ids. Empty means everything. */
 		scope?: string[];
@@ -27,6 +31,7 @@
 	import { cn } from '#lib/utils.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		scope = $bindable([]),
 		pinned = $bindable([]),
@@ -35,11 +40,17 @@
 		onSignOut,
 		brand,
 		actions,
-		class: className
+		class: className,
+		...restProps
 	}: Dashboard01Props = $props();
 </script>
 
-<div class={cn('flex min-h-svh flex-col bg-muted/40', className)}>
+<div
+	bind:this={ref}
+	data-slot="dashboard-01"
+	class={cn('flex min-h-svh flex-col bg-muted/40', className)}
+	{...restProps}
+>
 	<AppHeader
 		class="sticky top-0 z-30 border-b bg-background"
 		scopeItems={data.header.scopeItems}
@@ -61,7 +72,7 @@
 	<main class="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-4 py-6 sm:px-6">
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div class="flex min-w-0 flex-col gap-1">
-				<h1 class="text-xl font-semibold tracking-tight">{data.title}</h1>
+				<h1 class="cn-font-heading text-xl font-semibold tracking-tight">{data.title}</h1>
 				{#if data.description}
 					<p class="text-sm text-muted-foreground">{data.description}</p>
 				{/if}
@@ -72,12 +83,12 @@
 		</div>
 
 		<section class="flex min-w-0 flex-col gap-3">
-			<h2 class="text-sm font-medium">{data.ledger.heading}</h2>
+			<h2 class="cn-font-heading text-sm font-medium">{data.ledger.heading}</h2>
 			<MetricLedger title={data.ledger.title} data={data.ledger.data} />
 		</section>
 
 		<section class="flex min-w-0 flex-col gap-3">
-			<h2 class="text-sm font-medium">{data.treasury.heading}</h2>
+			<h2 class="cn-font-heading text-sm font-medium">{data.treasury.heading}</h2>
 			<TreasuryWaterfallGrid
 				data={data.treasury.data}
 				defaultMonthIndex={data.treasury.defaultMonthIndex}

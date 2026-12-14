@@ -1,7 +1,11 @@
 <script lang="ts" module>
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { EnergyCardsData } from './types.js';
 
-	export type EnergyCardsProps = {
+	export type EnergyCardsProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+	> & {
 		data: EnergyCardsData;
 		/** Shows a chevron on each card and is called with the card's id. */
 		onOpen?: (id: string) => void;
@@ -17,10 +21,21 @@
 	import * as MetricCard from '$lib/registry/ui/metric-card/index.js';
 	import TrendChart from './trend-chart.svelte';
 
-	let { data, onOpen, class: className }: EnergyCardsProps = $props();
+	let {
+		ref = $bindable(null),
+		data,
+		onOpen,
+		class: className,
+		...restProps
+	}: EnergyCardsProps = $props();
 </script>
 
-<div data-slot="energy-cards" class={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}>
+<div
+	bind:this={ref}
+	data-slot="energy-cards"
+	class={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', className)}
+	{...restProps}
+>
 	{#each data.cards as card (card.id)}
 		{@const { label, ...plot } = card.chart}
 		<MetricCard.Root tone={card.tone}>

@@ -57,7 +57,7 @@
 			class="flex h-8 items-center gap-2 overflow-hidden px-2 text-sm font-semibold whitespace-nowrap [&_svg]:size-4 [&_svg]:shrink-0"
 		>
 			{@render logo?.()}
-			<span class="truncate">{data.product}</span>
+			<span class="cn-font-heading truncate">{data.product}</span>
 		</div>
 	</Sidebar.Header>
 	<Sidebar.Content>

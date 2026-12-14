@@ -1,8 +1,13 @@
 <script lang="ts" module>
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
+	import type { PopoverTrigger } from '#lib/components/ui/popover/index.js';
 	import type { FeatureMenuLabels, FeatureModule, FeatureScreen } from './types.js';
 
-	export type FeatureMenuProps = {
+	export type FeatureMenuProps = Omit<
+		ComponentProps<typeof PopoverTrigger>,
+		'child' | 'children' | 'class' | 'ref'
+	> & {
+		ref?: HTMLElement | null;
 		modules: FeatureModule[];
 		/** Pinned screen ids, in pin order. */
 		pinned?: string[];
@@ -30,6 +35,7 @@
 	import PinIcon from '@lucide/svelte/icons/pin';
 	import PinOffIcon from '@lucide/svelte/icons/pin-off';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import { IconTile } from '$lib/registry/ui/icon-tile/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { ScrollArea } from '#lib/components/ui/scroll-area/index.js';
@@ -39,6 +45,7 @@
 	type Entry = { screen: FeatureScreen; module: FeatureModule };
 
 	let {
+		ref = $bindable(null),
 		modules,
 		pinned = $bindable([]),
 		current,
@@ -46,7 +53,8 @@
 		href,
 		onNavigate,
 		labels: labelOverrides,
-		class: className
+		class: className,
+		...restProps
 	}: FeatureMenuProps = $props();
 
 	const labels = $derived({ ...defaultFeatureMenuLabels, ...labelOverrides });
@@ -163,12 +171,21 @@
 	{@const url = urlFor(entry)}
 	{#if url}
 		<!-- The caller builds the URL, so this works outside SvelteKit. -->
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href={url} class={linkClass} onclick={(event) => onLinkClick(event, entry)}
-			>{@render body()}</a
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
+		<a
+			href={url}
+			class={linkClass}
+			aria-current={entry.screen.id === current ? 'page' : undefined}
+			onclick={(event) => onLinkClick(event, entry)}>{@render body()}</a
 		>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else}
-		<button type="button" class={cn('text-left', linkClass)} onclick={() => pick(entry)}>
+		<button
+			type="button"
+			class={cn('text-left', linkClass)}
+			aria-current={entry.screen.id === current ? 'page' : undefined}
+			onclick={() => pick(entry)}
+		>
 			{@render body()}
 		</button>
 	{/if}
@@ -184,12 +201,12 @@
 			{/snippet}
 			{@render screenLink(
 				entry,
-				'flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent pointer-coarse:py-2.5',
+				'flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-2.5',
 				pinnedBody
 			)}
 			<button
 				type="button"
-				class="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 pointer-coarse:size-8 [@media(hover:hover)]:opacity-0"
+				class="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground outline-none group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:size-8 [@media(hover:hover)]:opacity-0"
 				aria-label={labels.unpin(entry.screen.label)}
 				onclick={() => togglePin(entry.screen.id)}
 			>
@@ -203,11 +220,13 @@
 
 <Popover.Root bind:open>
 	<Popover.Trigger
+		bind:ref
 		data-slot="feature-menu-trigger"
 		class={cn(
-			'flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50',
+			'flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-semibold outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
 			className
 		)}
+		{...restProps}
 	>
 		<span class="truncate">{currentEntry?.screen.label ?? labels.trigger}</span>
 		<ChevronDownIcon
@@ -255,9 +274,10 @@
 						type="button"
 						data-slot="feature-menu-module"
 						data-active={active}
+						aria-current={active ? 'true' : undefined}
 						class={cn(
-							'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap md:w-full md:gap-2.5 md:rounded-md md:border-0 md:px-2',
-							active ? 'bg-accent' : 'hover:bg-accent/60'
+							'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-left text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:w-full md:gap-2.5 md:rounded-md md:border-0 md:px-2',
+							active ? 'bg-muted' : 'hover:bg-muted/50'
 						)}
 						onpointerenter={(event) => hoverModule(event, mod.id)}
 						onpointerleave={cancelHover}
@@ -284,11 +304,9 @@
 						{@const isPinned = pinned.includes(entry.screen.id)}
 						<div class="group relative">
 							{#snippet card()}
-								<span
-									class="grid size-8 shrink-0 place-items-center rounded-md border bg-background"
-								>
-									{#if entry.screen.icon}<entry.screen.icon class="size-4" />{/if}
-								</span>
+								<IconTile class="text-foreground">
+									{#if entry.screen.icon}<entry.screen.icon />{/if}
+								</IconTile>
 								<span class="min-w-0">
 									<span class="block text-sm font-semibold">{entry.screen.label}</span>
 									{#if query || entry.screen.description}
@@ -304,7 +322,7 @@
 								entry,
 								cn(
 									'flex h-full w-full gap-3 rounded-lg p-2.5 pr-9 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:pr-11',
-									entry.screen.id === current ? 'bg-muted' : 'hover:bg-muted/70'
+									entry.screen.id === current ? 'bg-muted' : 'hover:bg-muted/50'
 								),
 								card
 							)}
@@ -312,14 +330,13 @@
 								type="button"
 								data-slot="feature-menu-pin"
 								class={cn(
-									'absolute top-2 right-2 grid size-6 place-items-center rounded-md text-muted-foreground group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 pointer-coarse:top-1.5 pointer-coarse:right-1.5 pointer-coarse:size-8',
+									'absolute top-2 right-2 grid size-6 place-items-center rounded-md text-muted-foreground outline-none group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:top-1.5 pointer-coarse:right-1.5 pointer-coarse:size-8',
 									// Hidden until hover only where hover exists; touch screens always show it.
 									!isPinned && '[@media(hover:hover)]:opacity-0'
 								)}
 								aria-label={isPinned
 									? labels.unpin(entry.screen.label)
 									: labels.pin(entry.screen.label)}
-								aria-pressed={isPinned}
 								onclick={() => togglePin(entry.screen.id)}
 							>
 								{#if isPinned}<PinOffIcon class="size-4" />{:else}<PinIcon class="size-4" />{/if}

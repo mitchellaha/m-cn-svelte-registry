@@ -64,7 +64,7 @@
 					<DropdownMenu.Item onSelect={() => onSelect?.(item)}>
 						{#if item.icon}<item.icon />{/if}
 						{item.label}
-						{#if item.badge}<Badge variant="destructive" class="ms-auto">{item.badge}</Badge>{/if}
+						{#if item.badge}<Badge variant="secondary" class="ms-auto">{item.badge}</Badge>{/if}
 					</DropdownMenu.Item>
 				{/each}
 			</DropdownMenu.Group>

@@ -108,7 +108,12 @@ const docs: ItemDocs = {
 					default: "'Add filter'",
 					description: 'Accessible name and tooltip of the add button.'
 				},
-				{ name: 'class', type: 'string', description: 'Added to the wrapper.' }
+				{ name: 'class', type: 'string', description: 'Added to the wrapper.' },
+				{
+					name: 'ref',
+					type: 'HTMLDivElement | null',
+					description: 'Bindable. The wrapper also takes the attributes of a `div`.'
+				}
 			]
 		},
 		{
@@ -129,7 +134,8 @@ const docs: ItemDocs = {
 				{
 					name: 'options',
 					type: 'FilterOption[]',
-					description: 'Option fields only. Each is `{ value, label, tone?, icon? }`.'
+					description:
+						'Option fields only. Each is `{ value, label, tone?, icon? }`; `tone` is `neutral`, `red`, `amber`, `emerald`, `sky` or `violet`.'
 				},
 				{ name: 'unit', type: 'string', description: 'Number fields only. Shown after the number.' }
 			]

@@ -255,7 +255,12 @@ const docs: ItemDocs = {
 					default: "'end'",
 					description: 'Edge the menu column pins to: after the figures, or beside the label.'
 				},
-				{ name: 'class', type: 'string', description: 'Classes on the root.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes on the root. The root also takes a bindable `ref` and the attributes of a div.'
+				}
 			]
 		},
 		{

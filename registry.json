@@ -51,8 +51,8 @@
 			"type": "registry:ui",
 			"categories": ["layout"],
 			"title": "Data Grid Kit",
-			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu, a density select and a Display menu (density, an optional switch, optional column chips), plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
-			"dependencies": ["@lucide/svelte"],
+			"description": "The shared parts of a data grid block: panel and table viewport, a search box, a row expand toggle, an expand-all split button with a jump-to-depth menu, a density select and a Display menu (density, an optional switch, optional column chips, your own fields), a pager, plus helpers for cell padding, the expanded-row class, a TanStack Table default and the search-pins-rows-open rule. Bring your own table and columns.",
+			"dependencies": ["@lucide/svelte", "bits-ui"],
 			"devDependencies": [],
 			"registryDependencies": [
 				"button",
@@ -219,11 +219,6 @@
 					"path": "src/lib/registry/blocks/treasury-waterfall-grid/variance-cell.svelte",
 					"type": "registry:component",
 					"target": "treasury-waterfall-grid/variance-cell.svelte"
-				},
-				{
-					"path": "src/lib/registry/blocks/treasury-waterfall-grid/grid-pagination.svelte",
-					"type": "registry:component",
-					"target": "treasury-waterfall-grid/grid-pagination.svelte"
 				}
 			]
 		},
@@ -373,7 +368,12 @@
 			"description": "Breadcrumb mega-menu: search, a modules column, screen cards with icon and description, and a pinned column with pin and unpin. Works in any Svelte app: pass an href builder or an onNavigate callback. Ships with a demo data file you can delete.",
 			"dependencies": ["@lucide/svelte"],
 			"devDependencies": [],
-			"registryDependencies": ["input-group", "popover", "scroll-area"],
+			"registryDependencies": [
+				"input-group",
+				"popover",
+				"scroll-area",
+				"https://mitchellaha.github.io/m-cn-svelte-registry/r/icon-tile.json"
+			],
 			"files": [
 				{
 					"path": "src/lib/registry/blocks/feature-menu/feature-menu.svelte",
@@ -472,7 +472,7 @@
 			"categories": ["badges"],
 			"title": "Delta Pill",
 			"description": "A change pill: a trend icon and the move from a prior figure, green or red by direction. Percent figures read in points, the rest as a relative % or, with change=\"absolute\", as the gap itself with a unit (+0.5 kW). Optional hover with both windows and the change. Exports its delta and number-format helpers.",
-			"dependencies": ["@lucide/svelte"],
+			"dependencies": ["@lucide/svelte", "bits-ui"],
 			"devDependencies": [],
 			"registryDependencies": ["tooltip"],
 			"files": [
@@ -835,7 +835,7 @@
 			"type": "registry:ui",
 			"categories": ["data-display"],
 			"title": "Meter",
-			"description": "A usage bar split into parts, for storage, budgets and quotas. Built from Root, Header, Bar and Legend. Parts step down in shade or take a colour each. Pointing at a part, or stepping through with the arrow keys, shows its value and share in the header.",
+			"description": "A usage bar split into parts, for storage, budgets and quotas. Built from Root, Header, Bar, Legend and Swatch. Parts step down in shade or take a color each. Pointing at a part, or stepping through with the arrow keys, shows its value and share in the header.",
 			"dependencies": ["tailwind-variants"],
 			"devDependencies": [],
 			"registryDependencies": [],

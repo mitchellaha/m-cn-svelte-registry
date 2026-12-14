@@ -20,11 +20,11 @@
 	{/snippet}
 	{#snippet actions()}
 		<Button variant="outline" size="sm">
-			<DownloadIcon />
+			<DownloadIcon data-icon="inline-start" />
 			Export
 		</Button>
 		<Button size="sm">
-			<PlusIcon />
+			<PlusIcon data-icon="inline-start" />
 			New entry
 		</Button>
 	{/snippet}

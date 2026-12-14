@@ -98,7 +98,7 @@
 >
 	<span class="flex items-center gap-2">
 		<span class={styles.dot()} aria-hidden="true"></span>
-		<span class="truncate font-medium">{label}</span>
+		<span class="truncate text-sm font-medium">{label}</span>
 		{#if count}<span class={styles.count()}>{count}</span>{/if}
 	</span>
 	<span class="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>

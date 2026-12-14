@@ -23,7 +23,7 @@ export type LedgerMetric = {
 	info?: string;
 	format?: LedgerFormat;
 	formatOptions?: LedgerFormatOptions;
-	/** Flips the pill colour: a fall is good. */
+	/** Flips the pill color: a fall is good. */
 	lowerIsBetter?: boolean;
 	/** Keyed by column id. A column with no cell reads as a dash, never zero. */
 	cells: Record<string, LedgerCell | undefined>;

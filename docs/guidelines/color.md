@@ -90,6 +90,7 @@ A new tone is a row in the list above, added to every item that has the full lis
 ## Still to change
 
 - `record-table` column options take `tone: 'gray' | 'blue' | 'green' | ...` in the caller's data. They are drawn in the right shades now, but the names are off the list. Renaming them to `neutral`, `sky` and `emerald` breaks callers, so it needs the old names kept for a while, or a note in the release.
+- `bom-tree-grid` draws its supply status with its own badge tones (`info`, `warning`, `destructive`) instead of `StatusBadge`. "Single source" has no status in the table above, so it needs a ruling first.
 
 ## Why
 

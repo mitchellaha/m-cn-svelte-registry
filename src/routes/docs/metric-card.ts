@@ -219,7 +219,7 @@ const docs: ItemDocs = {
 		{
 			title: 'MetricCard.Breakdown',
 			description:
-				'Goes after `Content`. The lines should add up to the figure. Put any of the parts below inside, in any order.',
+				'Takes `class`, a bindable `ref` and the attributes of a `div`. Goes after `Content`. The lines should add up to the figure. Put any of the parts below inside, in any order.',
 			rows: [
 				{
 					name: 'lines',
@@ -248,7 +248,8 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'MetricCard.BreakdownList',
-			description: 'A row per line. With no options set, every line is listed.',
+			description:
+				'A row per line. With no options set, every line is listed. Takes `class`, a bindable `ref` and the attributes of a `div`.',
 			rows: [
 				{
 					name: 'share',

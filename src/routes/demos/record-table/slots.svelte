@@ -47,7 +47,7 @@
 	{#snippet footer()}
 		<button
 			type="button"
-			class="flex h-full w-full items-center gap-1 px-2 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+			class="flex h-full w-full items-center gap-1 px-2 text-muted-foreground outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
 			onclick={addRow}
 		>
 			<PlusIcon class="size-3.5" />Add row

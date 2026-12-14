@@ -1,8 +1,12 @@
 <script lang="ts" module>
 	import type { ExpandedState } from '@tanstack/svelte-table';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { BomNode } from './types.js';
 
-	export type BomTreeGridProps = {
+	export type BomTreeGridProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+	> & {
 		product?: string;
 		data: BomNode[];
 		/** Rows open on load: true for all, or a map of node id to true. Default true. */
@@ -58,7 +62,14 @@
 	import { ICONS } from './icons.js';
 	import type { BomRow, Supply } from './types.js';
 
-	let { product = 'Meridian C2 Cargo', data, defaultExpanded = true }: BomTreeGridProps = $props();
+	let {
+		ref = $bindable(null),
+		class: className,
+		product = 'Meridian C2 Cargo',
+		data,
+		defaultExpanded = true,
+		...restProps
+	}: BomTreeGridProps = $props();
 
 	/** Columns the Display popover can hide. Part, cost and actions always show. */
 	const OPTIONAL_COLUMNS = [
@@ -230,7 +241,12 @@
 	<Badge variant="outline" class={TONE_CLASS[SUPPLY_TONE[s]]}>{SUPPLY_LABEL[s]}</Badge>
 {/snippet}
 
-<DataGrid.Panel class="flex flex-col gap-3">
+<DataGrid.Panel
+	bind:ref
+	data-slot="bom-tree-grid"
+	class={cn('flex flex-col gap-3', className)}
+	{...restProps}
+>
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<DataGrid.Search placeholder="Search parts..." bind:value={search} />
 
@@ -249,7 +265,9 @@
 							<TruckIcon data-icon="inline-start" />
 							Supply
 							{#if supplyFilter.length}
-								<Badge variant="secondary" class="h-4 px-1.5">{supplyFilter.length}</Badge>
+								<Badge variant="secondary" class="h-4 px-1.5 tabular-nums"
+									>{supplyFilter.length}</Badge
+								>
 							{/if}
 						</Button>
 					{/snippet}
@@ -314,7 +332,7 @@
 									<button
 										type="button"
 										class={cn(
-											'-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3',
+											'-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-3',
 											sorted && 'text-foreground',
 											END_ALIGNED.has(column.id) && 'flex-row-reverse'
 										)}
@@ -389,12 +407,15 @@
 										<span class="font-medium text-foreground">{money(r.extendedCost)}</span>
 									</span>
 								{:else if cell.column.id === 'leadTimeDays'}
+									{@const critical = r.leadTimeDays === bom.criticalPathDays}
 									<Badge
 										variant="outline"
-										class={r.leadTimeDays === bom.criticalPathDays ? TONE_CLASS.warning : ''}
+										title={critical ? 'Critical path' : undefined}
+										class={cn('tabular-nums', critical && TONE_CLASS.warning)}
 									>
-										<ClockIcon />
+										<ClockIcon data-icon="inline-start" />
 										{r.leadTimeDays}d
+										{#if critical}<span class="sr-only">, critical path</span>{/if}
 									</Badge>
 								{:else if cell.column.id === 'supply'}
 									{@render supplyBadge(r.supply)}

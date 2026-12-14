@@ -118,6 +118,12 @@ const docs: ItemDocs = {
 					type: 'number',
 					default: '0',
 					description: 'Index of the first month shown. Clamped so the window fits.'
+				},
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes on the root. The root also takes a bindable `ref` and the attributes of a div.'
 				}
 			]
 		},

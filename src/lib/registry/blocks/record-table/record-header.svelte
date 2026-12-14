@@ -53,7 +53,7 @@
 			type="button"
 			data-grip
 			class={cn(
-				'ml-0.5 grid h-[22px] w-4 shrink-0 cursor-grab touch-none place-content-center rounded-sm text-muted-foreground/70 opacity-0 outline-none select-none group-hover/head:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:opacity-100',
+				'ml-0.5 grid h-5.5 w-4 shrink-0 cursor-grab touch-none place-content-center rounded-sm text-muted-foreground/70 opacity-0 outline-none select-none group-hover/head:opacity-100 hover:bg-muted/50 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset pointer-coarse:opacity-100',
 				grabbed && 'text-primary opacity-100'
 			)}
 			aria-label="Move column {column.header}"
@@ -74,7 +74,7 @@
 		<DropdownMenu.Trigger
 			bind:ref={trigger}
 			class={cn(
-				'flex h-full min-w-0 flex-1 items-center gap-1 px-2 whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
+				'flex h-full min-w-0 flex-1 items-center gap-1 px-2 whitespace-nowrap outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
 				!pinned && 'pl-0.5',
 				isNumeric(column) && 'justify-end'
 			)}

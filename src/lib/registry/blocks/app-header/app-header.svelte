@@ -1,5 +1,7 @@
 <script lang="ts" module>
 	import type { Component, Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type {
 		CommandPaletteAction,
 		CommandPaletteLabels
@@ -41,7 +43,7 @@
 		signOut: 'Sign out'
 	};
 
-	export type AppHeaderProps = {
+	export type AppHeaderProps = WithElementRef<Omit<HTMLAttributes<HTMLElement>, 'children'>> & {
 		/** Projects (or any scope) for the scope switcher. */
 		scopeItems: ScopeItem[];
 		scopeGroups?: ScopeGroup[];
@@ -85,6 +87,7 @@
 </script>
 
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import UserIcon from '@lucide/svelte/icons/user';
@@ -105,6 +108,7 @@
 	import ScopeSwitcher from '$lib/registry/blocks/scope-switcher/scope-switcher.svelte';
 
 	let {
+		ref = $bindable(null),
 		scopeItems,
 		scopeGroups = [],
 		scope = $bindable([]),
@@ -130,7 +134,8 @@
 		featureMenuLabels,
 		commandPaletteLabels,
 		labels: labelOverrides,
-		class: className
+		class: className,
+		...restProps
 	}: AppHeaderProps = $props();
 
 	const labels = $derived({ ...defaultAppHeaderLabels, ...labelOverrides });
@@ -150,10 +155,10 @@
 				.toUpperCase()
 	);
 
-	// Show Ctrl+ instead of the Command glyph off Apple platforms.
-	let modKey = $state('⌘');
-	$effect(() => {
-		if (!isApplePlatform()) modKey = 'Ctrl+';
+	// Unknown until mount, so the prerendered page shows no shortcut rather than the wrong one.
+	let apple = $state<boolean | null>(null);
+	onMount(() => {
+		apple = isApplePlatform();
 	});
 
 	function urlFor(screen: FeatureScreen, module: FeatureModule) {
@@ -186,11 +191,13 @@
 </script>
 
 <header
+	bind:this={ref}
 	data-slot="app-header"
 	class={cn(
 		'flex h-14 shrink-0 items-center gap-1 border-b bg-card px-3 md:gap-2 md:px-4',
 		className
 	)}
+	{...restProps}
 >
 	{#if brand}
 		<div class="hidden shrink-0 items-center sm:flex">{@render brand()}</div>
@@ -216,17 +223,24 @@
 			{#if currentModule && moduleHome}
 				<Breadcrumb.Item class="hidden md:inline-flex">
 					{#if moduleHomeUrl}
-						<Breadcrumb.Link href={moduleHomeUrl} class="text-sm" onclick={onModuleHomeClick}>
+						<Breadcrumb.Link
+							href={moduleHomeUrl}
+							class="rounded-sm text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+							onclick={onModuleHomeClick}
+						>
 							{currentModule.label}
 						</Breadcrumb.Link>
-					{:else}
+					{:else if onNavigate}
 						<button
 							type="button"
-							class="text-sm transition-colors hover:text-foreground"
-							onclick={() => onNavigate?.(moduleHome, currentModule)}
+							class="rounded-sm text-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+							onclick={() => onNavigate(moduleHome, currentModule)}
 						>
 							{currentModule.label}
 						</button>
+					{:else}
+						<!-- Nothing to go to without a URL or onNavigate, so it is plain text. -->
+						<span class="text-sm">{currentModule.label}</span>
 					{/if}
 				</Breadcrumb.Item>
 				<Breadcrumb.Separator class="hidden md:block" />
@@ -250,9 +264,11 @@
 			class="hidden w-48 justify-start font-normal text-muted-foreground lg:flex"
 			onclick={() => (paletteOpen = true)}
 		>
-			<SearchIcon />
+			<SearchIcon data-icon="inline-start" />
 			{labels.search}
-			{#if shortcut}<Kbd class="ml-auto">{modKey}{shortcut.toUpperCase()}</Kbd>{/if}
+			{#if shortcut && apple !== null}
+				<Kbd class="ml-auto">{apple ? '⌘' : 'Ctrl+'}{shortcut.toUpperCase()}</Kbd>
+			{/if}
 		</Button>
 		<Button
 			variant="ghost"

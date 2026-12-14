@@ -43,7 +43,7 @@
 				{...props}
 				type="button"
 				class={cn(
-					'-mx-1 inline-flex max-w-full items-center gap-1 rounded-sm px-1 py-0.5 text-start leading-tight font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3 [&_svg]:shrink-0',
+					'-mx-1 inline-flex max-w-full items-center gap-1 rounded-sm px-1 py-0.5 text-start leading-tight font-medium outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-3 [&_svg]:shrink-0',
 					(sorted || filtered) && 'text-foreground',
 					align === 'end' && 'flex-row-reverse text-end'
 				)}
@@ -86,7 +86,6 @@
 				</span>
 				<div class="flex items-center gap-1.5">
 					<Input
-						class="h-7"
 						inputmode="decimal"
 						placeholder="Min"
 						aria-label="{label} minimum"
@@ -94,7 +93,6 @@
 						oninput={(e) => onRange([num(e.currentTarget.value), range[1]])}
 					/>
 					<Input
-						class="h-7"
 						inputmode="decimal"
 						placeholder="Max"
 						aria-label="{label} maximum"

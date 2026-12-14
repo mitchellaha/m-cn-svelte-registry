@@ -1,5 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { Density } from '$lib/registry/ui/data-grid/index.js';
 	import type {
 		Aggregate,
@@ -12,7 +14,9 @@
 		SortState
 	} from './types.js';
 
-	export type RecordTableProps<T> = {
+	export type RecordTableProps<T> = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'hidden' | 'aria-label'>
+	> & {
 		/** `columns[0]` is the record's title: it stays pinned and cannot move or hide. */
 		data: RecordTableData<T>;
 		getRowId: (row: T) => string;
@@ -86,7 +90,7 @@
 		 * out as a flex column.
 		 */
 		fill?: boolean;
-		class?: string;
+		/** Names the grid for screen readers. */
 		'aria-label'?: string;
 	};
 </script>
@@ -146,6 +150,7 @@
 	import { createVirtualRows } from './virtual-rows.svelte.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		getRowId,
 		selection = $bindable([]),
@@ -176,7 +181,8 @@
 		addColumn,
 		fill = false,
 		class: className,
-		'aria-label': ariaLabel = 'Records'
+		'aria-label': ariaLabel = 'Records',
+		...restProps
 	}: RecordTableProps<T> = $props();
 
 	const SELECT_WIDTH = 32;
@@ -197,7 +203,7 @@
 		BODY,
 		'group/cell relative flex cursor-pointer items-center gap-1 px-2 whitespace-nowrap outline-none data-editing:z-20',
 		'data-selected:bg-[color-mix(in_oklch,var(--primary)_12%,var(--background))]!',
-		'data-active:ring-1 data-active:ring-primary data-active:ring-inset'
+		'data-active:ring-1 data-active:ring-primary data-active:ring-inset focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset'
 	);
 	const TITLE_CHIP =
 		'inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-sm bg-foreground/[0.06] px-1';
@@ -713,7 +719,7 @@
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger
 								class={cn(
-									'ml-auto flex h-full items-center gap-1 px-2 outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
+									'ml-auto flex h-full items-center gap-1 px-2 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
 									addColumn && 'border-l'
 								)}
 								aria-label="Hidden columns ({hiddenColumns.length})"
@@ -770,7 +776,7 @@
 	{@const columns = columnsFor(order)}
 	{#if rows.length === 0}
 		<div class="h-40 border-b px-4 py-6">
-			<div class="sticky left-4 w-fit max-w-[420px]">
+			<div class="sticky left-4 w-fit max-w-105">
 				{#if empty}{@render empty()}{:else}<p class="font-medium">No rows</p>{/if}
 			</div>
 		</div>
@@ -857,7 +863,7 @@
 
 						{#if edit}
 							<form
-								class="absolute -top-px -left-px z-20 flex h-[34px] w-max max-w-[340px] min-w-[calc(100%+2px)] cursor-text items-center rounded-sm border border-primary bg-background px-2"
+								class="absolute -top-px -left-px z-20 flex h-8.5 w-max max-w-85 min-w-[calc(100%+2px)] cursor-text items-center rounded-sm border border-primary bg-background px-2"
 								onsubmit={(event) => {
 									event.preventDefault();
 									finishEdit(true, at);
@@ -870,7 +876,7 @@
 									enterkeyhint="done"
 									aria-label="{column.header} for {(pinned && cellText(pinned, row)) || 'new row'}"
 									class={cn(
-										'h-full w-full min-w-[120px] bg-transparent outline-none pointer-coarse:text-base',
+										'h-full w-full min-w-30 bg-transparent outline-none pointer-coarse:text-base',
 										isNumeric(column) && 'text-right tabular-nums'
 									)}
 									onkeydown={(event) => editorKeydown(event, at)}
@@ -889,7 +895,7 @@
 							</span>
 						{:else if column.editable && column.type !== 'boolean'}
 							<span
-								class="pointer-events-none absolute top-1/2 right-1 grid size-[22px] -translate-y-1/2 place-content-center rounded-sm border bg-background text-muted-foreground opacity-0 transition-opacity duration-75 group-hover/cell:opacity-100 group-data-active/cell:opacity-100"
+								class="pointer-events-none absolute top-1/2 right-1 grid size-5.5 -translate-y-1/2 place-content-center rounded-sm border bg-background text-muted-foreground opacity-0 transition-opacity group-hover/cell:opacity-100 group-data-active/cell:opacity-100"
 								aria-hidden="true"
 							>
 								{#if column.options || column.type === 'date'}
@@ -930,7 +936,12 @@
 	{/if}
 {/snippet}
 
-<DataGrid.Panel class={cn('overflow-hidden p-0', fill && 'flex min-h-0 flex-col', className)}>
+<DataGrid.Panel
+	bind:ref
+	data-slot="record-table"
+	class={cn('overflow-hidden p-0', fill && 'flex min-h-0 flex-col', className)}
+	{...restProps}
+>
 	<RecordToolbar
 		columns={columnsFor(fullOrder)}
 		bind:hidden
@@ -974,7 +985,7 @@
 		{@attach virtual.connect}
 		class={cn(
 			'isolate [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none',
-			fill ? 'min-h-0 flex-initial' : 'max-h-[32rem]'
+			fill ? 'min-h-0 flex-initial' : 'max-h-128'
 		)}
 		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
 	>

@@ -241,7 +241,31 @@ const docs: ItemDocs = {
 				},
 				{ name: 'footer', type: 'Snippet', description: 'A last row, like "Add row".' },
 				{ name: 'empty', type: 'Snippet', description: 'Shown when there are no rows.' },
-				{ name: 'addColumn', type: 'Snippet', description: 'A header cell after the last column.' }
+				{ name: 'addColumn', type: 'Snippet', description: 'A header cell after the last column.' },
+				{
+					name: 'onActiveCellChange',
+					type: '(cell: CellRef | null) => void',
+					description: 'The cell with the ring changed.'
+				},
+				{
+					name: 'fill',
+					type: 'boolean',
+					default: 'false',
+					description:
+						'Fill the height the parent gives instead of stopping at 32rem. The parent sets the height and lays the table out as a flex column.'
+				},
+				{
+					name: 'aria-label',
+					type: 'string',
+					default: "'Records'",
+					description: 'Names the grid for screen readers.'
+				},
+				{ name: 'class', type: 'string', description: 'Added to the panel.' },
+				{
+					name: 'ref',
+					type: 'HTMLDivElement | null',
+					description: 'Bindable. The panel also takes the attributes of a `div`.'
+				}
 			]
 		},
 		{
@@ -284,10 +308,14 @@ const docs: ItemDocs = {
 					description: 'Separate values of a multi-value cell. Implies `facet`.'
 				},
 				{ name: 'aggregate', type: 'Aggregate', description: 'The footer figure it starts with.' },
-				{ name: 'icon', type: 'Component', description: 'Before the header text and in menus.' },
+				{
+					name: 'icon',
+					type: 'Component<{ class?: string }>',
+					description: 'Before the header text and in menus.'
+				},
 				{
 					name: 'avatar',
-					type: '(row: T) => string | null',
+					type: '(row: T) => string | null | undefined',
 					description: 'Logo URL, or nothing for the first letter.'
 				},
 				{ name: 'placeholder', type: 'string', description: 'Muted text while empty.' },

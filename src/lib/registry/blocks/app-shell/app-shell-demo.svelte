@@ -61,14 +61,14 @@
 
 	<div class="flex flex-col gap-4 p-4 md:p-6">
 		<div class="flex items-center gap-2">
-			<h1 class="me-auto text-lg font-semibold">{screen?.label ?? 'Overview'}</h1>
+			<h1 class="cn-font-heading me-auto text-xl font-semibold">{screen?.label ?? 'Overview'}</h1>
 			<Button
 				variant="outline"
 				size="sm"
 				aria-pressed={bottomPanel === 'trip-log'}
 				onclick={() => (bottomPanel = bottomPanel === 'trip-log' ? null : 'trip-log')}
 			>
-				<RouteIcon />
+				<RouteIcon data-icon="inline-start" />
 				Trip log
 			</Button>
 		</div>

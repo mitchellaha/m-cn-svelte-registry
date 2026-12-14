@@ -1,10 +1,15 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { SidePanel } from '$lib/registry/ui/side-panel/index.js';
 
-	let open = $state(true);
+	let open = $state(false);
 	let clicks = $state(0);
+	// Opens docked on wide screens; on narrow ones it would cover the page as a sheet.
+	onMount(() => {
+		open = matchMedia('(min-width: 1024px)').matches;
+	});
 </script>
 
 <div class="flex h-72 overflow-hidden rounded-lg border bg-muted/40">

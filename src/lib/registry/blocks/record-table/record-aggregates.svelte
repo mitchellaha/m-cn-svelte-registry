@@ -58,7 +58,7 @@
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger
 					class={cn(
-						'flex w-full items-center gap-1 px-2 whitespace-nowrap transition-opacity duration-75 outline-none hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:opacity-100',
+						'flex w-full items-center gap-1 px-2 whitespace-nowrap transition-opacity outline-none hover:bg-muted/50 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:opacity-100',
 						isNumeric(column) && 'justify-end',
 						!figure && c > 0 && 'opacity-0 group-hover/foot:opacity-100 pointer-coarse:opacity-100'
 					)}

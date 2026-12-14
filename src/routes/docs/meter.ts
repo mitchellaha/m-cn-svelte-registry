@@ -175,6 +175,12 @@ const docs: ItemDocs = {
 				'Passed to `children`, or from `useMeter()` in a component of your own inside `Meter.Root`.',
 			rows: [
 				{ name: 'parts', type: 'Meter.Part[]', description: 'The parts.' },
+				{
+					name: 'labelId',
+					type: 'string',
+					description: 'The id of the `Header` name, which labels the `Bar`.'
+				},
+				{ name: 'freeLabel', type: 'string', description: 'What the free space is called.' },
 				{ name: 'used', type: 'number', description: 'The sum of the parts.' },
 				{ name: 'total', type: 'number', description: 'The total given, or the sum of the parts.' },
 				{

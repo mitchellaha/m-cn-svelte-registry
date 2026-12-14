@@ -8,7 +8,7 @@
 </script>
 
 <Button variant="outline" onclick={() => (open = true)}>
-	<SearchIcon />
+	<SearchIcon data-icon="inline-start" />
 	Find anything
 </Button>
 

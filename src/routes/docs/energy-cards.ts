@@ -101,7 +101,12 @@ const docs: ItemDocs = {
 					type: '(id: string) => void',
 					description: "Shows a chevron on each card and is called with the card's id."
 				},
-				{ name: 'class', type: 'string', description: 'Extra classes on the grid.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Extra classes on the grid. The root also takes `ref` and the usual div attributes.'
+				}
 			]
 		},
 		{
@@ -115,7 +120,7 @@ const docs: ItemDocs = {
 					name: 'tone',
 					type: "'neutral' | 'pink' | 'orange' | 'amber' | 'lime' | 'emerald' | 'sky' | 'violet'",
 					default: "'neutral'",
-					description: 'Colours the icon and the chart.'
+					description: 'Colors the icon and the chart.'
 				},
 				{
 					name: 'meta',

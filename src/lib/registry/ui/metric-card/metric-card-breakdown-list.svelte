@@ -129,6 +129,7 @@
 	<div class={cn(!selectable && '-mx-2')}>
 		<ul class={cn(selectable && 'divide-y')}>{@render rows(lines.slice(0, top))}</ul>
 		{#if rest.length}
+			<!-- Animates grid-template-rows: the only way to open to auto height with CSS alone. -->
 			<div
 				id="{id}-rest"
 				inert={!expanded}

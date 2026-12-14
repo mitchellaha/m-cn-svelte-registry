@@ -23,7 +23,9 @@
 	/**
 	 * The active filters above the grid, each a segmented row like the `filter-bar` block. The
 	 * column segment switches the column, the condition segment switches the operator (at once
-	 * when the value still fits), the value segment opens the filter, and × removes it.
+	 * when the value still fits), the value segment opens the filter, and × removes it. Not the
+	 * `filter-bar` block: these filters are the table's own (kept in views), edited in one shared
+	 * popup, and a row ends in remove, not a menu.
 	 */
 	let {
 		filters,
@@ -93,7 +95,7 @@
 			{#if column}
 				<span
 					bind:this={groups[filter.id]}
-					class="max-w-full transition-[opacity,scale] duration-200 motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+					class="max-w-full transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none starting:scale-95 starting:opacity-0"
 				>
 					<ButtonGroup.Root class="max-w-full">
 						<DropdownMenu.Root onOpenChangeComplete={afterClose}>

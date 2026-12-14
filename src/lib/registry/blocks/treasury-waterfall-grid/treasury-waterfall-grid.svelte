@@ -1,14 +1,18 @@
 <script lang="ts" module>
 	// Data types live in ./types.js; import them from there.
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { TreasuryData } from './types.js';
 
-	export interface TreasuryWaterfallGridProps {
+	export type TreasuryWaterfallGridProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+	> & {
 		/** Months shown at once. The stepper slides this window over `data.months`. */
 		windowSize?: number;
 		/** Index of the first month shown. */
 		defaultMonthIndex?: number;
 		data: TreasuryData;
-	}
+	};
 </script>
 
 <script lang="ts">
@@ -40,7 +44,6 @@
 	import { IconTile } from '$lib/registry/ui/icon-tile/index.js';
 	import AttainmentRing from './attainment-ring.svelte';
 	import DeltaBadge from './delta-badge.svelte';
-	import GridPagination from './grid-pagination.svelte';
 	import VarianceCell from './variance-cell.svelte';
 	import {
 		ALL_LINES,
@@ -52,7 +55,7 @@
 		money,
 		visibleLines
 	} from './derive.js';
-	import { treasuryFeatures, type TreasuryFeatures } from './table.js';
+	import { PAGE_SIZES, treasuryFeatures, type TreasuryFeatures } from './table.js';
 	import type { Cell, TreasuryIcon, TreasuryRow, TreasuryTab } from './types.js';
 
 	const ICONS: Record<TreasuryIcon, typeof WalletIcon> = {
@@ -67,7 +70,14 @@
 		outflow: CreditCardIcon
 	};
 
-	let { windowSize = 5, defaultMonthIndex = 0, data }: TreasuryWaterfallGridProps = $props();
+	let {
+		ref = $bindable(null),
+		class: className,
+		windowSize = 5,
+		defaultMonthIndex = 0,
+		data,
+		...restProps
+	}: TreasuryWaterfallGridProps = $props();
 
 	let tab = $state<TreasuryTab>('actuals');
 	let density = $state<DataGrid.Density>('comfortable');
@@ -140,6 +150,8 @@
 		untrack(() => table.setPageIndex(0));
 	});
 
+	const pagination = $derived(table.atoms.pagination.get());
+
 	const lineCount = $derived(
 		table.getFilteredRowModel().rows.reduce((n, g) => n + g.subRows.length, 0)
 	);
@@ -206,7 +218,7 @@
 	</Table.Row>
 {/snippet}
 
-<DataGrid.Panel>
+<DataGrid.Panel bind:ref data-slot="treasury-waterfall-grid" class={className} {...restProps}>
 	<Tabs.Root value={tab} onValueChange={(value) => (tab = value as TreasuryTab)}>
 		<div class="flex flex-wrap items-center justify-between gap-2 border-b">
 			<Tabs.List variant="line">
@@ -252,7 +264,9 @@
 					>
 						<ChevronLeftIcon />
 					</Button>
-					<span class="inline-flex items-center gap-1.5 px-2 text-sm text-muted-foreground">
+					<span
+						class="inline-flex items-center gap-1.5 px-2 text-sm text-muted-foreground tabular-nums"
+					>
 						<CalendarIcon class="size-3.5" />
 						{treasury.labels[0]} - {treasury.labels[treasury.labels.length - 1]}
 					</span>
@@ -322,7 +336,7 @@
 												<span class="ms-auto ps-2">
 													{#if original.isGroup && original.attainment !== undefined}
 														<AttainmentRing value={original.attainment} />
-													{:else if !original.isGroup && original.delta !== undefined}
+													{:else if !original.isGroup && original.delta !== undefined && original.delta !== 0}
 														<DeltaBadge delta={original.delta} />
 													{/if}
 												</span>
@@ -357,7 +371,14 @@
 				</Table.Root>
 			</DataGrid.Viewport>
 
-			<GridPagination {table} recordCount={table.getRowCount()} />
+			<DataGrid.Pagination
+				pageIndex={pagination.pageIndex}
+				pageSize={pagination.pageSize}
+				rowCount={table.getRowCount()}
+				pageSizes={PAGE_SIZES}
+				onPageChange={(index) => table.setPageIndex(index)}
+				onPageSizeChange={(size) => table.setPageSize(size)}
+			/>
 		</Tabs.Content>
 	</Tabs.Root>
 </DataGrid.Panel>

@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import type { HTMLAttributes } from 'svelte/elements';
 	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -32,8 +33,11 @@
 		pageSizes = [25, 50, 100],
 		onPageChange,
 		onPageSizeChange,
-		class: className
-	}: {
+		ref = $bindable(null),
+		class: className,
+		...restProps
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+		ref?: HTMLDivElement | null;
 		pageIndex: number;
 		pageSize: number;
 		/** Rows across all pages. */
@@ -41,21 +45,26 @@
 		pageSizes?: number[];
 		onPageChange: (pageIndex: number) => void;
 		onPageSizeChange?: (pageSize: number) => void;
-		class?: string;
 	} = $props();
 
 	const pageCount = $derived(Math.max(1, Math.ceil(rowCount / pageSize)));
-	const from = $derived(rowCount === 0 ? 0 : pageIndex * pageSize + 1);
-	const to = $derived(Math.min(rowCount, (pageIndex + 1) * pageSize));
-	const pages = $derived(pageWindow(pageIndex, pageCount));
+	// A page past the end shows the last one; the caller's state is left alone.
+	const current = $derived(Math.min(Math.max(0, pageIndex), pageCount - 1));
+	const from = $derived(rowCount === 0 ? 0 : current * pageSize + 1);
+	const to = $derived(Math.min(rowCount, (current + 1) * pageSize));
+	const pages = $derived(pageWindow(current, pageCount));
 </script>
 
 <div
+	bind:this={ref}
 	data-slot="data-grid-pagination"
+	role="navigation"
+	aria-label="Pagination"
 	class={cn(
 		'flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground',
 		className
 	)}
+	{...restProps}
 >
 	{#if onPageSizeChange}
 		<div class="flex items-center gap-2">
@@ -84,8 +93,8 @@
 				variant="outline"
 				size="icon-sm"
 				aria-label="Previous page"
-				disabled={pageIndex <= 0}
-				onclick={() => onPageChange(pageIndex - 1)}
+				disabled={current <= 0}
+				onclick={() => onPageChange(current - 1)}
 			>
 				<ChevronLeftIcon />
 			</Button>
@@ -94,11 +103,11 @@
 					<span class="hidden w-6 text-center sm:inline" aria-hidden="true">…</span>
 				{:else}
 					<Button
-						variant={page === pageIndex ? 'outline' : 'ghost'}
+						variant={page === current ? 'outline' : 'ghost'}
 						size="icon-sm"
 						class="hidden tabular-nums sm:inline-flex"
 						aria-label={`Page ${page + 1}`}
-						aria-current={page === pageIndex ? 'page' : undefined}
+						aria-current={page === current ? 'page' : undefined}
 						onclick={() => onPageChange(page)}
 					>
 						{page + 1}
@@ -109,8 +118,8 @@
 				variant="outline"
 				size="icon-sm"
 				aria-label="Next page"
-				disabled={pageIndex >= pageCount - 1}
-				onclick={() => onPageChange(pageIndex + 1)}
+				disabled={current >= pageCount - 1}
+				onclick={() => onPageChange(current + 1)}
 			>
 				<ChevronRightIcon />
 			</Button>

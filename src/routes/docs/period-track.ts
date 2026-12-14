@@ -48,7 +48,8 @@ const docs: ItemDocs = {
 			items: [
 				'A `marker` snippet after the last bar, centered on the bars',
 				'`hideLabels` removes the labels; `dense` pulls them closer',
-				'With an `aria-label` the track is exposed as an image'
+				'With an `aria-label` the track is exposed as an image',
+				'Color alone does not say a stretch is late; add a `marker` or a label'
 			]
 		}
 	],

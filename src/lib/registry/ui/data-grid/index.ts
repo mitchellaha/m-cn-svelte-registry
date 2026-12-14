@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'svelte';
 import DensitySelect from './density-select.svelte';
 import DepthMenu from './depth-menu.svelte';
 import DisplayMenu from './display-menu.svelte';
@@ -18,4 +19,30 @@ export {
 
 export type { DisplayMenuColumn, DisplayMenuProps } from './display-menu.svelte';
 
-export { DensitySelect, DepthMenu, DisplayMenu, Pagination, Panel, RowToggle, Search, Viewport };
+export type DensitySelectProps = ComponentProps<typeof DensitySelect>;
+export type DepthMenuProps = ComponentProps<typeof DepthMenu>;
+export type PaginationProps = ComponentProps<typeof Pagination>;
+export type PanelProps = ComponentProps<typeof Panel>;
+export type RowToggleProps = ComponentProps<typeof RowToggle>;
+export type SearchProps = ComponentProps<typeof Search>;
+export type ViewportProps = ComponentProps<typeof Viewport>;
+
+export {
+	DensitySelect,
+	DepthMenu,
+	DisplayMenu,
+	Pagination,
+	Panel,
+	RowToggle,
+	Search,
+	Viewport,
+	//
+	DensitySelect as DataGridDensitySelect,
+	DepthMenu as DataGridDepthMenu,
+	DisplayMenu as DataGridDisplayMenu,
+	Pagination as DataGridPagination,
+	Panel as DataGridPanel,
+	RowToggle as DataGridRowToggle,
+	Search as DataGridSearch,
+	Viewport as DataGridViewport
+};

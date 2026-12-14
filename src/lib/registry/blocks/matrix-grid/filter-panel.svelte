@@ -88,7 +88,7 @@
 				<FilterIcon data-icon="inline-start" />
 				Filter
 				{#if active}
-					<Badge variant="secondary" class="h-4 px-1.5">{active}</Badge>
+					<Badge variant="secondary" class="h-4 px-1.5 tabular-nums">{active}</Badge>
 				{/if}
 			</Button>
 		{/snippet}
@@ -148,7 +148,7 @@
 
 				{#if rule.op === 'is' || rule.op === 'is-not' || rule.op === 'contains'}
 					<Input
-						class="h-7 min-w-0 flex-1"
+						class="min-w-0 flex-1"
 						placeholder="Value"
 						aria-label="Value"
 						value={rule.value}
@@ -156,7 +156,7 @@
 					/>
 				{:else if rule.op === 'between'}
 					<Input
-						class="h-7 w-24"
+						class="w-24"
 						inputmode="decimal"
 						placeholder="Min"
 						aria-label="Minimum"
@@ -166,7 +166,7 @@
 					/>
 					<span class="text-xs text-muted-foreground">and</span>
 					<Input
-						class="h-7 w-24"
+						class="w-24"
 						inputmode="decimal"
 						placeholder="Max"
 						aria-label="Maximum"
@@ -176,7 +176,7 @@
 					/>
 				{:else if rule.op === 'gt' || rule.op === 'gte' || rule.op === 'lt' || rule.op === 'lte'}
 					<Input
-						class="h-7 w-28"
+						class="w-28"
 						inputmode="decimal"
 						placeholder={field?.type === 'percent' ? 'Percent' : 'Value'}
 						aria-label="Value"

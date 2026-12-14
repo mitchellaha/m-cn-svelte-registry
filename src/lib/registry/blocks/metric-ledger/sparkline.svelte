@@ -5,7 +5,7 @@
 	const WIDTH = 96;
 	const HEIGHT = 28;
 
-	/** Colour comes from the text colour: pass `class="text-chart-1"` to change it. */
+	/** Color comes from the text color: pass `class="text-sky-600 dark:text-sky-400"` to change it. */
 	let { values, class: className }: { values: (number | null)[]; class?: string } = $props();
 
 	const paths = $derived(sparkPaths(values, WIDTH, HEIGHT));

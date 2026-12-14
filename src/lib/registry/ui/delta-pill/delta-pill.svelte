@@ -29,6 +29,7 @@
 </script>
 
 <script lang="ts">
+	import { mergeProps } from 'bits-ui';
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import TrendingDownIcon from '@lucide/svelte/icons/trending-down';
 	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
@@ -56,7 +57,8 @@
 	const pillClass = $derived(
 		cn(
 			'inline-flex items-center gap-1 text-xs font-normal tabular-nums',
-			windows && 'cursor-help',
+			windows &&
+				'cursor-help rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
 			pill?.tone === 'flat'
 				? 'text-muted-foreground'
 				: pill?.tone === 'good'
@@ -100,8 +102,7 @@
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 						<span
 							bind:this={ref}
-							{...restProps}
-							{...props}
+							{...mergeProps(restProps, props)}
 							data-slot="delta-pill"
 							data-tone={pill.tone}
 							tabindex="0"

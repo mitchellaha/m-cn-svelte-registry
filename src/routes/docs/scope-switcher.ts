@@ -139,7 +139,12 @@ const docs: ItemDocs = {
 					description:
 						'Below `sm` the trigger shows only the icon and count. The label stays in the accessible name.'
 				},
-				{ name: 'class', type: 'string', description: 'Classes for the trigger.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes for the trigger. It also takes a bindable `ref` and the attributes of a `button`.'
+				}
 			]
 		},
 		{

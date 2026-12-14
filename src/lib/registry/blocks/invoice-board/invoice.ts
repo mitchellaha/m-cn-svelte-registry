@@ -97,7 +97,7 @@ export const OUTLOOKS: Record<
 
 /**
  * The timeline: issue to due date in grey while the invoice is open. Once it is late (or
- * disputed) that stretch fades into the status colour and due date to today is drawn solid.
+ * disputed) that stretch fades into the status color and due date to today is drawn solid.
  */
 export function timelineSegments(invoice: Invoice, today: number): PeriodTrackSegment[] {
 	const issued = dayNumber(invoice.issued);

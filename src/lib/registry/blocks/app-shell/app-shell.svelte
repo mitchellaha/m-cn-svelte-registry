@@ -1,5 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type {
 		CommandPaletteAction,
 		CommandPaletteLabels
@@ -16,7 +18,9 @@
 		AppShellScreen
 	} from './types.js';
 
-	export type AppShellProps = {
+	export type AppShellProps = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'style'>
+	> & {
 		data: AppShellData;
 		/** Id of the screen the user is on. */
 		current?: string;
@@ -81,6 +85,7 @@
 	import { defaultAppShellLabels } from './types.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		current = $bindable(),
 		panel = $bindable(null),
@@ -105,7 +110,8 @@
 		onSignOut,
 		onNotification,
 		onNotificationLink,
-		class: className
+		class: className,
+		...restProps
 	}: AppShellProps = $props();
 
 	const labels = $derived({ ...defaultAppShellLabels, ...labelOverrides });
@@ -294,9 +300,12 @@
 </script>
 
 <Sidebar.Provider
+	bind:ref
 	bind:open={sidebarOpen}
+	data-slot="app-shell"
 	class={cn('bg-sidebar', className)}
 	style="--sidebar-width: 15rem;"
+	{...restProps}
 >
 	<AppSidebar
 		{data}

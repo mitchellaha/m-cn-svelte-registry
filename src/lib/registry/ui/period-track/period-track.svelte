@@ -8,7 +8,7 @@
 		base: 'absolute inset-y-0 rounded-full',
 		variants: {
 			tone: {
-				neutral: 'bg-muted-foreground/50',
+				neutral: 'bg-muted-foreground',
 				red: 'bg-red-600 dark:bg-red-400',
 				amber: 'bg-amber-600 dark:bg-amber-400',
 				violet: 'bg-violet-600 dark:bg-violet-400',

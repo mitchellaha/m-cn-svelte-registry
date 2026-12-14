@@ -65,10 +65,11 @@
 					<div class="flex items-start gap-2">
 						<button
 							type="button"
-							class="min-w-0 flex-1 text-left text-xs font-medium outline-hidden after:absolute after:inset-0 focus-visible:underline"
+							class="min-w-0 flex-1 text-left text-xs font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
 							onclick={() => {
 								markRead(n.id);
-								onOpen?.(n);
+								// Hand back the read state, not the row as it was drawn.
+								onOpen?.({ ...n, unread: false });
 							}}
 						>
 							{n.title}
@@ -87,7 +88,7 @@
 									class="text-xs text-sky-700 hover:underline dark:text-sky-300"
 									onclick={() => {
 										markRead(n.id);
-										onLink?.(link, n);
+										onLink?.(link, { ...n, unread: false });
 									}}
 								>
 									{link.label}

@@ -12,7 +12,10 @@
 		class: className,
 		children,
 		...restProps
-	}: Pick<HTMLInputAttributes, 'id' | 'name' | 'aria-label' | 'autocomplete' | 'disabled'> & {
+	}: Omit<
+		HTMLInputAttributes,
+		'value' | 'children' | 'class' | 'type' | 'files' | 'placeholder'
+	> & {
 		value?: string;
 		/** The input element, for focusing it from a shortcut. */
 		ref?: HTMLInputElement | null;

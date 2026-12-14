@@ -1,13 +1,16 @@
 <script lang="ts" module>
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { FilterBarData, FilterRule } from './types.js';
 
-	export type FilterBarProps<Row> = {
+	export type FilterBarProps<Row> = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'value'>
+	> & {
 		data: FilterBarData<Row>;
 		/** The filters, in order. Bindable. Filter rows with `matchRules` from `filters.ts`. */
 		value?: FilterRule[];
 		/** Accessible name and tooltip of the add button. */
 		addLabel?: string;
-		class?: string;
 	};
 </script>
 
@@ -22,10 +25,12 @@
 	import { ruleId } from './filters.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		value = $bindable([]),
 		addLabel = 'Add filter',
-		class: className
+		class: className,
+		...restProps
 	}: FilterBarProps<Row> = $props();
 
 	let addOpen = $state(false);
@@ -54,7 +59,12 @@
 	}
 </script>
 
-<div data-slot="filter-bar" class={cn('flex flex-col items-start gap-2', className)}>
+<div
+	bind:this={ref}
+	data-slot="filter-bar"
+	class={cn('flex flex-col items-start gap-2', className)}
+	{...restProps}
+>
 	{#each value as rule (rule.id)}
 		{@const field = fieldOf(rule.field)}
 		{#if field}

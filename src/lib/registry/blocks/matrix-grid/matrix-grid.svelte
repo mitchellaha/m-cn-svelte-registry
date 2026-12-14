@@ -1,9 +1,13 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { SortingState } from '@tanstack/svelte-table';
 	import type { MatrixSchema, RowMode } from './types.js';
 
-	export type MatrixGridProps<T> = {
+	export type MatrixGridProps<T> = WithElementRef<
+		Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+	> & {
 		/** The input rows. Search and filters narrow them; grouping rolls them up. */
 		data: T[];
 		schema: MatrixSchema<T>;
@@ -61,12 +65,10 @@
 	} from '@tanstack/svelte-table';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
-	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { cn } from '#lib/utils.js';
@@ -94,6 +96,7 @@
 	import { LABEL_ID, type FilterGroup, type MatrixNode } from './types.js';
 
 	let {
+		ref = $bindable(null),
 		data,
 		schema,
 		grouping = $bindable([]),
@@ -114,7 +117,8 @@
 		rowActions,
 		groupActions,
 		actionsSide = 'end',
-		class: className
+		class: className,
+		...restProps
 	}: MatrixGridProps<T> = $props();
 
 	type Node = MatrixNode<T>;
@@ -633,7 +637,12 @@
 	{/if}
 {/snippet}
 
-<DataGrid.Panel class={cn('flex min-w-0 flex-col gap-3', className)}>
+<DataGrid.Panel
+	bind:ref
+	data-slot="matrix-grid"
+	class={cn('flex min-w-0 flex-col gap-3', className)}
+	{...restProps}
+>
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<DataGrid.Search placeholder={searchPlaceholder} bind:value={search} class="sm:max-w-xs" />
 		<div class="flex flex-wrap items-center gap-2">
@@ -648,40 +657,26 @@
 			<GroupMenu dimensions={schema.dimensions} {grouping} onChange={(g) => (grouping = g)} />
 			<ColumnMenu figures={schema.figures} {shown} onChange={setShown} />
 			<FilterPanel fields={filterFields} value={advanced} onChange={(v) => (advanced = v)} />
-			<Popover.Root>
-				<Popover.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="sm">
-							<SlidersHorizontalIcon data-icon="inline-start" />
-							Display
-						</Button>
-					{/snippet}
-				</Popover.Trigger>
-				<Popover.Content align="end" class="flex w-72 flex-col gap-3 p-3">
-					<Field.Field orientation="horizontal">
-						<Field.Label for="matrix-density">Density</Field.Label>
-						<DataGrid.DensitySelect id="matrix-density" align="end" bind:value={density} />
-					</Field.Field>
-					<Field.Field orientation="horizontal">
-						<Field.Label>Rows</Field.Label>
-						<ToggleGroup.Root
-							type="single"
-							variant="outline"
-							size="sm"
-							value={rowMode}
-							onValueChange={(v) => v && (rowMode = v as typeof rowMode)}
-							aria-label="Rows"
-						>
-							<ToggleGroup.Item value="virtual">Scroll</ToggleGroup.Item>
-							<ToggleGroup.Item value="paged">Pages</ToggleGroup.Item>
-						</ToggleGroup.Root>
-					</Field.Field>
-					<Field.Field orientation="horizontal">
-						<Field.Label for="matrix-fit">Fit width</Field.Label>
-						<Switch id="matrix-fit" bind:checked={fitWidth} />
-					</Field.Field>
-				</Popover.Content>
-			</Popover.Root>
+			<DataGrid.DisplayMenu bind:density>
+				<Field.Field orientation="horizontal">
+					<Field.Label>Rows</Field.Label>
+					<ToggleGroup.Root
+						type="single"
+						variant="outline"
+						size="sm"
+						value={rowMode}
+						onValueChange={(v) => v && (rowMode = v as typeof rowMode)}
+						aria-label="Rows"
+					>
+						<ToggleGroup.Item value="virtual">Scroll</ToggleGroup.Item>
+						<ToggleGroup.Item value="paged">Pages</ToggleGroup.Item>
+					</ToggleGroup.Root>
+				</Field.Field>
+				<Field.Field orientation="horizontal">
+					<Field.Label for="matrix-fit">Fit width</Field.Label>
+					<Switch id="matrix-fit" bind:checked={fitWidth} />
+				</Field.Field>
+			</DataGrid.DisplayMenu>
 			{#if exportFileName && selected.length}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
@@ -709,7 +704,7 @@
 	</div>
 
 	{#if isFiltered}
-		<p class="-mt-1 text-xs text-muted-foreground">
+		<p class="-mt-1 text-xs text-muted-foreground tabular-nums">
 			{filtered.length} of {data.length} rows match. Totals cover only these rows.
 		</p>
 	{/if}
@@ -761,6 +756,7 @@
 						<th
 							rowspan={headRows}
 							scope="col"
+							aria-sort={sortOf(LABEL_ID) ? ariaSort[sortOf(LABEL_ID) || 'asc'] : undefined}
 							class="sticky top-0 z-30 border-r border-b bg-muted px-3 text-start align-bottom font-medium"
 							style:left="{selectW}px"
 							style:padding-bottom="0.5rem"

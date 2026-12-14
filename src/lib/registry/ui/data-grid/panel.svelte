@@ -14,7 +14,11 @@
 <div
 	bind:this={ref}
 	data-slot="data-grid-panel"
-	class={cn('rounded-lg border bg-background p-3 shadow-xs', className)}
+	class={cn(
+		// bg-background matches the grid's opaque cells; p-3 suits a dense grid.
+		'rounded-lg border bg-background p-3',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -5,6 +5,7 @@
 	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 
 	let {
@@ -12,8 +13,11 @@
 		level,
 		onLevelChange,
 		disabled = false,
-		class: className
-	}: {
+		ref = $bindable(null),
+		class: className,
+		...restProps
+	}: Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+		ref?: HTMLDivElement | null;
 		/** Levels in the tree. Level 1 is the top rows only; the last shows every row. */
 		levelCount: number;
 		/** The level the expand state matches, or 0 when rows were opened by hand. */
@@ -32,7 +36,13 @@
 	}
 </script>
 
-<ButtonGroup.Root aria-label="Tree depth" class={className}>
+<ButtonGroup.Root
+	bind:ref
+	data-grid="depth-menu"
+	aria-label="Tree depth"
+	class={className}
+	{...restProps}
+>
 	<Button
 		variant="outline"
 		size="sm"

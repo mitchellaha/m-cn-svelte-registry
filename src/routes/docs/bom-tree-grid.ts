@@ -134,6 +134,12 @@ const docs: ItemDocs = {
 					default: 'true',
 					description:
 						'Rows open on load: `true` for all, or a map of node id to `true`. After load the toolbar and row toggles own it.'
+				},
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes on the root. The root also takes a bindable `ref` and the attributes of a div.'
 				}
 			]
 		},

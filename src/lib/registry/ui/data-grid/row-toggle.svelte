@@ -7,9 +7,11 @@
 	let {
 		expanded,
 		label,
+		ref = $bindable(null),
 		class: className,
 		...restProps
-	}: Omit<ButtonProps, 'href' | 'children'> & {
+	}: Omit<ButtonProps, 'href' | 'children' | 'ref'> & {
+		ref?: HTMLButtonElement | null;
 		expanded: boolean;
 		/** Accessible name, e.g. "Collapse Cash". */
 		label: string;
@@ -17,10 +19,15 @@
 </script>
 
 <Button
+	bind:ref
 	variant="ghost"
 	size="icon-xs"
 	data-grid="row-toggle"
-	class={cn('-ms-1.5', className)}
+	class={cn(
+		// Pulls the icon to the cell's text edge; blocks' placeholders mirror it.
+		'-ms-1.5',
+		className
+	)}
 	aria-label={label}
 	aria-expanded={expanded}
 	{...restProps}

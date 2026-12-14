@@ -66,7 +66,7 @@
 			class={indicatorVariants({ tone, shape: dot ? 'dot' : 'count' })}
 			aria-hidden={label ? undefined : 'true'}
 		>
-			{#if !dot}{text}{/if}
+			{#if !dot}<span aria-hidden="true">{text}</span>{/if}
 			{#if label}<span class="sr-only">{label}</span>{/if}
 		</span>
 	{/if}

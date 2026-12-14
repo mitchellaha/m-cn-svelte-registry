@@ -13,7 +13,7 @@
 
 <div
 	bind:this={ref}
-	data-slot="data-grid"
+	data-slot="data-grid-viewport"
 	class={cn('overflow-hidden rounded-lg border', className)}
 	{...restProps}
 >

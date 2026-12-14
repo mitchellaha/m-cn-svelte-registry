@@ -124,7 +124,14 @@ const docs: ItemDocs = {
 					default: 'null',
 					description: 'The scrolling body element. Null while closed. Bindable.'
 				},
-				{ name: 'class', type: 'string', description: 'Classes for the docked panel.' }
+				{ name: 'class', type: 'string', description: 'Classes for the docked panel.' },
+				{
+					name: 'ref',
+					type: 'HTMLElement | null',
+					default: 'null',
+					description:
+						'Whichever root is showing: the docked panel, the sheet or the drawer. Null while closed. Bindable. Other attributes go to the same element.'
+				}
 			]
 		}
 	]

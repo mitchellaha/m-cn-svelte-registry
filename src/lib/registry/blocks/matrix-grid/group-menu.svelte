@@ -26,7 +26,7 @@
 				<Layers3Icon data-icon="inline-start" />
 				Group
 				{#if grouping.length}
-					<Badge variant="secondary" class="h-4 px-1.5">{grouping.length}</Badge>
+					<Badge variant="secondary" class="h-4 px-1.5 tabular-nums">{grouping.length}</Badge>
 				{/if}
 			</Button>
 		{/snippet}

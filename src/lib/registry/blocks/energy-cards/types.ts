@@ -14,7 +14,7 @@ export type EnergyCard = {
 	id: string;
 	title: string;
 	icon?: Component;
-	/** Colours the icon and the chart. */
+	/** Colors the icon and the chart. */
 	tone?: MetricCardTone;
 	/** Small text at the top right, such as "Today · kW". */
 	meta?: string;

@@ -128,7 +128,12 @@ const docs: ItemDocs = {
 					type: 'Partial<FeatureMenuLabels>',
 					description: 'Overrides for the default strings.'
 				},
-				{ name: 'class', type: 'string', description: 'Classes for the trigger.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Classes for the trigger. It also takes a bindable `ref` and the attributes of a `button`.'
+				}
 			]
 		},
 		{

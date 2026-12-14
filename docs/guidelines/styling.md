@@ -25,14 +25,14 @@ shadcn-svelte lets each project pick a theme. Follow every setting that is a CSS
 
 ## Scale
 
-| What        | Use                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Radius**  | `rounded-lg` cards and panels, `rounded-md` controls and rows, `rounded-sm` small chips, `rounded-full` dots and pills |
-| **Text**    | `text-2xl font-semibold tracking-tight` a figure, `text-sm` content, `text-xs` labels, meta and controls               |
-| **Height**  | `h-7` a control, `h-6` small, `h-8` large: the same as `Button`                                                        |
-| **Spacing** | `p-4` in a card, `gap-3` between cards, `gap-2` between an icon and its text, `gap-1` between stacked lines            |
-| **Icon**    | `size-4` beside text. Inside a `Button`, `data-icon` and no size                                                       |
-| **Edge**    | `border bg-card` on a card. A shadow only on something that floats                                                     |
+| What        | Use                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Radius**  | `rounded-lg` cards and panels, `rounded-md` controls and rows, `rounded-sm` small chips, `rounded-full` dots and pills                                    |
+| **Text**    | `text-2xl font-semibold tracking-tight` a figure, `text-xl` with the same a page title, `text-sm` content and titles, `text-xs` labels, meta and controls |
+| **Height**  | `h-7` a control, `h-6` small, `h-8` large: the same as `Button`                                                                                           |
+| **Spacing** | `p-4` in a card, `gap-3` between cards, `gap-2` between an icon and its text, `gap-1` between stacked lines                                               |
+| **Icon**    | `size-4` beside `text-sm`, `size-3.5` beside `text-xs`. Inside a `Button`, `data-icon` and no size                                                        |
+| **Edge**    | `border bg-card` on a card. A shadow only on something that floats                                                                                        |
 
 Numbers that line up or change take `tabular-nums`.
 
@@ -78,15 +78,20 @@ class={cn(
 
 ## Exceptions
 
-- `text-[0.625rem]` is mira's own size for badges, keyboard hints and `xs` buttons. Use it only for that kind of thing.
-- Dense grids (`record-table`, `matrix-grid`) may go below the height and text scale. Their cells and headers take `focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset`, because a wider ring covers the figure.
+- `text-[0.625rem]` is mira's own size for badges, keyboard hints and `xs` buttons. Use it only for that kind of thing, which includes the initials in an `xs` avatar and a label inside a chart's band, where `text-xs` runs into the line.
+- Dense grids (`record-table`, `matrix-grid`, `bom-tree-grid`) may go below the height and text scale. Their cells and headers take `focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset`, because a wider ring covers the figure.
+- Grid cells are opaque, so pinned columns hide what scrolls under them. Hover, selected and band fills are mixed into the background with `color-mix()` instead of `bg-muted/50`, and selected takes a primary tint. `DataGrid.Panel` is `bg-background` to match. In `record-table` the active cell takes `ring-primary`, focused or not: it marks the current cell.
+- A card with a border may show selected as a ring: `border-ring ring-1 ring-ring/40`, as `stat-card` does.
+- On a solid fill, such as `compound-tag`, a muted overlay does not show. Hover changes the brightness, and a control rings in `ring-current/50`.
+- A part may set a margin that places it inside its own item (`MetricCard.Chart` takes `mt-auto`). `DataGrid.RowToggle` has `-ms-1.5`, so its icon lines up with the cell's text.
+- The grids are page wide, so their toolbars and pager may use the window (`sm:`).
 - `app-shell`'s page and panels are `rounded-xl`, like shadcn's inset sidebar.
 - A corner smaller than `rounded-sm` is worked out from it, so it still follows the theme: `rounded-[calc(var(--radius-sm)/2)]`.
 - `star-rating` is vendored and keeps its own classes.
 
 ## Still to change
 
-- `side-panel` and the `data-grid` kit's parts do not all take `ref` and their element's attributes.
+- `energy-cards` sets its columns by the window, so in a narrow column callers must override them. Following the container breaks those overrides.
 
 ## Why
 

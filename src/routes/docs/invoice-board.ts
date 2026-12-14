@@ -190,7 +190,7 @@ const docs: ItemDocs = {
 					type: 'string | false',
 					default: "'k'",
 					description:
-						'Key that focuses the search with Cmd on Apple platforms or Ctrl elsewhere. `false` turns it off.'
+						'Key that focuses the search with Cmd on Apple platforms or Ctrl elsewhere. `false` turns it off. A command palette on the same key wins, so pass another key there.'
 				},
 				{
 					name: 'searchPlaceholder',
@@ -203,7 +203,12 @@ const docs: ItemDocs = {
 					type: '(invoice: Invoice) => void',
 					description: 'Called by the next step button on a row that is your move.'
 				},
-				{ name: 'class', type: 'string', description: 'Extra classes on the outer panel.' }
+				{
+					name: 'class',
+					type: 'string',
+					description:
+						'Extra classes on the outer panel. The root also takes `ref` and the usual div attributes.'
+				}
 			]
 		},
 		{

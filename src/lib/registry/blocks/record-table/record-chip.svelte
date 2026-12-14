@@ -27,7 +27,7 @@
 		<span class="truncate">{label}</span>
 	</span>
 {:else if variant === 'person'}
-	<span class="inline-flex min-w-0 items-center gap-[5px]">
+	<span class="inline-flex min-w-0 items-center gap-1.25">
 		<span
 			class="grid size-3.5 shrink-0 place-content-center rounded-full bg-muted text-[7px] leading-none font-semibold text-muted-foreground ring-1 ring-border ring-inset"
 			aria-hidden="true"

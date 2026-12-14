@@ -10,21 +10,22 @@
 
 	// Totals are in the reporting currency; `toCsv` keeps each balance in its own currency.
 	const summary = $derived(summarize(data, DEMO_TODAY));
+	const plural = (n: number) => `${n} invoice${n === 1 ? '' : 's'}`;
 	const csvLines = $derived(toCsv(data.invoices, DEMO_TODAY).split('\n').length - 1);
 </script>
 
 <div class="flex flex-col gap-2">
 	<ul class="text-sm">
 		{#each summary.groups as g (g.group.id)}
-			<li>{g.group.label}: {g.count} invoices, {formatMoney(g.amount, 'USD')}</li>
+			<li>{g.group.label}: {plural(g.count)}, {formatMoney(g.amount, 'USD')}</li>
 		{/each}
 		<li>
-			Next {summary.forecast.days} days: {summary.forecast.count} invoices,
+			Next {summary.forecast.days} days: {plural(summary.forecast.count)},
 			{formatMoney(summary.forecast.amount, 'USD')}
 		</li>
 	</ul>
 	<InvoiceBoard {data} today={DEMO_TODAY} searchShortcut={false} />
 	<p class="text-xs text-muted-foreground">
-		`toCsv` makes a header and {csvLines} lines for these rows.
+		<code>toCsv</code> makes a header and {csvLines} lines for these rows.
 	</p>
 </div>

@@ -1,10 +1,16 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import type { WithElementRef } from '#lib/utils.js';
 	import type { Density } from './data-grid.js';
 
 	export type DisplayMenuColumn = { id: string; label: string };
 
-	export type DisplayMenuProps = {
+	/** `class`, `ref` and the button's attributes go to the default trigger; a custom `trigger` ignores them. */
+	export type DisplayMenuProps = WithElementRef<
+		Omit<HTMLButtonAttributes, 'children'>,
+		HTMLButtonElement
+	> & {
 		/** Bindable. */
 		density?: Density;
 		/** Names a switch under the density, such as "Row detail". Without it there is no switch. */
@@ -19,10 +25,13 @@
 		label?: string;
 		/** Your own button in place of the default one. Spread `props` onto it. */
 		trigger?: Snippet<[Record<string, unknown>]>;
+		/** Your own fields, under the density and the switch. */
+		children?: Snippet;
 	};
 </script>
 
 <script lang="ts">
+	import { mergeProps } from 'bits-ui';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -40,7 +49,10 @@
 		columns,
 		visible = $bindable([]),
 		label = 'Display',
-		trigger
+		trigger,
+		children,
+		ref = $bindable(null),
+		...restProps
 	}: DisplayMenuProps = $props();
 
 	const uid = $props.id();
@@ -52,7 +64,13 @@
 			{#if trigger}
 				{@render trigger(props)}
 			{:else}
-				<Button {...props} variant="outline" size="sm">
+				<Button
+					bind:ref
+					data-grid="display-menu"
+					{...mergeProps(restProps as Record<string, unknown>, props)}
+					variant="outline"
+					size="sm"
+				>
 					<SlidersHorizontalIcon data-icon="inline-start" />
 					{label}
 				</Button>
@@ -72,6 +90,7 @@
 					<Switch id="{uid}-detail" bind:checked={detail} />
 				</Field.Field>
 			{/if}
+			{@render children?.()}
 		</div>
 		{#if columns?.length}
 			<div class="-mx-3 border-t"></div>

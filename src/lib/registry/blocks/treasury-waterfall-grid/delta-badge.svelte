@@ -5,7 +5,10 @@
 	import { cn } from '#lib/utils.js';
 	import { SEVERE_MISS_PCT } from './derive.js';
 
-	/** A line's worst month against plan. Red once an unfavourable miss is severe. */
+	/**
+	 * A line's worst month against plan. Red once an unfavorable miss is severe, amber otherwise,
+	 * never green: it flags how big a miss is, where `delta-pill` shows better or worse.
+	 */
 	let { delta }: { delta: number } = $props();
 
 	const severe = $derived(delta <= -SEVERE_MISS_PCT);

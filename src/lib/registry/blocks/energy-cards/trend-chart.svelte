@@ -6,7 +6,7 @@
 	export type TrendTick = {
 		value: number;
 		label: string;
-		/** Drawn in the foreground colour. */ strong?: boolean;
+		/** Drawn in the foreground color. */ strong?: boolean;
 	};
 
 	export type TrendSeries = {
@@ -14,7 +14,7 @@
 		curve?: 'linear' | 'step' | 'smooth';
 		/** Fills under the line, up to `now` when set. */
 		area?: boolean;
-		/** Grey instead of the chart colour, for context such as a price under a plan. */
+		/** Grey instead of the chart color, for context such as a price under a plan. */
 		muted?: boolean;
 		/** Dashed all along, for a plan or target. Otherwise only the part after `now` is dotted. */
 		dashed?: boolean;
@@ -27,7 +27,7 @@
 		y: number;
 		/** Shown above the bar. */
 		label?: string;
-		/** low and mid are paler; high is the full chart colour. */
+		/** low and mid are paler; high is the full chart color. */
 		level?: 'low' | 'mid' | 'high';
 	};
 
@@ -191,7 +191,7 @@
 					stroke-dasharray="1 2.5"
 				/>
 			{/each}
-			{#each lines as l (l.y)}
+			{#each lines as l, i (i)}
 				<line
 					x1={PAD}
 					x2={W - PAD}
@@ -204,7 +204,7 @@
 			{/each}
 			<line x1={PAD} x2={W - PAD} y1={base} y2={base} class="stroke-border" stroke-width="1" />
 
-			{#each bars as bar (bar.x)}
+			{#each bars as bar, i (i)}
 				<rect
 					x={sx(bar.x) - step / 2}
 					y={sy(bar.y)}
@@ -253,7 +253,7 @@
 				<line x1={nowX} x2={nowX} y1={PAD - 4} y2={base} class="stroke-muted-foreground/60" />
 			{/if}
 
-			{#each events as e (e)}
+			{#each events as e, i (i)}
 				<path
 					d="M{sx(e) - 3},{base - 1} L{sx(e)},{base - 6} L{sx(e) + 3},{base - 1} Z"
 					class="fill-current"
@@ -290,7 +290,7 @@
 				</span>
 			{/if}
 		{/each}
-		{#each lines as l (l.y)}
+		{#each lines as l, i (i)}
 			{#if l.note}
 				<span
 					class="absolute -translate-y-full px-1 leading-tight"
@@ -326,7 +326,7 @@
 				{tick.label}
 			</span>
 		{/each}
-		{#each lines as l (l.y)}
+		{#each lines as l, i (i)}
 			{#if l.label}
 				<span class="absolute -translate-y-1/2 whitespace-nowrap" style:top="{pctY(l.y)}%">
 					{l.label}

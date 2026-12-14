@@ -83,10 +83,10 @@ export const filterBarData: FilterBarData<Task> = {
 			options: [
 				{ value: 'backlog', label: 'Backlog' },
 				{ value: 'todo', label: 'Todo', tone: 'neutral' },
-				{ value: 'in-progress', label: 'In progress', tone: 'amber' },
-				{ value: 'in-review', label: 'In review', tone: 'sky' },
+				{ value: 'in-progress', label: 'In progress', tone: 'sky' },
+				{ value: 'in-review', label: 'In review', tone: 'amber' },
 				{ value: 'done', label: 'Done', tone: 'emerald' },
-				{ value: 'canceled', label: 'Canceled', tone: 'violet' }
+				{ value: 'canceled', label: 'Canceled', tone: 'neutral' }
 			]
 		},
 		{
