@@ -314,7 +314,7 @@
 									<button
 										type="button"
 										class={cn(
-											'-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3',
+											'-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3',
 											sorted && 'text-foreground',
 											END_ALIGNED.has(column.id) && 'flex-row-reverse'
 										)}
@@ -365,7 +365,7 @@
 										<span class="flex min-w-0 flex-col leading-tight">
 											<span class="truncate font-medium text-foreground">{r.name}</span>
 											{#if partDetail}
-												<span class="truncate font-mono text-[11px] text-muted-foreground">
+												<span class="truncate font-mono text-xs text-muted-foreground">
 													{r.number} · {r.qty} × {SUPPLY_LABEL[r.supply]}
 												</span>
 											{/if}

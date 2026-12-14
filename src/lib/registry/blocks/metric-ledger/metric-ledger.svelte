@@ -67,7 +67,7 @@
 {/snippet}
 
 <Tooltip.Provider>
-	<div data-slot="metric-ledger" class={cn('rounded-xl border bg-card px-3 py-1', className)}>
+	<div data-slot="metric-ledger" class={cn('rounded-lg border bg-card px-3 py-1', className)}>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
@@ -89,7 +89,7 @@
 						<Table.Row class="bg-muted/30 hover:bg-muted/30">
 							<Table.Cell
 								colspan={span}
-								class="py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+								class="py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
 							>
 								{section.title}
 							</Table.Cell>
@@ -138,7 +138,7 @@
 												<span class="sm:hidden">{@render pill(metric, cell)}</span>
 											{/if}
 											{#if cell?.note}
-												<span class="text-[10px] text-muted-foreground">{cell.note}</span>
+												<span class="text-xs text-muted-foreground">{cell.note}</span>
 											{/if}
 										</span>
 									{/if}

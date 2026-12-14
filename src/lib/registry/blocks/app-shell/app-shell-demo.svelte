@@ -99,7 +99,7 @@
 			{#each units as unit (unit)}
 				<button
 					type="button"
-					class="flex gap-3 rounded-lg border p-3 text-start outline-hidden hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 aria-pressed:bg-muted"
+					class="flex gap-3 rounded-lg border p-3 text-start outline-hidden hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-pressed:bg-muted"
 					aria-pressed={panel === `unit-${unit}`}
 					onclick={() => (panel = panel === `unit-${unit}` ? null : `unit-${unit}`)}
 				>

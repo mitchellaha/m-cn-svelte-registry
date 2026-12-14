@@ -40,7 +40,7 @@
 			fill: { true: { base: 'flex w-full', right: 'flex-1' } },
 			interactive: {
 				true: {
-					base: 'cursor-pointer outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring/50 active:brightness-90 dark:hover:brightness-110'
+					base: 'cursor-pointer outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 active:brightness-90 dark:hover:brightness-110'
 				}
 			},
 			active: { true: { base: 'ring-2 ring-ring/60' } }
@@ -66,7 +66,7 @@
 			{
 				intent: 'success',
 				minimal: false,
-				class: { left: 'bg-emerald-700 text-white', right: 'bg-emerald-600 text-white' }
+				class: { left: 'bg-emerald-800 text-white', right: 'bg-emerald-700 text-white' }
 			},
 			{
 				intent: 'warning',
@@ -76,7 +76,10 @@
 			{
 				intent: 'danger',
 				minimal: false,
-				class: { left: 'bg-destructive text-white', right: 'bg-destructive/80 text-white' }
+				class: {
+					left: 'bg-destructive text-background',
+					right: 'bg-destructive/80 text-background'
+				}
 			},
 			// Minimal: tinted, no solid fill
 			{
@@ -101,8 +104,8 @@
 				intent: 'warning',
 				minimal: true,
 				class: {
-					left: 'bg-amber-500/30 text-amber-900 dark:text-amber-300',
-					right: 'bg-amber-500/12 text-amber-900 dark:text-amber-300'
+					left: 'bg-amber-500/25 text-amber-800 dark:text-amber-300',
+					right: 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
 				}
 			},
 			{

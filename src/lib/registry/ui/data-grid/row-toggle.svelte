@@ -25,5 +25,7 @@
 	aria-expanded={expanded}
 	{...restProps}
 >
-	<ChevronRightIcon class={cn('transition-transform', expanded && 'rotate-90')} />
+	<ChevronRightIcon
+		class={cn('transition-transform motion-reduce:transition-none', expanded && 'rotate-90')}
+	/>
 </Button>

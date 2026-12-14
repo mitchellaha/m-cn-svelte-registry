@@ -53,7 +53,7 @@
 
 	const ROW = $derived(
 		cn(
-			'relative flex w-full items-baseline gap-2 text-left transition-colors duration-150',
+			'relative flex w-full items-baseline gap-2 text-left transition-colors',
 			selectable ? 'px-(--metric-card-spacing) py-2' : 'rounded-md px-2 py-1'
 		)
 	);

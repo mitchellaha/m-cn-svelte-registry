@@ -17,7 +17,7 @@
 		'tabular-nums',
 		severe
 			? 'bg-destructive/10 text-destructive dark:bg-destructive/20'
-			: 'bg-yellow-500/15 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-500'
+			: 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
 	)}
 >
 	{delta > 0 ? '+' : ''}{delta}%

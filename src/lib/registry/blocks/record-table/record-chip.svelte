@@ -10,12 +10,12 @@
 	}: { variant: 'tag' | 'person' | 'domain'; label: string; tone?: TagTone } = $props();
 
 	const DOT: Record<TagTone, string> = {
-		gray: 'bg-zinc-400',
-		blue: 'bg-blue-500',
-		green: 'bg-emerald-500',
-		amber: 'bg-amber-500',
-		red: 'bg-red-500',
-		violet: 'bg-violet-500'
+		gray: 'bg-muted-foreground',
+		blue: 'bg-sky-600 dark:bg-sky-400',
+		green: 'bg-emerald-600 dark:bg-emerald-400',
+		amber: 'bg-amber-600 dark:bg-amber-400',
+		red: 'bg-red-600 dark:bg-red-400',
+		violet: 'bg-violet-600 dark:bg-violet-400'
 	};
 </script>
 

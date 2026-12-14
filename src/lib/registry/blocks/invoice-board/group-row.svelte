@@ -31,7 +31,9 @@
 				aria-label="{open ? 'Collapse' : 'Expand'} {section.label}"
 				onclick={onToggle}
 			>
-				<ChevronDownIcon class={cn('transition-transform', !open && '-rotate-90')} />
+				<ChevronDownIcon
+					class={cn('transition-transform motion-reduce:transition-none', !open && '-rotate-90')}
+				/>
 			</Button>
 			<span class={cn('size-2 shrink-0 rounded-full', TONE_FILL[section.tone])} aria-hidden="true"
 			></span>

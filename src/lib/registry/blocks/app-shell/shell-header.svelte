@@ -43,7 +43,7 @@
 	<Sidebar.Trigger class="md:hidden" aria-label={labels.toggleSidebar} />
 	<button
 		type="button"
-		class="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-2.5 text-xs text-muted-foreground shadow-xs outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 sm:max-w-sm [&_svg]:size-3.5 [&_svg]:shrink-0"
+		class="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-2.5 text-xs text-muted-foreground outline-hidden hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:max-w-sm [&_svg]:size-3.5 [&_svg]:shrink-0"
 		onclick={onSearch}
 	>
 		<SearchIcon />

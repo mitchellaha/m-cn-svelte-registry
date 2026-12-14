@@ -49,7 +49,7 @@
 			>
 				<span
 					class={cn(
-						'grid size-3.5 shrink-0 place-content-center rounded-[4px] border border-input',
+						'grid size-3.5 shrink-0 place-content-center rounded-[calc(var(--radius-sm)-2px)] border border-input',
 						on && 'border-primary bg-primary text-primary-foreground'
 					)}
 					aria-hidden="true"

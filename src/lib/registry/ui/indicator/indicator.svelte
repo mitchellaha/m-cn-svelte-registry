@@ -7,12 +7,12 @@
 		base: 'pointer-events-none absolute z-10 flex items-center justify-center rounded-full font-medium tabular-nums ring-2 ring-background',
 		variants: {
 			tone: {
-				destructive: 'bg-destructive text-white',
+				destructive: 'bg-destructive text-background',
 				primary: 'bg-primary text-primary-foreground',
 				muted: 'bg-muted-foreground text-background'
 			},
 			shape: {
-				count: '-top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[10px] leading-none',
+				count: '-top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[0.625rem] leading-none',
 				dot: 'top-0 right-0 size-2.5'
 			}
 		},

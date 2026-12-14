@@ -10,7 +10,7 @@
 	> & {
 		/** The part's place in the bar, from 0. */
 		step: number;
-		/** Unset takes the tone of the meter around it, or the text colour outside one. */
+		/** Unset takes the tone of the meter around it, or gray outside one. */
 		tone?: MeterTone;
 		/** Full strength at any step, for a part with a tone of its own. */
 		solid?: boolean;
@@ -37,14 +37,14 @@
 	data-slot="meter-swatch"
 	aria-hidden="true"
 	class={cn(
-		'relative size-2.5 shrink-0 overflow-hidden rounded-[3px]',
+		'relative size-2.5 shrink-0 overflow-hidden rounded-[calc(var(--radius-sm)/2)]',
 		tone && meterToneVariants({ tone }),
 		className
 	)}
 	{...restProps}
 >
 	<span
-		class="absolute inset-0 bg-[var(--meter-tone,var(--foreground))]"
+		class="absolute inset-0 bg-[var(--meter-tone,var(--muted-foreground))]"
 		style:opacity={solid ? undefined : shadeOf(step)}
 	></span>
 </span>

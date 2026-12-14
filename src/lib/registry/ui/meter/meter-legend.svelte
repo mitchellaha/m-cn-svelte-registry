@@ -31,7 +31,7 @@
 	{#each meter.parts as part, i (part.label)}
 		<li
 			class={cn(
-				'flex items-center gap-1.5 transition-opacity duration-150',
+				'flex items-center gap-1.5 transition-opacity',
 				meter.active != null && meter.active !== part.label && 'opacity-50'
 			)}
 			{...meter.hover(part)}
@@ -43,11 +43,14 @@
 	{#if meter.free > 0}
 		<li
 			class={cn(
-				'flex items-center gap-1.5 transition-opacity duration-150',
+				'flex items-center gap-1.5 transition-opacity',
 				meter.active != null && 'opacity-50'
 			)}
 		>
-			<span class="size-2.5 shrink-0 rounded-[3px] bg-foreground/10" aria-hidden="true"></span>
+			<span
+				class="size-2.5 shrink-0 rounded-[calc(var(--radius-sm)/2)] bg-foreground/10"
+				aria-hidden="true"
+			></span>
 			{@render text(meter.freeLabel, meter.free)}
 		</li>
 	{/if}

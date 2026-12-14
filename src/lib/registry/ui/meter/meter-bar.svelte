@@ -94,7 +94,7 @@
 				{...meter.hover(part)}
 			>
 				<span
-					class="absolute inset-0 bg-(--meter-tone) transition-opacity duration-150 ease-out"
+					class="absolute inset-0 bg-(--meter-tone) transition-opacity"
 					style:opacity={dim ? 0.1 : part.tone ? 1 : shadeOf(i)}
 				></span>
 			</span>

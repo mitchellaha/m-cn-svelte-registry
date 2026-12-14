@@ -33,12 +33,12 @@
 
 	// Listed in full so Tailwind finds every class.
 	const FALLBACK_TONES = [
-		'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-		'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-		'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-		'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-		'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-		'bg-teal-500/15 text-teal-700 dark:text-teal-300'
+		'bg-pink-500/10 text-pink-700 dark:text-pink-300',
+		'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+		'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+		'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+		'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+		'bg-lime-500/10 text-lime-700 dark:text-lime-300'
 	];
 
 	/** The same name always gets the same fallback colour. */
@@ -49,9 +49,9 @@
 	}
 
 	const PRESENCE: Record<AvatarLabelPresence, { class: string; label: string }> = {
-		online: { class: 'bg-emerald-500', label: 'Online' },
-		away: { class: 'bg-amber-500', label: 'Away' },
-		busy: { class: 'bg-red-500', label: 'Busy' },
+		online: { class: 'bg-emerald-600 dark:bg-emerald-400', label: 'Online' },
+		away: { class: 'bg-amber-600 dark:bg-amber-400', label: 'Away' },
+		busy: { class: 'bg-red-600 dark:bg-red-400', label: 'Busy' },
 		offline: { class: 'bg-muted-foreground', label: 'Offline' }
 	};
 </script>

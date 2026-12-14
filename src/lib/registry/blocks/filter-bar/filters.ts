@@ -144,9 +144,9 @@ export const ruleId = () => `filter-${Date.now().toString(36)}-${nextId++}`;
 /** Chip colours, written out in full so Tailwind finds them. */
 export const CHIP_TONES: Record<FilterTone, string> = {
 	neutral: 'bg-muted text-muted-foreground',
-	red: 'bg-red-500/15 text-red-700 dark:text-red-300',
-	amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-	emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-	sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-	violet: 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+	red: 'bg-red-500/10 text-red-700 dark:text-red-300',
+	amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+	emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+	sky: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+	violet: 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
 };

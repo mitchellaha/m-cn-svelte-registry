@@ -547,7 +547,7 @@
 		new Set(headerBands.flatMap((b, i) => (i % 2 ? b.figures.map((f) => f.id) : [])))
 	);
 	const FOCUS_RING =
-		'outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset';
+		'outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset';
 
 	/**
 	 * Class strings per figure column, built once per column set rather than merged per cell.

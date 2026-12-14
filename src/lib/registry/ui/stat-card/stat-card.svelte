@@ -17,29 +17,29 @@
 					count: 'bg-muted text-muted-foreground ring-border'
 				},
 				red: {
-					dot: 'bg-red-500',
+					dot: 'bg-red-600 dark:bg-red-400',
 					count: 'bg-red-500/10 text-red-700 ring-red-500/25 dark:text-red-300'
 				},
 				amber: {
-					dot: 'bg-amber-500',
-					count: 'bg-amber-500/10 text-amber-700 ring-amber-500/30 dark:text-amber-300'
+					dot: 'bg-amber-600 dark:bg-amber-400',
+					count: 'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300'
 				},
 				violet: {
-					dot: 'bg-violet-500',
+					dot: 'bg-violet-600 dark:bg-violet-400',
 					count: 'bg-violet-500/10 text-violet-700 ring-violet-500/25 dark:text-violet-300'
 				},
 				emerald: {
-					dot: 'bg-emerald-500',
+					dot: 'bg-emerald-600 dark:bg-emerald-400',
 					count: 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300'
 				},
 				sky: {
-					dot: 'bg-sky-500',
+					dot: 'bg-sky-600 dark:bg-sky-400',
 					count: 'bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300'
 				}
 			},
 			interactive: {
 				true: {
-					base: 'cursor-pointer transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50'
+					base: 'cursor-pointer transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30'
 				}
 			},
 			active: { true: { base: 'border-ring ring-1 ring-ring/40' } }

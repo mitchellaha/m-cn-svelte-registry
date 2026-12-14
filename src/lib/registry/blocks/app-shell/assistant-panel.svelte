@@ -64,7 +64,7 @@
 		}}
 	>
 		<div
-			class="flex flex-col gap-2 rounded-lg border bg-background p-2 focus-within:ring-2 focus-within:ring-ring/30"
+			class="flex flex-col gap-2 rounded-lg border bg-background p-2 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30"
 		>
 			<Textarea
 				bind:ref={box}

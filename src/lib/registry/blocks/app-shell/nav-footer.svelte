@@ -43,7 +43,7 @@
 							{#if item.icon}<item.icon />{/if}
 							{item.label}
 							{#if item.badge}
-								<Badge class="ms-auto bg-orange-500 text-white">{item.badge}</Badge>
+								<Badge class="ms-auto bg-orange-700 text-white">{item.badge}</Badge>
 							{/if}
 						</DropdownMenu.Item>
 					{/each}
@@ -69,6 +69,11 @@
 		aria-expanded={sidebar.open}
 		onclick={sidebar.toggle}
 	>
-		<ChevronLeftIcon class={cn('transition-transform', !sidebar.open && 'rotate-180')} />
+		<ChevronLeftIcon
+			class={cn(
+				'transition-transform motion-reduce:transition-none',
+				!sidebar.open && 'rotate-180'
+			)}
+		/>
 	</Button>
 </Sidebar.Footer>

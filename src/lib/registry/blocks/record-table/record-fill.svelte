@@ -14,11 +14,15 @@
 		aria-hidden="true"
 	>
 		<span
-			class="block h-full rounded-full bg-emerald-600 transition-[width] duration-200"
+			class="block h-full rounded-full bg-emerald-600 transition-[width] duration-200 motion-reduce:transition-none dark:bg-emerald-400"
 			style:width="{percent}%"
 		></span>
 	</span>
-	<span class="flex items-center gap-0.5 tabular-nums {full ? 'text-emerald-700' : ''}">
+	<span
+		class="flex items-center gap-0.5 tabular-nums {full
+			? 'text-emerald-700 dark:text-emerald-300'
+			: ''}"
+	>
 		{#if full}<CheckIcon class="size-3" aria-hidden="true" />{/if}
 		{percent}%<span class="sr-only"> {label}</span>
 	</span>

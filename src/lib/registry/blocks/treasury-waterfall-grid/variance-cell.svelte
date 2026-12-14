@@ -19,7 +19,7 @@
 		<span
 			class={cn(
 				'inline-flex items-center text-xs',
-				favourable ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
+				favourable ? 'text-emerald-700 dark:text-emerald-300' : 'text-destructive'
 			)}
 		>
 			{#if favourable}

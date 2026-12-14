@@ -211,7 +211,10 @@
 	>
 		<span class="truncate">{currentEntry?.screen.label ?? labels.trigger}</span>
 		<ChevronDownIcon
-			class={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+			class={cn(
+				'size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+				open && 'rotate-180'
+			)}
 		/>
 	</Popover.Trigger>
 

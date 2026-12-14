@@ -179,7 +179,7 @@
 {#snippet summaryValue(cell: Cell | undefined, label: string)}
 	{#if cell}
 		<span class="flex flex-col items-end leading-tight">
-			<span class="text-[11px] font-normal whitespace-nowrap text-muted-foreground">{label}</span>
+			<span class="text-xs font-normal whitespace-nowrap text-muted-foreground">{label}</span>
 			{@render amount(cell, true)}
 		</span>
 	{/if}
@@ -191,7 +191,7 @@
 			{#if col.id === 'name'}
 				<Table.Cell class={cellPad}>
 					<span class="flex flex-col leading-tight">
-						<span class="text-[11px] font-normal text-muted-foreground">{caption}</span>
+						<span class="text-xs font-normal text-muted-foreground">{caption}</span>
 						<span class="font-semibold text-foreground">{rowTitle}</span>
 					</span>
 				</Table.Cell>

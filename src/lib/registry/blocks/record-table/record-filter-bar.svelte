@@ -93,7 +93,7 @@
 			{#if column}
 				<span
 					bind:this={groups[filter.id]}
-					class="max-w-full transition-[opacity,scale] duration-200 starting:scale-95 starting:opacity-0"
+					class="max-w-full transition-[opacity,scale] duration-200 motion-reduce:transition-none starting:scale-95 starting:opacity-0"
 				>
 					<ButtonGroup.Root class="max-w-full">
 						<DropdownMenu.Root onOpenChangeComplete={afterClose}>

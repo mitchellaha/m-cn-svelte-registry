@@ -57,7 +57,7 @@
 					onSelect={() => toggleBand(g.figures)}
 				>
 					{g.band}
-					<span class="ml-auto text-[0.65rem] font-normal">
+					<span class="ml-auto font-normal">
 						{g.figures.every((f) => shown.includes(f.id)) ? 'Hide all' : 'Show all'}
 					</span>
 				</DropdownMenu.Item>

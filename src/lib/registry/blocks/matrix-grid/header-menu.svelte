@@ -43,7 +43,7 @@
 				{...props}
 				type="button"
 				class={cn(
-					'-mx-1 inline-flex max-w-full items-center gap-1 rounded-sm px-1 py-0.5 text-start leading-tight font-medium outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 [&_svg]:size-3 [&_svg]:shrink-0',
+					'-mx-1 inline-flex max-w-full items-center gap-1 rounded-sm px-1 py-0.5 text-start leading-tight font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3 [&_svg]:shrink-0',
 					(sorted || filtered) && 'text-foreground',
 					align === 'end' && 'flex-row-reverse text-end'
 				)}

@@ -14,7 +14,7 @@
 <span
 	class={cn(
 		'inline-flex items-center gap-1.5 text-xs tabular-nums',
-		good ? 'text-emerald-700 dark:text-emerald-400' : 'text-yellow-700 dark:text-yellow-500'
+		good ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
 	)}
 	title={`${pct}% of plan attained`}
 >
@@ -28,7 +28,9 @@
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-dasharray={`${c * value} ${c}`}
-			class={good ? 'stroke-emerald-500' : 'stroke-yellow-500'}
+			class={good
+				? 'stroke-emerald-600 dark:stroke-emerald-400'
+				: 'stroke-amber-600 dark:stroke-amber-400'}
 		/>
 	</svg>
 	{pct}%

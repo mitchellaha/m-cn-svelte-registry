@@ -9,17 +9,17 @@
 	export const meterToneVariants = tv({
 		variants: {
 			tone: {
-				neutral: '[--meter-tone:var(--foreground)]',
-				red: '[--meter-tone:var(--color-red-500)] dark:[--meter-tone:var(--color-red-400)]',
-				pink: '[--meter-tone:var(--color-pink-500)] dark:[--meter-tone:var(--color-pink-400)]',
+				neutral: '[--meter-tone:var(--muted-foreground)]',
+				red: '[--meter-tone:var(--color-red-600)] dark:[--meter-tone:var(--color-red-400)]',
+				pink: '[--meter-tone:var(--color-pink-600)] dark:[--meter-tone:var(--color-pink-400)]',
 				orange:
-					'[--meter-tone:var(--color-orange-500)] dark:[--meter-tone:var(--color-orange-400)]',
-				amber: '[--meter-tone:var(--color-amber-500)] dark:[--meter-tone:var(--color-amber-400)]',
-				lime: '[--meter-tone:var(--color-lime-500)] dark:[--meter-tone:var(--color-lime-400)]',
+					'[--meter-tone:var(--color-orange-600)] dark:[--meter-tone:var(--color-orange-400)]',
+				amber: '[--meter-tone:var(--color-amber-600)] dark:[--meter-tone:var(--color-amber-400)]',
+				lime: '[--meter-tone:var(--color-lime-600)] dark:[--meter-tone:var(--color-lime-400)]',
 				emerald:
-					'[--meter-tone:var(--color-emerald-500)] dark:[--meter-tone:var(--color-emerald-400)]',
-				sky: '[--meter-tone:var(--color-sky-500)] dark:[--meter-tone:var(--color-sky-400)]',
-				violet: '[--meter-tone:var(--color-violet-500)] dark:[--meter-tone:var(--color-violet-400)]'
+					'[--meter-tone:var(--color-emerald-600)] dark:[--meter-tone:var(--color-emerald-400)]',
+				sky: '[--meter-tone:var(--color-sky-600)] dark:[--meter-tone:var(--color-sky-400)]',
+				violet: '[--meter-tone:var(--color-violet-600)] dark:[--meter-tone:var(--color-violet-400)]'
 			}
 		}
 	});

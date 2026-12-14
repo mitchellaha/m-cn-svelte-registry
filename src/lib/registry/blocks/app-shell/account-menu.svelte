@@ -39,7 +39,7 @@
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
-		class="ms-1 rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50"
+		class="ms-1 rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
 		aria-label={labels.account}
 	>
 		<Indicator dot={badged}>
@@ -52,7 +52,7 @@
 	<DropdownMenu.Content align="end" class="w-64">
 		<DropdownMenu.Label class="flex flex-col gap-0.5 py-2">
 			{#if user.org}
-				<span class="truncate text-[11px] tracking-wide uppercase">{user.org}</span>
+				<span class="truncate text-xs tracking-wide uppercase">{user.org}</span>
 			{/if}
 			<span class="truncate text-sm font-semibold text-foreground">{user.name}</span>
 			{#if user.email}<span class="truncate">{user.email}</span>{/if}

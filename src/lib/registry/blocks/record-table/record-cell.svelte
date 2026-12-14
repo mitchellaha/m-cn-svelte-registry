@@ -19,7 +19,7 @@
 	{#if column.avatar}
 		{@const src = column.avatar(row)}
 		<span
-			class="grid size-3.5 shrink-0 place-content-center overflow-hidden rounded-[3px] bg-muted text-[8px] leading-none font-semibold text-muted-foreground ring-1 ring-border ring-inset"
+			class="grid size-3.5 shrink-0 place-content-center overflow-hidden rounded-[calc(var(--radius-sm)/2)] bg-muted text-[8px] leading-none font-semibold text-muted-foreground ring-1 ring-border ring-inset"
 			aria-hidden="true"
 		>
 			{#if src}

@@ -883,11 +883,13 @@
 								data-state={status}
 								aria-hidden="true"
 							>
-								{#if status === 'saved'}<CheckIcon class="size-3 text-emerald-600" />{/if}
+								{#if status === 'saved'}<CheckIcon
+										class="size-3 text-emerald-600 dark:text-emerald-400"
+									/>{/if}
 							</span>
 						{:else if column.editable && column.type !== 'boolean'}
 							<span
-								class="pointer-events-none absolute top-1/2 right-1 grid size-[22px] -translate-y-1/2 place-content-center rounded-[5px] border bg-background text-muted-foreground opacity-0 transition-opacity duration-75 group-hover/cell:opacity-100 group-data-active/cell:opacity-100"
+								class="pointer-events-none absolute top-1/2 right-1 grid size-[22px] -translate-y-1/2 place-content-center rounded-sm border bg-background text-muted-foreground opacity-0 transition-opacity duration-75 group-hover/cell:opacity-100 group-data-active/cell:opacity-100"
 								aria-hidden="true"
 							>
 								{#if column.options || column.type === 'date'}

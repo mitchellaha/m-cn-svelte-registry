@@ -1,7 +1,5 @@
 # Styling
 
-> **Draft**, proposed 2026-12-14. For a new item, treat it as advice. Do not change existing items to match it yet.
-
 ## Rule
 
 Match style `mira`. When in doubt, open the nearest shadcn component in `src/lib/components/ui/` and use its classes. Use Tailwind's scale, not arbitrary values.
@@ -15,7 +13,7 @@ shadcn-svelte lets each project pick a theme. Follow every setting that is a CSS
 | Base color, theme | `--background`, `--primary` and so on    | Follow it: use the tokens (see [color.md](./color.md))                                                                |
 | Radius            | `--radius`, and steps worked out from it | Follow it: `rounded-sm` to `rounded-4xl`                                                                              |
 | Font              | `--font-sans`                            | Follow it: never set a font family                                                                                    |
-| Heading font      | `--font-heading`                         | Untested: `cn-font-heading` on titles, see below                                                                      |
+| Heading font      | `--font-heading`                         | Follow it: `cn-font-heading` on titles, see below                                                                     |
 | Chart color       | `--chart-1` to `--chart-5`               | Follow it only in a chart with no `tone`. In our theme `chart-1` is near white, so `metric-ledger` draws in `primary` |
 | Menu, menu accent | Classes on shadcn's menus                | Follow it by using shadcn's menus, not our own                                                                        |
 | Style             | Different code per style                 | `mira` only                                                                                                           |
@@ -23,7 +21,7 @@ shadcn-svelte lets each project pick a theme. Follow every setting that is a CSS
 
 `tone` does not follow the theme. A project that picks Pink wants pink buttons, not a pink "Late" dot.
 
-**Heading font, not tried yet.** `cn-font-heading` is shadcn's marker, not a real class. From reading the CLI's code, it turns the marker into `font-heading` when the project sets a heading font, and removes it otherwise. Write it in a plain `class` or as a string inside `cn()`; the CLI does not look inside `tv()`.
+**Heading font.** `cn-font-heading` is shadcn's marker, not a real class. The CLI turns it into `font-heading` when the project sets a heading font, and removes it otherwise. It only finds the marker in a plain `class`, or a string inside `cn()`, on an element that is **not** inside a `{#snippet}`. There, and in `tv()`, write `font-(family-name:--font-heading)`, which falls back to the body font. shadcn's own titles (`Card.Title`, `Sheet.Title`) already have it.
 
 ## Scale
 
@@ -81,20 +79,16 @@ class={cn(
 ## Exceptions
 
 - `text-[0.625rem]` is mira's own size for badges, keyboard hints and `xs` buttons. Use it only for that kind of thing.
-- Dense grids (`record-table`, `matrix-grid`) may go below the height scale.
+- Dense grids (`record-table`, `matrix-grid`) may go below the height and text scale. Their cells and headers take `focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset`, because a wider ring covers the figure.
+- `app-shell`'s page and panels are `rounded-xl`, like shadcn's inset sidebar.
+- A corner smaller than `rounded-sm` is worked out from it, so it still follows the theme: `rounded-[calc(var(--radius-sm)/2)]`.
+- `star-rating` is vendored and keeps its own classes.
 
 ## Still to change
 
-Delete a line when it is done.
-
-- Focus rings in the blocks come in four widths (`ring-0` to `ring-3`) and three strengths.
-- `stat-card` is a bordered button with the no-border focus ring.
-- Six uses of `text-[11px]` in the blocks, two of `text-[10px]` (`metric-ledger`, `indicator`), and one each of `text-[8px]` and `text-[7px]` in `record-table`.
-- Only three files handle reduced motion.
-- Five corners ignore `--radius`: the `meter` swatch and legend, and three in `record-table`.
-- No title uses `cn-font-heading`. Install one of our items into a test project with a heading font before making this a rule.
+- `side-panel` and the `data-grid` kit's parts do not all take `ref` and their element's attributes.
 
 ## Why
 
 - Taken from the mira components installed here: their controls are `rounded-md`, `text-xs/relaxed` and `h-7`, and their cards `rounded-lg`.
-- `docs/decisions.md`: 2026-11-11 "Style mira, neutral, Inter, default radius, lucide".
+- `docs/decisions.md`: 2026-11-11 "Style mira, neutral, Inter, default radius, lucide", 2026-12-14 "Every component follows the guidelines".

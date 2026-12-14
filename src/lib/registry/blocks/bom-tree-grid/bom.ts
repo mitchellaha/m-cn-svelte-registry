@@ -15,9 +15,9 @@ export type Tone = 'outline' | 'info' | 'warning' | 'destructive';
 
 export const TONE_CLASS: Record<Tone, string> = {
 	outline: '',
-	info: 'border-transparent bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+	info: 'border-transparent bg-sky-500/10 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300',
 	warning:
-		'border-transparent bg-amber-500/15 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+		'border-transparent bg-amber-500/10 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
 	destructive: 'border-transparent bg-destructive/10 text-destructive dark:bg-destructive/20'
 };
 

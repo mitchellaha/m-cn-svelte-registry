@@ -38,7 +38,7 @@
 		(lastStep = `${invoice.next.label}: ${invoice.customer.name}, ${invoice.number}`);
 </script>
 
-<div class="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-xs">
+<div class="flex flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground">
 	<div class="flex items-start justify-between gap-4">
 		<div class="min-w-0">
 			<h2 class="font-semibold">Invoices</h2>

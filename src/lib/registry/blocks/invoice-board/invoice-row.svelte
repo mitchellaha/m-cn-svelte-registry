@@ -210,7 +210,7 @@
 				{#snippet marker()}
 					<span
 						class={cn(
-							'flex size-5 items-center justify-center rounded-full text-white [&_svg]:size-3',
+							'flex size-5 items-center justify-center rounded-full text-background [&_svg]:size-3',
 							TONE_FILL[outlook.marker]
 						)}
 						title={outlook.label}

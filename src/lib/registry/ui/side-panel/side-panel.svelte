@@ -60,7 +60,7 @@
 			{:else if overlay === 'drawer'}
 				<Drawer.Title class="truncate text-sm font-semibold">{title}</Drawer.Title>
 			{:else}
-				<h2 class="truncate text-sm font-semibold">{title}</h2>
+				<h2 class="truncate font-(family-name:--font-heading) text-sm font-semibold">{title}</h2>
 			{/if}
 		</div>
 		{@render actions?.()}

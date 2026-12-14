@@ -9,11 +9,11 @@
 		variants: {
 			tone: {
 				neutral: 'bg-muted-foreground/50',
-				red: 'bg-red-500',
-				amber: 'bg-amber-400',
-				violet: 'bg-violet-500',
-				emerald: 'bg-emerald-500',
-				sky: 'bg-sky-500'
+				red: 'bg-red-600 dark:bg-red-400',
+				amber: 'bg-amber-600 dark:bg-amber-400',
+				violet: 'bg-violet-600 dark:bg-violet-400',
+				emerald: 'bg-emerald-600 dark:bg-emerald-400',
+				sky: 'bg-sky-600 dark:bg-sky-400'
 			},
 			faded: { true: 'opacity-45' }
 		},

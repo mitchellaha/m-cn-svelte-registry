@@ -1,7 +1,5 @@
 # Color
 
-> New items follow this. Existing ones differ in the ways listed under "Still to change"; change them as a task of their own.
-
 ## Rule
 
 Pick the color by what it means:
@@ -18,7 +16,7 @@ This is how shadcn-svelte does it: CSS variables for colors with a meaning, and 
 
 `destructive` is for deleting, errors and a bad change. Tinted, it is one token at two strengths: `bg-destructive/10 text-destructive dark:bg-destructive/20`.
 
-Never write `bg-white`, `text-black` or a gray from the palette. `text-white` is fine on `destructive`, which has no `-foreground` in our theme, and on a solid `-700` fill, where every tone gives 5:1.
+Never write `bg-white`, `text-black` or a gray from the palette. On solid `destructive`, which has no `-foreground` in our theme, use `text-background`: white in light mode, dark in dark mode, where white is only 2.8:1. `text-white` is fine on a solid `-700` fill, where every tone gives 5:1.
 
 ## 2. Status
 
@@ -78,7 +76,10 @@ Write class names out in full. Tailwind cannot see `bg-${tone}-500`.
 ## Exceptions
 
 - Steps of one hue may fade below the mark contrast when each is named beside it, as in `meter`.
-- A brand's own color, such as a logo.
+- A strong tint (`-500/25`) needs stronger text, `-800`: `-700` on it is 4.2:1. `compound-tag` uses this for its two halves.
+- A solid amber fill takes dark text (`bg-amber-500 text-amber-950`), because a fill dark enough for white is brown.
+- An icon on a solid mark takes `text-background`, so it is white on `-600` and dark on `-400`.
+- Gold stars. `star-rating` demos use `amber-500`.
 
 ## Adding a color
 
@@ -88,21 +89,7 @@ A new tone is a row in the list above, added to every item that has the full lis
 
 ## Still to change
 
-From a search of every palette class in `src/lib/registry` on 2026-12-14. Delete a line when it is done.
-
-**Looks only**
-
-- Marks at `-500` in light mode: `meter`, `stat-card`, `period-track` (amber is `-400`), `avatar-label`, `invoice-board`, `record-table`, `treasury-waterfall-grid`.
-- `meter`: `neutral` is `foreground`.
-- Text: `delta-pill` is emerald `-600`, 3.7:1 on white at 12px. `filter-bar` amber is `-800`. `record-table` uses emerald `-600`. `bom-tree-grid` and `treasury-waterfall-grid` use `-400` in dark mode.
-- Tints at `/15` or `/20`: `filter-bar`, `avatar-label`, `bom-tree-grid`, `treasury-waterfall-grid`.
-- Line: `stat-card` amber is `/30`.
-- Hues off the list, inside the code: blue in `bom-tree-grid` and `app-shell`, yellow in `treasury-waterfall-grid`, teal and rose in `avatar-label`, zinc in `record-table`.
-- `compound-tag` has its own amber and emerald shades.
-
-**Breaks callers**
-
-- `record-table` column options take `tone: 'gray' | 'blue' | 'green' | ...` in the caller's data. Renaming them to `neutral`, `sky` and `emerald` needs the old names kept for a while, or a note in the release.
+- `record-table` column options take `tone: 'gray' | 'blue' | 'green' | ...` in the caller's data. They are drawn in the right shades now, but the names are off the list. Renaming them to `neutral`, `sky` and `emerald` breaks callers, so it needs the old names kept for a while, or a note in the release.
 
 ## Why
 

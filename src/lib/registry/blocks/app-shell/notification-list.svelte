@@ -54,7 +54,7 @@
 			<li class="relative flex gap-3 px-4 py-3 hover:bg-muted/50">
 				{#if n.unread}
 					<span
-						class="absolute top-4.5 left-1.5 size-1.5 rounded-full bg-blue-500"
+						class="absolute top-4.5 left-1.5 size-1.5 rounded-full bg-sky-600 dark:bg-sky-400"
 						aria-hidden="true"
 					></span>
 				{/if}
@@ -84,7 +84,7 @@
 							{#each n.links as link (link.id)}
 								<button
 									type="button"
-									class="text-xs text-blue-600 hover:underline dark:text-blue-400"
+									class="text-xs text-sky-700 hover:underline dark:text-sky-300"
 									onclick={() => {
 										markRead(n.id);
 										onLink?.(link, n);
@@ -95,7 +95,7 @@
 							{/each}
 						</div>
 					{/if}
-					<p class="text-[11px] text-muted-foreground">{n.time}</p>
+					<p class="text-xs text-muted-foreground">{n.time}</p>
 				</div>
 			</li>
 		{/each}

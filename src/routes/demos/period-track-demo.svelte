@@ -21,7 +21,9 @@
 		aria-label="35 days late"
 	>
 		{#snippet marker()}
-			<span class="flex size-5 items-center justify-center rounded-full bg-red-500 text-white">
+			<span
+				class="flex size-5 items-center justify-center rounded-full bg-red-600 text-background dark:bg-red-400"
+			>
 				<TriangleAlertIcon class="size-3" />
 			</span>
 		{/snippet}
