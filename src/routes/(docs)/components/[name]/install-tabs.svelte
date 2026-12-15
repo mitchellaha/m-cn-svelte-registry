@@ -17,9 +17,9 @@
 	{#each packageManagers as pm (pm)}
 		{@const command = installCommand(name, pm)}
 		<Tabs.Content value={pm} class="flex items-center gap-2 px-3 py-2">
-			<code class="min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-nowrap"
-				>{command}</code
-			>
+			<code class="min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-nowrap">
+				{command}
+			</code>
 			<CopyButton value={command} />
 		</Tabs.Content>
 	{/each}

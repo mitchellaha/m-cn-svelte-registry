@@ -185,12 +185,12 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="w-36">
 							<DropdownMenu.RadioGroup bind:value={period}>
-								<DropdownMenu.RadioItem value="MTD" closeOnSelect
-									>Month to date</DropdownMenu.RadioItem
-								>
-								<DropdownMenu.RadioItem value="YTD" closeOnSelect
-									>Year to date</DropdownMenu.RadioItem
-								>
+								<DropdownMenu.RadioItem value="MTD" closeOnSelect>
+									Month to date
+								</DropdownMenu.RadioItem>
+								<DropdownMenu.RadioItem value="YTD" closeOnSelect>
+									Year to date
+								</DropdownMenu.RadioItem>
 							</DropdownMenu.RadioGroup>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
@@ -241,9 +241,9 @@
 								<Table.Row {...breakdown.row(line)}>
 									<Table.Cell class="font-medium">{line.label}</Table.Cell>
 									<Table.Cell><DeltaPill value={line.value} prior={line.prior} /></Table.Cell>
-									<Table.Cell class="text-right tabular-nums"
-										>{breakdown.format(line.value)}</Table.Cell
-									>
+									<Table.Cell class="text-right tabular-nums">
+										{breakdown.format(line.value)}
+									</Table.Cell>
 								</Table.Row>
 							{/each}
 						</Table.Body>

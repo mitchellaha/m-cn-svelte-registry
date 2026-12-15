@@ -265,9 +265,9 @@
 							<TruckIcon data-icon="inline-start" />
 							Supply
 							{#if supplyFilter.length}
-								<Badge variant="secondary" class="h-4 px-1.5 tabular-nums"
-									>{supplyFilter.length}</Badge
-								>
+								<Badge variant="secondary" class="h-4 px-1.5 tabular-nums">
+									{supplyFilter.length}
+								</Badge>
 							{/if}
 						</Button>
 					{/snippet}

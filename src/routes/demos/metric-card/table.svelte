@@ -42,11 +42,12 @@
 						<Table.Row {...breakdown.row(line)}>
 							<Table.Cell class="font-medium">{line.label}</Table.Cell>
 							<Table.Cell><DeltaPill value={line.value} prior={line.prior} /></Table.Cell>
-							<Table.Cell class="hidden text-right tabular-nums @sm:table-cell"
-								>{breakdown.share(line)}</Table.Cell
-							>
-							<Table.Cell class="text-right tabular-nums">{breakdown.format(line.value)}</Table.Cell
-							>
+							<Table.Cell class="hidden text-right tabular-nums @sm:table-cell">
+								{breakdown.share(line)}
+							</Table.Cell>
+							<Table.Cell class="text-right tabular-nums">
+								{breakdown.format(line.value)}
+							</Table.Cell>
 						</Table.Row>
 					{/each}
 				</Table.Body>

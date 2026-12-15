@@ -11,9 +11,9 @@
 		<Indicator count={3} label="3 unread"><BellIcon class="size-4" /></Indicator>
 	</Button>
 	<Button variant="outline" size="icon-lg" aria-label="Messages">
-		<Indicator count={128} max={20} label="More than 20 unread"
-			><MailIcon class="size-4" /></Indicator
-		>
+		<Indicator count={128} max={20} label="More than 20 unread">
+			<MailIcon class="size-4" />
+		</Indicator>
 	</Button>
 	<Indicator dot label="New">
 		<Avatar.Root class="size-8"><Avatar.Fallback>RP</Avatar.Fallback></Avatar.Root>

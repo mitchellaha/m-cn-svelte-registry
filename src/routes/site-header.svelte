@@ -65,19 +65,25 @@
 			<a
 				href={resolve('/(docs)')}
 				aria-current={isActive('/') ? 'page' : undefined}
-				class={linkClass('/')}>Components</a
+				class={linkClass('/')}
 			>
+				Components
+			</a>
 			<!-- /blocks and /sink set trailingSlash: 'always', so link straight to the folder index. -->
 			<a
 				href="{resolve('/blocks')}/"
 				aria-current={isActive('/blocks') ? 'page' : undefined}
-				class={linkClass('/blocks')}>Blocks</a
+				class={linkClass('/blocks')}
 			>
+				Blocks
+			</a>
 			<a
 				href="{resolve('/sink')}/"
 				aria-current={isActive('/sink') ? 'page' : undefined}
-				class={linkClass('/sink')}>Kitchen sink</a
+				class={linkClass('/sink')}
 			>
+				Kitchen sink
+			</a>
 		</nav>
 		<div class="ml-auto flex items-center gap-1">
 			<Button

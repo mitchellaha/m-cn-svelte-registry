@@ -34,7 +34,8 @@
 		/>
 	</svg>
 	{pct}%
-	<span class="sr-only"
-		>of plan attained, {good ? 'at or above' : 'below'} {Math.round(ATTAINMENT_GOOD * 100)}%</span
-	>
+	<span class="sr-only">
+		of plan attained, {good ? 'at or above' : 'below'}
+		{Math.round(ATTAINMENT_GOOD * 100)}%
+	</span>
 </span>

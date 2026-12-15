@@ -68,8 +68,9 @@
 				<DropdownMenu.Content align="end" class="w-36">
 					<DropdownMenu.RadioGroup bind:value={label}>
 						{#each periods as p (p.label)}
-							<DropdownMenu.RadioItem value={p.label} closeOnSelect>{p.name}</DropdownMenu.RadioItem
-							>
+							<DropdownMenu.RadioItem value={p.label} closeOnSelect>
+								{p.name}
+							</DropdownMenu.RadioItem>
 						{/each}
 					</DropdownMenu.RadioGroup>
 				</DropdownMenu.Content>

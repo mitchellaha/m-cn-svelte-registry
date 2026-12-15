@@ -176,8 +176,10 @@
 			href={url}
 			class={linkClass}
 			aria-current={entry.screen.id === current ? 'page' : undefined}
-			onclick={(event) => onLinkClick(event, entry)}>{@render body()}</a
+			onclick={(event) => onLinkClick(event, entry)}
 		>
+			{@render body()}
+		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else}
 		<button

@@ -84,8 +84,9 @@
 		<Table.Root>
 			<Table.Header>
 				<Table.Row class="hover:bg-transparent">
-					<Table.Head class="h-8 w-full whitespace-normal text-muted-foreground">{title}</Table.Head
-					>
+					<Table.Head class="h-8 w-full whitespace-normal text-muted-foreground">
+						{title}
+					</Table.Head>
 					{#each data.columns as column (column.id)}
 						<!-- One head per part, not a colspan: the hidden parts drop out on a phone. The label
 						     sits over the values. -->
@@ -121,8 +122,9 @@
 													{...props}
 													tabindex="0"
 													class="cursor-help rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-													>{metric.label}</span
 												>
+													{metric.label}
+												</span>
 											{/snippet}
 										</Tooltip.Trigger>
 										<Tooltip.Content class="max-w-xs text-xs">{metric.info}</Tooltip.Content>

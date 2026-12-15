@@ -832,9 +832,9 @@
 				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 				<tbody onkeydown={onKeydown}>
 					{#if win.before}
-						<tr aria-hidden="true" style:height="{win.before}px"
-							><td colspan={colCount + 1}></td></tr
-						>
+						<tr aria-hidden="true" style:height="{win.before}px">
+							<td colspan={colCount + 1}></td>
+						</tr>
 					{/if}
 					{#each rendered as row, i (row.id)}
 						{@const n = row.original}
@@ -891,9 +891,9 @@
 										{/if}
 										<span class="truncate text-foreground">{schema.label.value(n.row)}</span>
 										{#if schema.label.detail}
-											<span class="truncate text-muted-foreground"
-												>{schema.label.detail(n.row)}</span
-											>
+											<span class="truncate text-muted-foreground">
+												{schema.label.detail(n.row)}
+											</span>
 										{/if}
 									{/if}
 								</div>
@@ -948,8 +948,9 @@
 						</tr>
 					{/each}
 					{#if win.after}
-						<tr aria-hidden="true" style:height="{win.after}px"><td colspan={colCount + 1}></td></tr
-						>
+						<tr aria-hidden="true" style:height="{win.after}px">
+							<td colspan={colCount + 1}></td>
+						</tr>
 					{/if}
 				</tbody>
 

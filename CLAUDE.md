@@ -1,6 +1,6 @@
 # m-cn-svelte-registry
 
-A shadcn-svelte component registry on Bits UI (`record-table` also uses `@ui-sdk/core` for grid behaviour, see `docs/decisions.md`), style `mira`, icons lucide, font Inter. Svelte sibling of `mitchellaha/m-cn-registry` (React, Base UI). Same look: both use mira, neutral, default radius, Inter.
+A shadcn-svelte component registry on Bits UI (`data-grid` and `record-table` also use UI SDK for grid behaviour, see `docs/decisions.md`), style `mira`, icons lucide, font Inter. Svelte sibling of `mitchellaha/m-cn-registry` (React, Base UI). Same look: both use mira, neutral, default radius, Inter.
 
 Why things are the way they are: `docs/decisions.md`. Read it before changing layout, aliases, lint config, or hosting.
 
@@ -47,4 +47,8 @@ SvelteKit 3 differs from training data: `$lib` is gone (use `#lib`, Node subpath
 
 - Svelte and SvelteKit 3: use the Svelte MCP (official `svelte` plugin, enabled in `.claude/settings.json` via `sv add ai-tools`). It serves current svelte.dev docs; run its autofixer on new or edited `.svelte` files. Context7 is not reliable for SvelteKit 3.
 - shadcn-svelte: Context7 `/websites/shadcn-svelte`.
-- UI SDK (`@ui-sdk/svelte`, spike only, see `docs/decisions.md`): read `node_modules/@ui-sdk/svelte/docs/llms.txt` first; to build a primitive, search `docs/core.md` there by heading and read `rendering.md` next to it. The docs ship with the pinned version, so they match the installed beta.
+- UI SDK (`@ui-sdk/core` and `@ui-sdk/svelte`, pinned beta): in use for grid behaviour in `data-grid` and `record-table`; popups stay on Bits UI (see `docs/decisions.md`). Read `node_modules/@ui-sdk/svelte/docs/llms.txt` first; to build a primitive, search `docs/core.md` there by heading and read `rendering.md` next to it. The docs ship with the pinned version, so they match the installed beta.
+- TanStack Table (`@tanstack/svelte-table` 9): before writing or changing table code, read the matching skill. They ship with the installed version, so they beat training data (which is mostly v8).
+  - Svelte adapter, in `node_modules/@tanstack/svelte-table/skills/`: `getting-started/SKILL.md` (setup, rendering, `createTableHook`, Query, Virtual) and `table-state/SKILL.md` (reactive reads, controlled slices).
+  - Shared core, in `node_modules/.pnpm/node_modules/@tanstack/table-core/skills/`: `core`, `table-features` (sorting, filtering, grouping, selection, pinning), `table-state`, `custom-features`, each with a `SKILL.md`.
+  - Where a skill says `intent load <package>#<skill>`, read `skills/<skill>/SKILL.md` in that package instead; the Intent CLI is not installed. Where a skill and `docs/decisions.md` disagree, `docs/decisions.md` wins.
