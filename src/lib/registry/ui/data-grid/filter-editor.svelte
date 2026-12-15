@@ -23,7 +23,8 @@
 		operatorsFor,
 		parseNumber,
 		rangeOf,
-		toList
+		toList,
+		type Facet
 	} from './logic.js';
 	import type { ColumnFilter, FilterOperator, GridColumn } from './types.js';
 
@@ -36,6 +37,7 @@
 		initial,
 		all,
 		rows,
+		facets: list = facetsOf,
 		onApply,
 		onClear
 	}: {
@@ -45,6 +47,8 @@
 		all: T[];
 		/** The records the other filters let through: the counts in the list. */
 		rows: T[];
+		/** What the list holds, in place of the values and counts of the records. */
+		facets?: (column: GridColumn<T>, all: T[], rows: T[]) => Facet[];
 		onApply: (operator: FilterOperator, value: string) => void;
 		onClear: () => void;
 	} = $props();
@@ -74,7 +78,7 @@
 		operator = op;
 	}
 
-	const facets = $derived(family === 'list' ? facetsOf(column, all, rows) : []);
+	const facets = $derived(family === 'list' ? list(column, all, rows) : []);
 	const variant = $derived(
 		column.type === 'tag' || column.type === 'person' ? chipVariant(column) : 'text'
 	);

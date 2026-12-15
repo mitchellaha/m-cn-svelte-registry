@@ -5,15 +5,18 @@
 	import type { WithElementRef } from '#lib/utils.js';
 	import type { Density } from './data-grid.js';
 	import type { DataGridApi, GridChange } from './state.svelte.js';
-	import type { ColumnFilter, GridColumn, SortState } from './types.js';
+	import type { ColumnFilter, FacetOption, GridColumn, GridColumnDef, SortState } from './types.js';
 
 	export type DataGridProps<T> = WithElementRef<
 		Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'hidden'>
 	> & {
 		/** Bindable: an edit replaces the row it changes. */
 		rows: T[];
-		/** The first one is the row's title. It stays pinned, and cannot move or hide. */
-		columns: GridColumn<T>[];
+		/**
+		 * The first one is the row's title. It stays pinned, and cannot move or hide. Written as the
+		 * grid's own, or with TanStack Table's names (`accessorKey`, `header`, `meta`).
+		 */
+		columns: GridColumn<T>[] | GridColumnDef<T>[];
 		/** Defaults to the row's `id`. */
 		getRowId?: (row: T) => string;
 		/** Ids of the columns the rows are sectioned by, outermost first. Bindable. */
@@ -53,12 +56,29 @@
 		 * it from here. Return false to refuse it.
 		 */
 		onChange?: (change: GridChange<T>) => boolean | void;
+		/**
+		 * The rows come from a server, searched, filtered and sorted already: the grid shows them as
+		 * they are. Fetch again when `query`, `filters` or `sort` change.
+		 */
+		manual?: boolean;
+		/** With `manual`: how many rows match on the server. The last line counts these. */
+		rowCount?: number;
+		/** With `manual`: a fetch is running. The rows stay, dimmed. */
+		loading?: boolean;
+		/**
+		 * With `manual`: the figures of the last line by column id, over every matching row. While
+		 * more rows match than are loaded, a figure you leave out stays blank.
+		 */
+		totals?: Record<string, number | null>;
+		/** With `manual`: the values a column's filter lists, by column id, with a count if you have one. */
+		facets?: Record<string, FacetOption[]>;
 		children?: Snippet<[DataGridApi<T>]>;
 	};
 </script>
 
 <script lang="ts" generics="T">
 	import { cn } from '#lib/utils.js';
+	import { fromColumnDefs } from './logic.js';
 	import FilterPopup from './filter-popup.svelte';
 	import { DataGridState as State, setDataGrid } from './state.svelte.js';
 
@@ -66,7 +86,7 @@
 		ref = $bindable(null),
 		class: className,
 		rows = $bindable(),
-		columns,
+		columns: given,
 		getRowId = (row) => (row as { id: string }).id,
 		grouping = $bindable([]),
 		defaultLevel,
@@ -85,10 +105,17 @@
 		removable = false,
 		createRow,
 		onChange,
+		manual = false,
+		rowCount,
+		loading = false,
+		totals,
+		facets,
 		onkeydown,
 		children,
 		...restProps
 	}: DataGridProps<T> = $props();
+
+	const columns = $derived(fromColumnDefs<T>(given));
 
 	const grid = setDataGrid(
 		new State<T>({
@@ -187,6 +214,21 @@
 			},
 			get onChange() {
 				return onChange;
+			},
+			get manual() {
+				return manual;
+			},
+			get rowCount() {
+				return rowCount;
+			},
+			get loading() {
+				return loading;
+			},
+			get totals() {
+				return totals;
+			},
+			get facets() {
+				return facets;
 			}
 		})
 	);
@@ -207,6 +249,7 @@
 <div
 	bind:this={ref}
 	data-slot="data-grid"
+	aria-busy={loading || undefined}
 	class={cn('relative flex min-w-0 flex-col gap-3 rounded-lg border bg-background p-3', className)}
 	{...restProps}
 	onkeydown={undoKeys}
@@ -220,4 +263,5 @@
 	{columns}
 	{rows}
 	searched={grid.searched}
+	facets={grid.facetList}
 />

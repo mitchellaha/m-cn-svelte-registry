@@ -2,7 +2,7 @@
 <script lang="ts" generics="T">
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import FilterEditor from './filter-editor.svelte';
-	import { applyFilter, filterRows, type OpenFilter } from './logic.js';
+	import { applyFilter, filterRows, type Facet, type OpenFilter } from './logic.js';
 	import type { ColumnFilter, GridColumn } from './types.js';
 
 	let {
@@ -10,7 +10,8 @@
 		filters = $bindable(),
 		columns,
 		rows,
-		searched
+		searched,
+		facets
 	}: {
 		/** The filter in the form. Null closes it. Bindable. */
 		open: OpenFilter | null;
@@ -20,6 +21,8 @@
 		rows: T[];
 		/** The rows the search lets through. The list in the form counts these. */
 		searched: T[];
+		/** What a column's list holds, in place of the values and counts of the rows. */
+		facets?: (column: GridColumn<T>, all: T[], rows: T[]) => Facet[];
 	} = $props();
 
 	let content = $state<HTMLElement | null>(null);
@@ -71,6 +74,7 @@
 					initial={open.initial}
 					all={rows}
 					rows={counted}
+					{facets}
 					onApply={(operator, value) => {
 						if (open) filters = applyFilter(filters, open, operator, value);
 						open = null;

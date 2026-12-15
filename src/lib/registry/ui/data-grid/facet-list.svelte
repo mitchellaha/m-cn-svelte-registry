@@ -65,7 +65,9 @@
 						<Chip {variant} label={facet.label} tone={facet.tone} />
 					{/if}
 				</span>
-				<span class="ml-auto text-muted-foreground tabular-nums">{facet.count}</span>
+				{#if facet.count !== undefined}
+					<span class="ml-auto text-muted-foreground tabular-nums">{facet.count}</span>
+				{/if}
 			</Command.Item>
 		{/each}
 	</Command.List>

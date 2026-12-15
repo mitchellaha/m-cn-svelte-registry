@@ -4,6 +4,8 @@ import { createContext, untrack } from 'svelte';
 import { ROW_HEIGHT, type Density } from './data-grid.js';
 import {
 	cellText,
+	facetsFrom,
+	facetsOf,
 	figuresOf,
 	filterRows,
 	formatNumber,
@@ -18,9 +20,18 @@ import {
 	toCsv,
 	totalOf,
 	viewMatches,
+	type Facet,
 	type OpenFilter
 } from './logic.js';
-import type { CellValue, CellRef, ColumnFilter, GridColumn, GridView, SortState } from './types.js';
+import type {
+	CellValue,
+	CellRef,
+	ColumnFilter,
+	FacetOption,
+	GridColumn,
+	GridView,
+	SortState
+} from './types.js';
 
 /** A section: the rows that hold one value, or the ones inside another section that do. */
 export type GridGroup<T> = {
@@ -96,6 +107,11 @@ export type GridSource<T> = {
 	readonly removable: boolean;
 	readonly createRow: ((within: Record<string, string>) => T) | undefined;
 	readonly onChange: ((change: GridChange<T>) => boolean | void) | undefined;
+	readonly manual: boolean;
+	readonly rowCount: number | undefined;
+	readonly loading: boolean;
+	readonly totals: Record<string, number | null> | undefined;
+	readonly facets: Record<string, FacetOption[]> | undefined;
 };
 
 /** Which sections are open: to a depth, but for the ones opened or closed by hand. `for` is the grouping it was for, so another one starts from its own default. */
@@ -174,8 +190,43 @@ export class DataGridState<T> {
 		this.#first = null;
 		this.#source.sort = sort;
 	}
+	// ── Rows from a server ───────────────────────────────────────────────────
+	/** The rows come searched, filtered and sorted already. */
+	get manual() {
+		return this.#source.manual;
+	}
+	get loading() {
+		return this.#source.loading;
+	}
+	/** More rows match than are here, so nothing worked out from these stands for all of them. */
+	readonly partial = $derived.by(
+		() => this.manual && (this.#source.rowCount ?? 0) > this.rows.length
+	);
+	/** How many rows match, the ones still on the server included. */
+	readonly matching = $derived.by(
+		() => (this.manual ? this.#source.rowCount : undefined) ?? this.filtered.length
+	);
+	/**
+	 * The values a column's filter lists: the server's when it sent them, else the ones the rows
+	 * hold, counted among `rows` unless only some of the rows are here.
+	 */
+	facetList = (column: GridColumn<T>, all: T[], rows: T[]): Facet[] => {
+		const given = this.#source.facets?.[column.id];
+		if (given) return facetsFrom(column, given);
+		if (!this.partial) return facetsOf(column, all, rows);
+		return facetsOf(column, all, []).map((facet) => ({ ...facet, count: undefined }));
+	};
+
+	// The figures of every matching row are the server's to give. The ones here are not it.
+	readonly #served = $derived.by(
+		() => this.manual && (this.partial || this.#source.totals !== undefined)
+	);
+
 	// A saved view may name a column that is gone.
-	readonly #grouping = $derived.by(() => this.#source.grouping.filter((id) => this.column(id)));
+	readonly #chosen = $derived.by(() => this.#source.grouping.filter((id) => this.column(id)));
+	// Sections of some of the rows would add up to less than they hold, so there are none. What was
+	// chosen is kept, and a view is saved and compared with it.
+	readonly #grouping = $derived.by(() => (this.partial ? [] : this.#chosen));
 	/** Ids of the columns the rows are sectioned by, outermost first. */
 	get grouping() {
 		return this.#grouping;
@@ -223,7 +274,8 @@ export class DataGridState<T> {
 	}
 
 	get groupable() {
-		return this.columns.filter((c) => c.groupable);
+		// Not while only some of the rows are here: see `partial`.
+		return this.partial ? [] : this.columns.filter((c) => c.groupable);
 	}
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
@@ -256,21 +308,26 @@ export class DataGridState<T> {
 		)
 	);
 	readonly searched = $derived.by(() => {
-		if (!this.searching) return this.rows;
+		if (!this.searching || this.manual) return this.rows;
 		const needle = this.query.trim().toLowerCase();
 		return this.rows.filter((_, i) => this.#texts[i].includes(needle));
 	});
 	/** The rows the search and the filters let through. */
-	readonly filtered = $derived.by(() => filterRows(this.searched, this.columns, this.filters));
+	readonly filtered = $derived.by(() =>
+		this.manual ? this.rows : filterRows(this.searched, this.columns, this.filters)
+	);
 	readonly sorted = $derived.by(() => {
-		const rows = sortRows(this.filtered, this.columns, this.sort);
+		const rows = this.manual ? this.filtered : sortRows(this.filtered, this.columns, this.sort);
 		if (this.#draft !== null) return [this.#draft, ...rows];
 		const first = this.#first === null ? undefined : rows.find((r) => this.idOf(r) === this.#first);
 		return first ? [first, ...rows.filter((r) => r !== first)] : rows;
 	});
 
 	/** Every row that shows, as one group: the last line of the table. */
-	readonly all = $derived.by(() => this.#group('all', 0, null, '', '', this.sorted, {}));
+	readonly all = $derived.by(() => {
+		const known = this.#served ? (this.#source.totals ?? {}) : undefined;
+		return this.#group('all', 0, null, '', '', this.sorted, {}, known);
+	});
 	readonly groups = $derived.by(() => this.#split(this.sorted, 0, '', {}));
 
 	#group(
@@ -280,10 +337,14 @@ export class DataGridState<T> {
 		value: string,
 		label: string,
 		rows: T[],
-		within: Record<string, string>
+		within: Record<string, string>,
+		/** The totals, when they are not for these rows to add up. One left out is blank. */
+		known?: Record<string, number | null>
 	): GridGroup<T> {
 		const totals = Object.fromEntries(
-			this.columns.flatMap((c) => (c.total ? [[c.id, totalOf(c, rows)]] : []))
+			this.columns.flatMap((c) =>
+				c.total ? [[c.id, known ? (known[c.id] ?? null) : totalOf(c, rows)]] : []
+			)
 		);
 		return { kind: 'group', key, depth, column, value, label, rows, totals, children: [], within };
 	}
@@ -434,7 +495,10 @@ export class DataGridState<T> {
 			return line.kind === 'group' ? group.label : `${group.label} subtotal`;
 		const total = group.totals[column.id];
 		if (total !== null && total !== undefined) return formatNumber(column, total);
-		return line.kind === 'group' ? (column.summary?.(group.rows) ?? '') : '';
+		// A few words about some of the rows would read as words about all of them. Only the last
+		// line can be short of rows: there are no sections then.
+		if (line.kind !== 'group' || (this.partial && group === this.all)) return '';
+		return column.summary?.(group.rows) ?? '';
 	}
 
 	// ── Changing rows ────────────────────────────────────────────────────────
@@ -679,6 +743,8 @@ export class DataGridState<T> {
 				for (const c of this.columns) if (c.total) columns.add(c.id);
 			}
 		}
+		// The last line's figures are the server's then, and move when it answers.
+		if (this.#served) groups.delete('all');
 		const n = this.changed.n + 1;
 		this.changed = { n, rows: moved, groups, columns };
 		// Over once seen: a total scrolled into view later has not just moved.
@@ -743,9 +809,9 @@ export class DataGridState<T> {
 	// ── Views ────────────────────────────────────────────────────────────────
 	/** How the grid is set up now, to keep under a name. */
 	get setup() {
-		const { grouping, level, sort, sortGroups, filters, hidden } = this;
+		const { level, sort, sortGroups, filters, hidden } = this;
 		return {
-			grouping,
+			grouping: this.#chosen,
 			level: level || undefined,
 			sort,
 			sortGroups,

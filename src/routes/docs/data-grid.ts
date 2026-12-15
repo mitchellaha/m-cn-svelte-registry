@@ -1,8 +1,10 @@
+import ColumnDefs from '../demos/data-grid/column-defs.svelte';
 import Editing from '../demos/data-grid/editing.svelte';
 import Links from '../demos/data-grid/links.svelte';
 import OwnTable from '../demos/data-grid/own-table.svelte';
 import Saving from '../demos/data-grid/saving.svelte';
 import Sections from '../demos/data-grid/sections.svelte';
+import Remote from '../demos/data-grid/remote.svelte';
 import Density from '../demos/data-grid/density.svelte';
 import DepthMenu from '../demos/data-grid/depth-menu.svelte';
 import DisplayMenu from '../demos/data-grid/display-menu.svelte';
@@ -84,6 +86,15 @@ const docs: ItemDocs = {
 			]
 		},
 		{
+			title: 'Rows from a server',
+			items: [
+				'`manual` shows the rows as they come: the server searches, filters and sorts',
+				'`rowCount`, `totals` and `facets` carry what only the server can count',
+				'The last fetch stays on screen, dimmed, while the next one runs',
+				"Columns can be written with TanStack Table's names: `accessorKey`, `header`, `meta`"
+			]
+		},
+		{
 			title: 'Parts for a table of your own',
 			items: [
 				'`Panel` is the bordered box for the toolbar and the table',
@@ -129,6 +140,22 @@ const docs: ItemDocs = {
 				'`onChange` runs before each change, undo included. Save it from there, or return `false` to refuse it.',
 			component: Saving,
 			file: `${DIR}/saving.svelte`
+		},
+		{
+			id: 'server',
+			title: 'Rows from a server',
+			description:
+				'With `manual` the grid shows one page as it comes. Fetch again when `query`, `filters`, `sort` or the page change, and pass back `rowCount`, `totals` and `facets`. While more rows match than are loaded, the rows are not sectioned, and ticking, bulk edits and export reach the loaded rows only.',
+			component: Remote,
+			file: `${DIR}/remote.svelte`
+		},
+		{
+			id: 'column-defs',
+			title: "Columns in TanStack Table's names",
+			description:
+				"`accessorKey` or `accessorFn`, `header` as text, and the grid's own settings in `meta`. An edit writes to the `accessorKey`. Render functions for `header` and `cell` are not read: use the `cell` snippet in `meta`.",
+			component: ColumnDefs,
+			file: `${DIR}/column-defs.svelte`
 		},
 		{
 			id: 'own-table',
@@ -200,8 +227,9 @@ const docs: ItemDocs = {
 				},
 				{
 					name: 'columns',
-					type: 'GridColumn<T>[]',
-					description: "See below. The first is the row's title: pinned, and always shown."
+					type: 'GridColumn<T>[] | GridColumnDef<T>[]',
+					description:
+						"See below. The first is the row's title: pinned, and always shown. `GridColumnDef` is the same column in TanStack Table's names: `id`, `accessorKey` or `accessorFn`, `header`, and the rest in `meta`."
 				},
 				{
 					name: 'getRowId',
@@ -265,6 +293,58 @@ const docs: ItemDocs = {
 					type: '{ one: string; many: string }',
 					default: "{ one: 'row', many: 'rows' }",
 					description: 'What a row is called, for buttons and counts.'
+				},
+				{
+					name: 'manual',
+					type: 'boolean',
+					default: 'false',
+					description:
+						'The rows come from a server, searched, filtered and sorted already. The grid shows them as they are.'
+				},
+				{
+					name: 'rowCount',
+					type: 'number',
+					description:
+						'With `manual`: how many rows match on the server. The last line counts these. Leave it out when every matching row is loaded.'
+				},
+				{
+					name: 'loading',
+					type: 'boolean',
+					default: 'false',
+					description:
+						'With `manual`: a fetch is running. The rows stay, dimmed, and the grid is `aria-busy`.'
+				},
+				{
+					name: 'totals',
+					type: 'Record<string, number | null>',
+					description:
+						'With `manual`: the figures of the last line by column id, over every matching row. While more match than are loaded, one you leave out stays blank.'
+				},
+				{
+					name: 'facets',
+					type: 'Record<string, FacetOption[]>',
+					description:
+						"With `manual`: the values a column's filter lists, by column id, as `{ value, label?, count? }`. Without it the list holds the loaded rows' values, with no counts."
+				}
+			]
+		},
+		{
+			title: 'ColumnFilter',
+			description:
+				'What `filters` holds, for a server to read. `listOf`, `rangeOf` and `dateBounds` parse a value, and `filterRows` applies the lot in Node.',
+			rows: [
+				{ name: 'columnId', type: 'string', description: 'The column it narrows.' },
+				{
+					name: 'operator',
+					type: 'FilterOperator',
+					description:
+						'`contains`, `notContains`, `is`, `isNot`, `anyOf`, `noneOf`, `gt`, `lt`, `gte`, `lte`, `eq`, `range`, `on`, `before`, `after`, `between`, `within`, `empty`, `notEmpty`, `isTrue`, `isFalse`.'
+				},
+				{
+					name: 'value',
+					type: 'string',
+					description:
+						'Text, or a number as text. For `anyOf` and `noneOf` a JSON list (`["won","lost"]`). For `range` two numbers, either may be blank (`100..500`). For dates a day (`2027-03-01`), two for `between` (`2027-03-01..2027-03-31`), or a `within` period such as `next-30`.'
 				}
 			]
 		},

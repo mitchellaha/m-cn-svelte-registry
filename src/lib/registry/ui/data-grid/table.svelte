@@ -743,7 +743,7 @@
 		last={at === columns.length - 1}
 		sort={grid.sort}
 		filtered={grid.filters.some((f) => f.columnId === column.id && isLive(f))}
-		groups={column.groupable && !grid.grouping.includes(column.id)}
+		groups={grid.groupable.includes(column) && !grid.grouping.includes(column.id)}
 		{grabbed}
 		instructionsId="{uid}-move"
 		onAction={(action, trigger) => headerAction(column, action, trigger)}
@@ -839,11 +839,14 @@
 	bind:clientWidth={room}
 	{@attach virtual.connect}
 	data-slot="data-grid-table"
+	data-loading={grid.loading || undefined}
 	tabindex="-1"
 	class={cn(
 		// No scroll anchoring: the spacer above the lines changes as you scroll, and the browser would
 		// add its height to the position again.
 		'[--hover:color-mix(in_oklab,var(--foreground)_3%,var(--background))] [--picked:color-mix(in_oklab,var(--primary)_4%,var(--background))]',
+		// The rows of the last fetch stay while the next one runs, dimmed.
+		'transition-opacity data-loading:opacity-60 motion-reduce:transition-none',
 		'relative isolate max-h-[80svh] min-h-0 flex-1 [scrollbar-width:thin] overflow-auto rounded-md border text-[13px] outline-none [overflow-anchor:none] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none data-drag-selecting:[&_*]:cursor-ns-resize',
 		className
 	)}
@@ -932,7 +935,8 @@
 				</div>
 
 				<!-- Lines -->
-				{#if lines.length === 0}
+				<!-- While a fetch runs, no rows yet does not mean there are none. -->
+				{#if lines.length === 0 && !grid.loading}
 					<div role="row">
 						<div role="gridcell" class="sticky left-0 w-fit px-4 py-10">
 							{#if empty}{@render empty()}
@@ -1001,7 +1005,7 @@
 						>
 							Total
 							<span class="font-normal text-muted-foreground tabular-nums">
-								{grid.filtered.length.toLocaleString('en-US')}
+								{grid.matching.toLocaleString('en-US')}
 							</span>
 						</div>
 						{#each across.slice(1) as column (column.id)}

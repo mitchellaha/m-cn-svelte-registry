@@ -77,6 +77,28 @@ export type GridColumn<T> = {
 export type ColumnTotal<T> =
 	'sum' | { of: (row: T) => number | null; per: (row: T) => number | null };
 
+/** What a column in TanStack's names keeps for the grid: every `GridColumn` setting but the three it names itself. */
+export type GridColumnMeta<T> = Partial<Omit<GridColumn<T>, 'id' | 'header' | 'accessor'>>;
+
+/**
+ * A column written with TanStack Table's names: `accessorKey` or `accessorFn`, `header`, and the
+ * grid's own settings in `meta`. `header` is text here, not a render function.
+ */
+export type GridColumnDef<T> = {
+	/** Defaults to `accessorKey`. */
+	id?: string;
+	/** The key of the row that holds the value. An edit writes to it. */
+	accessorKey?: keyof T & string;
+	accessorFn?: (row: T) => CellValue;
+	/** Defaults to the id. */
+	header?: string;
+	/** `type` defaults to text. */
+	meta?: GridColumnMeta<T>;
+};
+
+/** A value of a column's filter list, from a server. Leave `count` out and none shows. */
+export type FacetOption = { value: string; label?: string; count?: number };
+
 export type SortState = { columnId: string; direction: 'asc' | 'desc' } | null;
 
 export type InputKind = 'text' | 'email' | 'tel' | 'url' | 'numeric' | 'decimal';

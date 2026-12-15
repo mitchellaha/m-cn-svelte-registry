@@ -2,9 +2,11 @@ import type {
 	Aggregate,
 	CellValue,
 	ColumnFilter,
+	FacetOption,
 	FilterOperator,
 	InputKind,
 	GridColumn,
+	GridColumnDef,
 	GridView,
 	SortState,
 	TagTone
@@ -150,6 +152,32 @@ function sortKeys<T>(rows: T[], column: GridColumn<T>) {
 	const texts = [...new Set(values.filter((v) => !isEmpty(v)).map(String))].sort(collator.compare);
 	const places = new Map(texts.map((text, i) => [text, i]));
 	return values.map((value) => (isEmpty(value) ? NaN : (places.get(String(value)) ?? NaN)));
+}
+
+/**
+ * Columns written with TanStack Table's names, as the grid's own. Columns that are the grid's own
+ * already come back as they are.
+ */
+export function fromColumnDefs<T>(
+	defs: readonly (GridColumn<T> | GridColumnDef<T>)[]
+): GridColumn<T>[] {
+	return defs.map((def) => {
+		if ('accessor' in def) return def;
+		const { accessorKey: key, accessorFn, meta } = def;
+		const id = def.id ?? key;
+		if (id === undefined || (key === undefined && !accessorFn))
+			throw new Error('A grid column needs an accessorKey, or an id with an accessorFn.');
+		return {
+			// An edit goes to the key the value came from, when the column is called something else.
+			...(key !== undefined &&
+				key !== id && { write: (row: T, value: CellValue) => ({ ...row, [key]: value }) }),
+			...meta,
+			type: meta?.type ?? 'text',
+			id,
+			header: def.header ?? id,
+			accessor: accessorFn ?? ((row: T) => row[key as keyof T] as CellValue)
+		};
+	});
 }
 
 /** Empty cells sort last in both directions. */
@@ -513,7 +541,7 @@ function cellValues<T>(column: GridColumn<T>, row: T): string[] {
 }
 
 /** One value a column holds, for the filter's list: how often it shows in `rows`. */
-export type Facet = { value: string; label: string; count: number; tone?: TagTone };
+export type Facet = { value: string; label: string; count?: number; tone?: TagTone };
 
 /**
  * The values to pick from in a column's filter, with how many of `rows` hold each. A column's
@@ -553,6 +581,16 @@ export function facetsOf<T>(column: GridColumn<T>, all: T[], rows: T[]): Facet[]
 		})),
 		...found.map((v) => ({ ...v, count: count(v.value) }))
 	];
+}
+
+/** The list for a column whose values a server sent: its options keep their label and colour. */
+export function facetsFrom<T>(column: GridColumn<T>, given: FacetOption[]): Facet[] {
+	// Lower-cased, as `facetsOf` and a filter compare them.
+	const options = new Map(column.options?.map((o) => [o.value.toLowerCase(), o]));
+	return given.map(({ value, label, count }) => {
+		const option = options.get(value.toLowerCase());
+		return { value, label: label ?? option?.label ?? value, count, tone: option?.tone };
+	});
 }
 
 // ── Date filters ─────────────────────────────────────────────────────────
