@@ -5,6 +5,9 @@ export const DENSITY_ITEMS: { value: Density; label: string }[] = [
 	{ value: 'compact', label: 'Compact' }
 ];
 
+/** Pixels: a line of the Data Grid and of Record Table. */
+export const ROW_HEIGHT: Record<Density, number> = { comfortable: 32, compact: 28 };
+
 /** Padding for every body and footer cell at a density. */
 export const densityCellClass = (density: Density) =>
 	density === 'compact' ? 'px-3 py-1' : 'px-3 py-2';

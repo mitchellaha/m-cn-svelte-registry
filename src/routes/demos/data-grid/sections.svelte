@@ -16,7 +16,7 @@
 	{#snippet children(grid)}
 		<DataGrid.Toolbar>
 			<DataGrid.GroupMenu />
-			{#if grouping.length}<DataGrid.DepthMenu {...grid.depth} class="ms-auto" />{/if}
+			{#if grouping.length}<DataGrid.DepthMenu {...grid.depthMenu} class="ms-auto" />{/if}
 		</DataGrid.Toolbar>
 		<DataGrid.GroupNav class="flex-none" />
 		<DataGrid.Table aria-label="Stores by region" />

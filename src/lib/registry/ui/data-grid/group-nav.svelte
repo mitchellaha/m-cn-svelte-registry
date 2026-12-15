@@ -3,7 +3,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import GroupLabel from './group-label.svelte';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -11,7 +11,7 @@
 		...restProps
 	}: WithElementRef<Omit<HTMLAttributes<HTMLElement>, 'children'>> = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 </script>
 
 {#if grid.groups.length}
@@ -34,7 +34,7 @@
 					'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50',
 					current ? 'bg-muted font-medium hover:bg-muted' : 'text-muted-foreground'
 				)}
-				onclick={() => grid.table?.jump(group.key)}
+				onclick={() => grid.jump(group.key)}
 			>
 				<GroupLabel {group} />
 			</button>

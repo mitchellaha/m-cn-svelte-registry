@@ -4,7 +4,8 @@
 	import { mergeProps } from 'bits-ui';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { downloadCsv } from './logic.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -18,16 +19,10 @@
 		filename?: string;
 	} = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 
 	function save() {
-		// The mark at the start makes a spreadsheet read the file as UTF-8.
-		const file = new Blob(['﻿', grid.csv()], { type: 'text/csv;charset=utf-8' });
-		const link = document.createElement('a');
-		link.href = URL.createObjectURL(file);
-		link.download = filename ?? `${grid.noun.many}.csv`;
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+		downloadCsv(filename ?? `${grid.noun.many}.csv`, grid.csv());
 		grid.note = `Exported ${grid.count(grid.filtered.length)}`;
 	}
 </script>

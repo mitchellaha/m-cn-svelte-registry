@@ -65,6 +65,10 @@
 					"type": "registry:ui"
 				},
 				{
+					"path": "src/lib/registry/ui/data-grid/cell-editor.svelte",
+					"type": "registry:ui"
+				},
+				{
 					"path": "src/lib/registry/ui/data-grid/cell-grid.ts",
 					"type": "registry:ui"
 				},
@@ -86,6 +90,10 @@
 				},
 				{
 					"path": "src/lib/registry/ui/data-grid/column-resizer.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/column-widths.svelte.ts",
 					"type": "registry:ui"
 				},
 				{
@@ -154,6 +162,10 @@
 				},
 				{
 					"path": "src/lib/registry/ui/data-grid/logic.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "src/lib/registry/ui/data-grid/option-chip.svelte",
 					"type": "registry:ui"
 				},
 				{
@@ -1130,7 +1142,6 @@
 				"checkbox",
 				"context-menu",
 				"dropdown-menu",
-				"popover",
 				"https://mitchellaha.github.io/m-cn-svelte-registry/r/data-grid.json"
 			],
 			"files": [

@@ -1,62 +1,83 @@
-<!-- The form for one column's filter, under its header or its chip. Root has one. -->
-<script lang="ts">
+<!-- The form for one column's filter, under its header or its chip. -->
+<script lang="ts" generics="T">
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import FilterEditor from './filter-editor.svelte';
-	import { filterRows } from './logic.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { applyFilter, filterRows, type OpenFilter } from './logic.js';
+	import type { ColumnFilter, GridColumn } from './types.js';
 
-	const grid = useDataGrid();
+	let {
+		open = $bindable(),
+		filters = $bindable(),
+		columns,
+		rows,
+		searched
+	}: {
+		/** The filter in the form. Null closes it. Bindable. */
+		open: OpenFilter | null;
+		/** Bindable. */
+		filters: ColumnFilter[];
+		columns: GridColumn<T>[];
+		rows: T[];
+		/** The rows the search lets through. The list in the form counts these. */
+		searched: T[];
+	} = $props();
+
 	let content = $state<HTMLElement | null>(null);
-	// Kept while the popup fades out, after `filtering` is gone.
+	// Kept while the popup fades out, after `open` is gone.
 	let opener: HTMLElement | null = null;
 
-	const now = $derived(grid.filtering);
-	const column = $derived(grid.columns.find((c) => c.id === now?.columnId));
-	// What the list in the form counts: the rows every other filter lets through.
-	const rows = $derived(
-		now
+	const column = $derived(columns.find((c) => c.id === open?.columnId));
+	// The rows every other filter lets through.
+	const counted = $derived(
+		open
 			? filterRows(
-					grid.searched,
-					grid.columns,
-					grid.filters.filter((f) => f.columnId !== now.columnId && f.id !== now.filterId)
+					searched,
+					columns,
+					filters.filter((f) => f.columnId !== open?.columnId && f.id !== open?.filterId)
 				)
 			: []
 	);
 </script>
 
 <Popover.Root
-	open={now !== null}
-	onOpenChange={(open) => {
-		if (!open) grid.filtering = null;
+	open={open !== null}
+	onOpenChange={(next) => {
+		if (!next) open = null;
 	}}
 >
+	<!-- Under a column, it lines up with the whole header cell. -->
 	<Popover.Content
 		bind:ref={content}
-		customAnchor={now?.anchor as HTMLElement | null}
+		customAnchor={open?.opener?.closest<HTMLElement>('[data-th]') ?? open?.opener}
 		align="start"
 		class="w-72"
 		onOpenAutoFocus={(event) => {
 			event.preventDefault();
-			opener = now?.opener ?? null;
+			opener = open?.opener ?? null;
 			content?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
 		}}
 		onCloseAutoFocus={(event) => {
 			event.preventDefault();
-			// Bits remounts the focus scope while the popup opens, which fires this too.
-			if (!grid.filtering) opener?.focus();
+			// Bits remounts the focus scope while the popup opens, which fires this too. Only a real
+			// close hands the focus back.
+			if (!open) opener?.focus();
 		}}
 	>
-		{#if now && column}
-			{#key now.opened}
+		{#if open && column}
+			<!-- A new form each time it opens. -->
+			{#key open}
 				<FilterEditor
 					{column}
-					initial={now.initial}
-					all={grid.rows}
-					{rows}
-					onApply={(operator, value) => grid.applyFilter(operator, value)}
+					initial={open.initial}
+					all={rows}
+					rows={counted}
+					onApply={(operator, value) => {
+						if (open) filters = applyFilter(filters, open, operator, value);
+						open = null;
+					}}
 					onClear={() => {
-						grid.filters = grid.filters.filter((f) => f.id !== now.filterId);
-						grid.filtering = null;
+						filters = filters.filter((f) => f.id !== open?.filterId);
+						open = null;
 					}}
 				/>
 			{/key}

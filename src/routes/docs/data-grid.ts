@@ -1,4 +1,5 @@
 import Editing from '../demos/data-grid/editing.svelte';
+import Links from '../demos/data-grid/links.svelte';
 import OwnTable from '../demos/data-grid/own-table.svelte';
 import Saving from '../demos/data-grid/saving.svelte';
 import Sections from '../demos/data-grid/sections.svelte';
@@ -112,6 +113,14 @@ const docs: ItemDocs = {
 				'`groupable` columns show in the Sections menu. `total` is `sum`, or the two figures of a rate: `{ of, per }`.',
 			component: Sections,
 			file: `${DIR}/sections.svelte`
+		},
+		{
+			id: 'links',
+			title: 'Rows that open a page',
+			description:
+				'`rowHref` makes the title a link. A click on it, or on any cell that cannot be edited, opens the page; ⌘ or Ctrl opens a new tab. Edit the title from its pencil.',
+			component: Links,
+			file: `${DIR}/links.svelte`
 		},
 		{
 			id: 'saving',
@@ -316,13 +325,14 @@ const docs: ItemDocs = {
 		},
 		{
 			title: 'Parts inside Root',
-			description: 'Each takes `ref`, `class` and the attributes of its element.',
+			description:
+				'Each takes `ref`, `class` and the attributes of its element, but for `RowMenuItems`, which is the items alone.',
 			rows: [
 				{
 					name: 'Table',
-					type: 'rowMenu, empty',
+					type: 'rowHref, rowMenu, empty',
 					description:
-						'The rows. `rowMenu` is a snippet that gets the row, or every ticked one; `empty` shows when there are none. `aria-label` is required.'
+						"The rows. `rowHref` gives the address of a row's page; `rowMenu` is a snippet that gets the row, or every ticked one; `empty` shows when there are none. `aria-label` is required."
 				},
 				{ name: 'Toolbar', type: 'children', description: 'A line of controls. Gone while empty.' },
 				{
@@ -384,7 +394,13 @@ const docs: ItemDocs = {
 						'The rows after search, filters and sort, and the sections with their totals.'
 				},
 				{
-					name: 'choices, visible, depth',
+					name: 'add, jump, focus, refocus',
+					type: 'methods',
+					description:
+						'Add a row and open its title, scroll to a section, put the focus on a cell, or give it back to the last one.'
+				},
+				{
+					name: 'choices, visible, depthMenu',
 					type: '',
 					description: 'The props of `DisplayMenu` and `DepthMenu`, ready to pass.'
 				}

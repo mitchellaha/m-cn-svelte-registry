@@ -12,6 +12,11 @@
 		 * one of them.
 		 */
 		rowMenu?: Snippet<[T[]]>;
+		/**
+		 * The address of a row's own page, if it has one. The title becomes a link, and a click on any cell that cannot
+		 * be edited follows it. The title is then edited from its pencil, with F2 or by typing.
+		 */
+		rowHref?: (row: T) => string | null | undefined;
 		/** Shown instead of the rows when there are none. */
 		empty?: Snippet;
 	};
@@ -22,34 +27,37 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import type { CellBounds, GridCell } from '@ui-sdk/core';
+	import { textToCells, type CellBounds, type GridCell } from '@ui-sdk/core';
 	import { tick } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 	import { cn } from '#lib/utils.js';
 	import { CellGrid, CellGridCell, CellGridColumn, createCellGridController } from './cell-grid.js';
+	import CellEditor from './cell-editor.svelte';
 	import CellPicker from './cell-picker.svelte';
 	import Cell from './cell.svelte';
 	import ColumnHeader, { type HeaderAction } from './column-header.svelte';
 	import ColumnResizer from './column-resizer.svelte';
+	import { createColumnWidths } from './column-widths.svelte.js';
 	import { createDragSelect } from './drag-select.js';
 	import GroupLabel from './group-label.svelte';
 	import { keepCellFocus } from './keep-focus.svelte.js';
 	import {
-		caretKeys,
-		columnWidth,
+		cellText,
 		editText,
+		editorOf,
 		fromControl,
-		inputAttrs,
-		inputKind,
 		isLive,
 		isNumeric,
+		menuKey,
 		minWidthOf,
+		moveBy,
+		optionLabel,
 		parseEdit
 	} from './logic.js';
-	import { useDataGrid, type GridGroup, type GridLine } from './state.svelte.js';
-	import type { GridColumn } from './types.js';
+	import { useGrid, type GridGroup, type GridLine } from './state.svelte.js';
+	import type { CellRef, GridColumn } from './types.js';
 	import { createVirtualRows } from './virtual-rows.svelte.js';
 
 	let {
@@ -57,13 +65,14 @@
 		class: className,
 		'aria-label': ariaLabel,
 		rowMenu,
+		rowHref,
 		empty,
 		onscroll,
 		onpaste,
 		...restProps
 	}: TableProps<T> = $props();
 
-	const grid = useDataGrid<T>();
+	const grid = useGrid<T>();
 	const uid = $props.id();
 
 	// The checkbox column, and the header line. Over the header line the bands, when there are any.
@@ -75,45 +84,22 @@
 	const lines = $derived(grid.lines);
 	const levels = $derived(grid.grouping.length);
 	const banded = $derived(columns.some((c) => c.band));
+	const headRows = $derived(banded ? 2 : 1);
 	const head = $derived(HEADER + (banded ? BANDS : 0));
 	const totals = $derived(columns.some((c) => c.total));
 	const controller = createCellGridController();
 
 	// ── Columns ──────────────────────────────────────────────────────────────
 	let room = $state(0);
-	// A figure with its end cut off reads as a smaller one, so a column is never narrower than its
-	// largest total. A width you drag wins, and then the whole figure is in its tooltip.
-	const longest = $derived.by(() => {
-		const groups = [grid.all, ...grid.groups, ...grid.groups.flatMap((g) => g.children)];
-		return columns.flatMap((column) => {
-			if (!column.total) return [];
-			const texts = groups.map((g) => grid.text(g, column));
-			return [{ id: column.id, text: texts.reduce((a, b) => (b.length > a.length ? b : a)) }];
-		});
+	const widths = createColumnWidths<T>({
+		columns: () => columns,
+		room: () => Math.max(0, room - SELECT),
+		set: () => grid.widths,
+		totals: (column) =>
+			[grid.all, ...grid.groups, ...grid.groups.flatMap((g) => g.children)].map((g) =>
+				grid.text(g, column)
+			)
 	});
-	// Measured in the page. Until then, from the number of characters.
-	const measured: Record<string, number> = $state({});
-	const needed = $derived(
-		Object.fromEntries(longest.map(({ id, text }) => [id, measured[id] || text.length * 8]))
-	);
-	// On a phone the first column gives way, so a figure shows beside it.
-	const baseWidth = (c: GridColumn<T>) =>
-		grid.widths[c.id] ??
-		(c === columns[0] && room
-			? Math.min(columnWidth(c), Math.max(148, Math.round(room * 0.42)))
-			: Math.max(columnWidth(c), Math.ceil((needed[c.id] ?? 0) + 20)));
-	const base = $derived(columns.reduce((sum, c) => sum + baseWidth(c), 0));
-	// Spare width is shared out, so the columns fill the panel.
-	const stretch = $derived(Math.max(1, (room - SELECT) / base));
-	// Whole pixels; the last column takes what rounding leaves.
-	const widths = $derived.by(() => {
-		const out = columns.map((c) => Math.floor(baseWidth(c) * stretch));
-		const left = room - SELECT - out.reduce((sum, w) => sum + w, 0);
-		if (left > 0) out[out.length - 1] += left;
-		return Object.fromEntries(columns.map((c, i) => [c.id, out[i]]));
-	});
-	const widthOf = (c: GridColumn<T>) => widths[c.id];
-	const width = $derived(SELECT + columns.reduce((sum, c) => sum + widthOf(c), 0));
 
 	// Runs of neighbours with one band. A column moved out of its band shows the name again over it.
 	const bandsOf = (list: GridColumn<T>[]) => {
@@ -125,7 +111,7 @@
 		}
 		return out;
 	};
-	const columnsFor = (ids: string[]) => ids.flatMap((id) => columns.find((c) => c.id === id) ?? []);
+	const columnsFor = (ids: string[]) => ids.flatMap((id) => grid.column(id) ?? []);
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
 	let active = $state<GridCell | null>(null);
@@ -135,13 +121,22 @@
 		keep: () => active?.row ?? null
 	});
 
-	// The line travels with its place, so a row that is going away still knows what it was.
-	const drawn = $derived(
-		virtual.items.flatMap((item) => {
-			const line = lines[item.index];
-			return line ? [{ item, line }] : [];
-		})
-	);
+	// What is drawn. An entry stays the same object for as long as its row and place do, so a scroll
+	// draws the rows that came into view and leaves the others alone.
+	type Drawn = { index: number; gap: number; line: GridLine<T> };
+	let known: Record<string, Drawn> = {};
+	const drawn = $derived.by(() => {
+		const out: Drawn[] = [];
+		for (const { index, gap } of virtual.items) {
+			const line = lines[index];
+			if (!line) continue;
+			const old = known[line.key];
+			const same = old && old.line === line && old.index === index && old.gap === gap;
+			out.push(same ? old : { index, gap, line });
+		}
+		known = Object.fromEntries(out.map((d) => [d.line.key, d]));
+		return out;
+	});
 
 	// One bar per level for the place you are in, each stuck under the one above it, and pushed
 	// away by the next bar of its level.
@@ -166,27 +161,33 @@
 		if (grid.jumped && Math.abs(scrollTop - grid.jumped.top) > 1) grid.jumped = null;
 	}
 
-	let jumping = false;
+	// Heights that cover lines: the header and the stuck bars at the top, the total at the bottom.
+	const covered = $derived({ top: head + levels * row, bottom: totals ? row : 0 });
 
-	/** Scrolls only when a line is out of sight, and then no further than it takes: clear of the
-	    header and the stuck bars above, and of the total below. */
+	/** How far a line is out of sight: less than 0 above, more than 0 below, 0 when all of it shows. */
+	function outOfView(index: number) {
+		if (!ref) return 0;
+		const y = index * row + head - ref.scrollTop;
+		// A bar sticks itself, so only the header covers it.
+		const above = y - (lines[index]?.kind === 'group' ? head : covered.top);
+		const below = y + row + covered.bottom - ref.clientHeight;
+		const by = above < 0 ? above : Math.max(0, below);
+		// Less than a pixel is rounding, on a screen with a fraction of one.
+		return Math.abs(by) < 1 ? 0 : by;
+	}
+
+	/** Scrolls only when a line is out of sight, and then no further than it takes. */
 	function reveal(index: number) {
-		if (!ref) return;
-		const y = index * row;
-		const above = y - (lines[index]?.kind === 'group' ? 0 : levels * row);
-		const below = y + row * (totals ? 2 : 1) + head - ref.clientHeight;
-		if (ref.scrollTop > above) ref.scrollTop = above;
-		else if (ref.scrollTop < below) ref.scrollTop = below;
+		const by = outOfView(index);
+		if (ref && by) ref.scrollTop += by;
 	}
 
 	/** Scrolls a section to the top and puts the ring on its bar. */
 	function jump(key: string) {
 		const bar = grid.bars.find((b) => b.group.key === key);
 		if (!bar || !ref) return;
-		// The grid would scroll the bar just into view; a jump puts it at the top.
-		jumping = true;
+		// This scrolls the bar just into view; a jump puts it at the top.
 		controller.setActive({ row: bar.index, col: 0 });
-		jumping = false;
 		ref.scrollTop = bar.index * row;
 		grid.jumped = { key, top: ref.scrollTop };
 	}
@@ -197,14 +198,14 @@
 		if (ref) ref.scrollTop = (bar.index - bar.group.depth) * row;
 	}
 
-	/** Puts the ring on a line by its key: an edit may have sorted or moved it somewhere else. */
-	async function follow(key: string, columnId: string) {
+	/** Puts the ring on a cell by its line's key: an edit may have sorted or moved it somewhere else. */
+	async function follow({ rowId, columnId }: CellRef) {
 		await tick();
-		let at = lines.findIndex((l) => l.key === key);
+		let at = lines.findIndex((l) => l.key === rowId);
 		// It went into a closed section, so the bar of that one; or out of sight, so what took its place.
 		if (at < 0)
 			at = lines.findLastIndex(
-				(l) => l.kind === 'group' && l.rows.some((r) => grid.idOf(r) === key)
+				(l) => l.kind === 'group' && l.rows.some((r) => grid.idOf(r) === rowId)
 			);
 		if (at < 0) at = Math.min(active?.row ?? 0, lines.length - 1);
 		const col = columns.findIndex((c) => c.id === columnId);
@@ -218,15 +219,16 @@
 			const columnId = el.closest<HTMLElement>('[data-col]')?.dataset.col;
 			return rowId && columnId ? { rowId, columnId } : null;
 		},
-		focus: ({ rowId, columnId }) => follow(rowId, columnId)
+		focus: follow
 	});
 
 	/** Adds a row and opens its name, ready to type. */
 	async function add(group: GridGroup<T> | null) {
 		const id = grid.draft(group);
 		if (id === null) return;
-		await follow(id, columns[0].id);
-		if (columns[0].editable) editing = { rowId: id, columnId: columns[0].id, text: '' };
+		const title = { rowId: id, columnId: columns[0].id };
+		await follow(title);
+		if (columns[0].editable) editing = { ...title, text: '' };
 	}
 
 	$effect(() => {
@@ -278,68 +280,64 @@
 		else if (action === 'hide') grid.hidden = [...grid.hidden, id];
 		else {
 			const ids = columns.slice(1).map((c) => c.id);
-			const at = ids.indexOf(id);
-			const to = at + (action === 'left' ? -1 : 1);
-			if (!ids[to]) return;
-			[ids[at], ids[to]] = [ids[to], ids[at]];
-			grid.reorder(ids);
+			grid.reorder(moveBy(ids, id, action === 'left' ? -1 : 1));
 		}
 	}
 
 	// ── Editing ──────────────────────────────────────────────────────────────
-	let editing = $state<{ rowId: string; columnId: string; text: string } | null>(null);
-	let picking = $state.raw<{ rowId: string; columnId: string; anchor: HTMLElement } | null>(null);
-	let returnTo: { rowId: string; columnId: string } | null = null;
-	const pickingRow = $derived(
-		picking ? grid.rows.find((r) => grid.idOf(r) === picking?.rowId) : undefined
-	);
-	const pickingColumn = $derived(columns.find((c) => c.id === picking?.columnId));
+	let editing = $state<(CellRef & { text: string }) | null>(null);
+	let picking = $state.raw<(CellRef & { anchor: HTMLElement }) | null>(null);
+	const pickingRow = $derived(grid.rowOf(picking?.rowId));
+	const pickingColumn = $derived(grid.column(picking?.columnId));
 
-	/** Whether a click opens a list or a calendar, or switches it, instead of an input. */
-	const picks = (column: GridColumn<T>) =>
-		!!column.options || column.type === 'date' || column.type === 'boolean';
+	/** The address of a line's page. A new row has none until it has a name. */
+	const hrefOf = (line: GridLine<T>) =>
+		(line.kind === 'row' && !grid.isDraft(line.row) && rowHref?.(line.row)) || undefined;
+	/** Whether a click on a cell of a row with a page goes there: the title, and what cannot be edited. */
+	const links = (column: GridColumn<T>) => column === columns[0] || !column.editable;
 
-	function startEdit(row: T, column: GridColumn<T>, cell: HTMLElement, typed?: string) {
-		if (!column.editable) return;
+	/** Follows the row's link, as a click on the link itself would: a new tab with ⌘ or Ctrl. */
+	function openRow(cell: HTMLElement, { metaKey, ctrlKey }: MouseEvent | KeyboardEvent) {
+		cell
+			.closest('[role=row]')
+			?.querySelector('[data-row-link]')
+			?.dispatchEvent(
+				new MouseEvent('click', { bubbles: true, cancelable: true, metaKey, ctrlKey })
+			);
+	}
+
+	function startEdit(row: T, column: GridColumn<T>, anchor: HTMLElement, typed?: string) {
+		const editor = editorOf(column);
 		const at = { rowId: grid.idOf(row), columnId: column.id };
-		if (column.type === 'boolean') grid.edit([{ ...at, value: column.accessor(row) !== true }]);
-		else if (picks(column)) {
-			returnTo = at;
-			picking = { ...at, anchor: cell };
-		} else editing = { ...at, text: typed ?? editText(column, row) };
+		if (editor === 'switch') grid.edit([{ ...at, value: column.accessor(row) !== true }]);
+		else if (editor === 'text') editing = { ...at, text: typed ?? editText(column, row) };
+		else if (editor) picking = { ...at, anchor };
 	}
 
 	function finishEdit(keep: boolean, refocus = false) {
-		const edit = editing;
-		if (!edit) return;
+		if (!editing) return;
+		const { text, ...at } = editing;
 		editing = null;
-		const text = edit.text.trim();
 		// A new row nobody named goes away again.
-		if ((!keep || !text) && edit.columnId === columns[0].id && grid.dropDraft(edit.rowId)) {
+		if ((!keep || !text.trim()) && at.columnId === columns[0].id && grid.dropDraft(at.rowId)) {
 			if (active && refocus) controller.focusCell({ row: Math.max(0, active.row - 1), col: 0 });
 			return;
 		}
-		const column = columns.find((c) => c.id === edit.columnId);
-		const row = grid.rows.find((r) => grid.idOf(r) === edit.rowId);
-		if (keep && column && row && edit.text !== editText(column, row)) {
-			const { rowId, columnId } = edit;
-			const value = parseEdit(column, edit.text);
+		const column = grid.column(at.columnId);
+		const row = grid.rowOf(at.rowId);
+		// A row keeps a name: a blank one is a change of mind.
+		const blank = column === columns[0] && !text.trim();
+		if (keep && !blank && column && row && text !== editText(column, row)) {
+			const value = parseEdit(column, text);
+			const name = cellText(columns[0], row) || grid.noun.one;
 			// Letters in a number cell are a slip, not a zero.
-			if (value === null && text) grid.note = `“${text}” is not a number, so nothing changed`;
-			else {
-				const of = grid.text({ kind: 'row', key: rowId, depth: 0, row }, columns[0]);
-				grid.edit(
-					[{ rowId, columnId, value }],
-					`${column.header} of ${of || grid.noun.one} changed`
-				);
-			}
+			if (value === undefined) grid.note = `“${text.trim()}” is not a number, so nothing changed`;
+			else grid.edit([{ ...at, value }], `${column.header} of ${name} changed`);
 		}
-		if (refocus) follow(edit.rowId, edit.columnId);
+		if (refocus) follow(at);
 	}
 
 	function editorKeys(event: KeyboardEvent) {
-		event.stopPropagation();
-		if (caretKeys(event)) return;
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			finishEdit(false, true);
@@ -351,37 +349,38 @@
 			while (columns[at] && !columns[at].editable) at += step;
 			event.preventDefault();
 			finishEdit(true);
-			follow(rowId, columns[at]?.id ?? columnId);
+			follow({ rowId, columnId: columns[at]?.id ?? columnId });
 		}
 	}
 
-	function rowKeys(event: KeyboardEvent, row: T, column: GridColumn<T>) {
-		if (event.target !== event.currentTarget) return;
+	function rowKeys(event: KeyboardEvent, line: GridLine<T>, column: GridColumn<T>) {
+		if (event.target !== event.currentTarget || line.kind !== 'row') return;
+		const { row } = line;
 		const cell = event.currentTarget as HTMLElement;
 		const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
-		if (event.key === 'Enter' || event.key === 'F2') {
-			event.preventDefault();
-			startEdit(row, column, cell);
-		} else if (event.key === ' ' && plain && !event.shiftKey) {
-			event.preventDefault();
-			grid.pick([row]);
-		} else if (event.key.length === 1 && plain && column.editable && !picks(column)) {
-			event.preventDefault();
+		const editor = editorOf(column);
+		if (event.key === 'Enter' && links(column) && hrefOf(line)) openRow(cell, event);
+		else if (event.key === 'Enter' || event.key === 'F2') startEdit(row, column, cell);
+		else if (event.key === ' ' && plain && !event.shiftKey) {
+			// Space ticks the row, as its checkbox would. On an editable yes/no cell it flips the value.
+			if (editor === 'switch') startEdit(row, column, cell);
+			else grid.pick([row]);
+		} else if (event.key.length === 1 && plain && editor === 'text')
 			startEdit(row, column, cell, event.key);
-		} else if ((event.key === 'Backspace' || event.key === 'Delete') && column.editable) {
-			if (column.options || column.type === 'boolean' || column === columns[0]) return;
-			event.preventDefault();
-			grid.edit(
-				[{ rowId: grid.idOf(row), columnId: column.id, value: parseEdit(column, '') }],
-				`${column.header} cleared`
-			);
-		}
+		else if (event.key === 'Backspace' || event.key === 'Delete') {
+			// A row keeps a name, and one of the options.
+			if (column === columns[0] || (editor !== 'text' && editor !== 'calendar')) return;
+			const value = parseEdit(column, '') ?? null;
+			grid.edit([{ rowId: line.key, columnId: column.id, value }], `${column.header} cleared`);
+		} else return;
+		event.preventDefault();
 	}
 
 	function cellClick(event: MouseEvent, line: GridLine<T>, column: GridColumn<T>) {
-		if (event.shiftKey || event.metaKey || event.ctrlKey) return;
 		const cell = event.currentTarget as HTMLElement;
-		if (fromControl(event, cell)) return;
+		if (event.shiftKey || fromControl(event, cell)) return;
+		if (links(column) && hrefOf(line)) return openRow(cell, event);
+		if (event.metaKey || event.ctrlKey) return;
 		if (line.kind === 'group') grid.toggle(line);
 		else if (line.kind === 'row') {
 			// A second click on the cell closes its list.
@@ -395,21 +394,20 @@
 	function pasted(event: ClipboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
 		onpaste?.(event);
 		if (event.defaultPrevented || editing || !active || fromControl(event, null)) return;
-		const text = event.clipboardData?.getData('text/plain').replace(/\r?\n$/, '');
+		const text = event.clipboardData?.getData('text/plain');
 		if (!text) return;
 		event.preventDefault();
 		const rows = lines.slice(active.row).flatMap((l) => (l.kind === 'row' ? [l.row] : []));
 		const into = columns.slice(active.col);
-		const edits = text.split(/\r?\n/).flatMap((copied, r) =>
-			copied.split('\t').flatMap((raw, c) => {
+		const edits = textToCells(text).flatMap((cells, r) =>
+			cells.flatMap((copied, c) => {
 				const column = into[c];
-				if (!rows[r] || !column?.editable || column.type === 'boolean') return [];
-				const option = column.options?.find((o) =>
-					[o.value, o.label].some((v) => v?.toLowerCase() === raw.trim().toLowerCase())
-				);
-				if (column.options && !option) return [];
-				const value = option ? option.value : parseEdit(column, raw);
-				return value === null ? [] : [{ rowId: grid.idOf(rows[r]), columnId: column.id, value }];
+				if (!rows[r] || !column?.editable) return [];
+				const value = parseEdit(column, copied);
+				if (value === undefined) return [];
+				// A row keeps a name, and one of the options.
+				if (!copied.trim() && (column === columns[0] || column.options)) return [];
+				return [{ rowId: grid.idOf(rows[r]), columnId: column.id, value }];
 			})
 		);
 		if (edits.length)
@@ -424,10 +422,10 @@
 		return lines.map((line) => (line.kind === 'row' ? ++n : n));
 	});
 
-	const covered = () => ({
-		top: head + levels * row,
-		// The total, and the sideways scrollbar under it when there is one.
-		bottom: (totals ? row : 0) + (ref ? ref.offsetHeight - ref.clientHeight : 0)
+	const coveredNow = () => ({
+		top: covered.top,
+		// Also the sideways scrollbar under the total, when there is one.
+		bottom: covered.bottom + (ref ? ref.offsetHeight - ref.clientHeight : 0)
 	});
 
 	const dragSelect = createDragSelect({
@@ -441,11 +439,11 @@
 			grid.dragged = ids;
 		},
 		viewport: () => ref,
-		covered,
+		covered: coveredNow,
 		rowAt(y, from) {
 			if (!ref) return from;
 			const box = ref.getBoundingClientRect();
-			const { top, bottom } = covered();
+			const { top, bottom } = coveredNow();
 			const inside = Math.min(Math.max(y, box.top + top + 2), box.bottom - bottom - 2);
 			const line = Math.floor((inside - box.top - head - 1 + ref.scrollTop) / row);
 			const at = Math.min(Math.max(line, 0), lines.length - 1);
@@ -464,25 +462,10 @@
 	function aimMenu(event: MouseEvent) {
 		const el = event.target as Element;
 		const key = el.closest<HTMLElement>('[data-kind=row]')?.dataset.key;
-		const row = grid.rows.find((r) => grid.idOf(r) === key);
+		const row = grid.rowOf(key);
 		if (!row || el.closest('input')) return event.stopPropagation();
-		menuRows = grid.ticked.has(grid.idOf(row)) ? grid.selectedRows : [row];
-	}
-
-	function menuKey(event: KeyboardEvent) {
-		if (!((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
-		const el = event.target as HTMLElement;
-		if (!el.closest('[data-kind=row]') || el.closest('input')) return;
-		event.preventDefault();
-		const box = el.getBoundingClientRect();
-		el.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: box.left + 8,
-				clientY: box.bottom
-			})
-		);
+		// Only the ticked rows you can see: the menu says nothing of the others.
+		menuRows = grid.ticked.has(grid.idOf(row)) ? grid.selectedShown : [row];
 	}
 
 	/** Back to the ring. Its own row may be gone by then. Never scrolls: with the ring out of view the
@@ -491,21 +474,12 @@
 		await tick();
 		if (!ref) return;
 		const at = active && Math.min(active.row, lines.length - 1);
-		const y = (at ?? -1) * row - ref.scrollTop;
-		if (active && at !== null && at >= 0 && y >= 0 && y + head + row <= ref.clientHeight)
+		if (active && at !== null && at >= 0 && !outOfView(at))
 			controller.focusCell({ row: at, col: active.col });
 		else ref.focus({ preventScroll: true });
 	}
 
-	function focusEditor(input: HTMLInputElement) {
-		// The cell is in view already; Chrome would center it for being a pixel over the edge.
-		input.focus({ preventScroll: true });
-		input.setSelectionRange(input.value.length, input.value.length);
-	}
-
 	// ── Looks ────────────────────────────────────────────────────────────────
-	const mix = (token: string, share: number) =>
-		`color-mix(in oklab, var(--${token}) ${share}%, var(--background))`;
 	// Weight marks the section you are inside: an open outer bar is the strongest, a closed one is
 	// hardly there, so a page of closed sections reads as a table. Opaque, because the pinned column
 	// slides over the rest.
@@ -608,22 +582,21 @@
 {/snippet}
 
 {#snippet rowLines(across: GridColumn<T>[])}
-	{#each drawn as { item, line }, i (line.key)}
-		{@const before = drawn[i - 1]?.item}
-		{@const gap = item.start - (before ? before.start + before.size : 0)}
+	{#each drawn as { index, gap, line } (line.key)}
 		{#if gap > 0}<div aria-hidden="true" class="shrink-0" style:height="{gap}px"></div>{/if}
 		{@const under = line.kind === 'row' ? [line.row] : (groupOf(line)?.rows ?? [])}
+		{@const href = hrefOf(line)}
 		<div
 			role="row"
 			data-kind={line.kind}
 			data-key={line.key}
-			aria-rowindex={item.index + 2 + (banded ? 1 : 0)}
+			aria-rowindex={index + 1 + headRows}
 			aria-level={levels ? (line.kind === 'row' ? levels : line.depth) + 1 : undefined}
 			aria-expanded={line.kind === 'group' ? grid.isOpen(line) : undefined}
 			aria-selected={line.kind === 'row' ? grid.ticked.has(line.key) : undefined}
 			class="group/row flex shrink-0"
-			style="height: {row}px; --picked: {mix('primary', 4)}; --hover: {mix('foreground', 3)}"
-			onkeydowncapture={(event) => lineKeys(event, line, item.index)}
+			style:height="{row}px"
+			onkeydowncapture={(event) => lineKeys(event, line, index)}
 		>
 			<div
 				role="presentation"
@@ -636,7 +609,7 @@
 				)}
 				style:width="{SELECT}px"
 				onpointerdown={(event) =>
-					line.kind === 'row' && dragSelect.pointerdown(event, rowsUpTo[item.index] - 1)}
+					line.kind === 'row' && dragSelect.pointerdown(event, rowsUpTo[index] - 1)}
 				onclick={(event) => {
 					// The whole cell ticks, not only the small box.
 					if (!fromControl(event, event.currentTarget) && line.kind !== 'subtotal')
@@ -650,24 +623,22 @@
 					line.kind === 'row' && editing?.rowId === line.key && editing.columnId === column.id
 						? editing
 						: null}
-				{@const editable = line.kind === 'row' && column.editable}
+				{@const editor = line.kind === 'row' ? editorOf(column) : null}
+				{@const popup = editor === 'list' || editor === 'calendar'}
+				{@const link = href !== undefined && links(column)}
 				<CellGridCell
 					id="{line.key}|{column.id}"
-					row={item.index}
+					row={index}
 					col={c}
 					data-col={column.id}
 					aria-colindex={c + 2}
-					aria-readonly={line.kind === 'row' && !editable ? true : undefined}
-					aria-haspopup={editable && picks(column) && column.type !== 'boolean'
-						? column.options
-							? 'listbox'
-							: 'dialog'
-						: undefined}
-					aria-expanded={editable && picks(column) && column.type !== 'boolean'
+					aria-readonly={line.kind === 'row' && !editor ? true : undefined}
+					aria-haspopup={popup ? (editor === 'list' ? 'listbox' : 'dialog') : undefined}
+					aria-expanded={popup
 						? picking?.rowId === line.key && picking.columnId === column.id
 						: undefined}
 					data-editing={edit ? '' : undefined}
-					style="width: {widthOf(column)}px{c === 0
+					style="width: {widths.of(column)}px{c === 0
 						? `; left: ${SELECT}px; padding-left: ${8 + (line.kind === 'group' ? line.depth * 18 : 0)}px`
 						: ''}"
 					class={cn(
@@ -678,45 +649,65 @@
 							? 'cursor-pointer font-medium'
 							: 'border-r group-hover/row:bg-(--hover) group-aria-selected/row:bg-(--picked) last:border-r-0',
 						line.kind === 'subtotal' && 'font-medium text-muted-foreground',
-						// The cursor says what a click does: pick from a list, type, or nothing.
+						// The cursor says what a click does: go there or pick, type, or nothing.
 						line.kind !== 'group' &&
-							(!editable ? 'cursor-default' : picks(column) ? 'cursor-pointer' : 'cursor-text'),
+							(link || (editor && editor !== 'text')
+								? 'cursor-pointer'
+								: editor
+									? 'cursor-text'
+									: 'cursor-default'),
 						'data-selected:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]!',
 						'focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset data-active:ring-1 data-active:ring-primary data-active:ring-inset',
 						line.kind === 'row' && negative(line, column) && 'text-destructive'
 					)}
-					onkeydown={(event: KeyboardEvent) =>
-						line.kind === 'row' && rowKeys(event, line.row, column)}
+					onkeydown={(event: KeyboardEvent) => rowKeys(event, line, column)}
 					onclick={(event: MouseEvent) => cellClick(event, line, column)}
 				>
 					{#if line.kind === 'row'}
 						{#if grid.changed.rows.has(line.key)}
 							<span data-moved class="pointer-events-none absolute inset-0"></span>
 						{/if}
-						<Cell {column} row={line.row} />
+						{#if c === 0 && href}
+							<!-- The cell is the tab stop; Enter on it follows the link. -->
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller resolves it -->
+							<a
+								{href}
+								tabindex={-1}
+								draggable="false"
+								data-row-link
+								class="flex min-w-0 items-center gap-1.5 font-medium underline-offset-4 group-hover/cell:underline"
+							>
+								<Cell {column} row={line.row} />
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{:else}
+							<Cell {column} row={line.row} />
+						{/if}
 						{#if edit}
-							<form
-								class="absolute -top-px -left-px z-20 flex h-[calc(100%+2px)] w-max min-w-[calc(100%+2px)] cursor-text items-center rounded-sm border border-primary bg-background px-2 text-foreground"
-								onsubmit={(event) => {
-									event.preventDefault();
-									finishEdit(true, true);
+							<CellEditor
+								{column}
+								bind:value={edit.text}
+								aria-label="{column.header} for {name(line)}"
+								onSubmit={() => finishEdit(true, true)}
+								onkeydown={editorKeys}
+								onblur={() => finishEdit(true)}
+							/>
+						{:else if editor && link}
+							<!-- The cell goes to the row's page, so here the pencil is the way to edit. -->
+							<button
+								type="button"
+								tabindex={-1}
+								aria-label="Edit {column.header.toLowerCase()}"
+								title="Edit {column.header.toLowerCase()}"
+								class="absolute top-1/2 right-1 grid size-5.5 -translate-y-1/2 cursor-pointer place-content-center rounded-sm border bg-background text-muted-foreground opacity-0 group-hover/cell:opacity-100 hover:text-foreground pointer-coarse:opacity-100"
+								onclick={({ currentTarget }) => {
+									const cell = currentTarget.closest<HTMLElement>('[role=gridcell]');
+									if (cell) startEdit(line.row, column, cell);
 								}}
 							>
-								<input
-									bind:value={edit.text}
-									{@attach focusEditor}
-									{...inputAttrs(inputKind(column))}
-									placeholder={column.placeholder}
-									aria-label="{column.header} for {name(line)}"
-									class={cn(
-										'h-full w-full min-w-20 bg-transparent outline-none',
-										isNumeric(column) && 'text-right tabular-nums'
-									)}
-									onkeydown={editorKeys}
-									onblur={() => finishEdit(true)}
-								/>
-							</form>
-						{:else if editable}
+								<PencilIcon class="size-3" />
+							</button>
+						{:else if editor}
 							<!-- What a click does, on hover: a list, or typing. The whole cell takes the click. -->
 							<span
 								class={cn(
@@ -725,9 +716,8 @@
 								)}
 								aria-hidden="true"
 							>
-								{#if picks(column)}<ChevronDownIcon class="size-3" />{:else}<PencilIcon
-										class="size-3"
-									/>{/if}
+								{#if editor === 'text'}<PencilIcon class="size-3" />
+								{:else}<ChevronDownIcon class="size-3" />{/if}
 							</span>
 						{/if}
 					{:else if line.kind === 'group'}
@@ -759,11 +749,11 @@
 		onAction={(action, trigger) => headerAction(column, action, trigger)}
 	/>
 	<ColumnResizer
-		width={widthOf(column)}
+		width={widths.of(column)}
 		min={minWidthOf(column)}
 		label={column.header}
 		onResize={(px) => {
-			grid.widths = { ...grid.widths, [column.id]: px / stretch };
+			grid.widths = { ...grid.widths, [column.id]: widths.kept(column, px) };
 		}}
 		onReset={() => {
 			grid.widths = Object.fromEntries(
@@ -782,7 +772,7 @@
 			data-th={column.id}
 			aria-sort={ariaSort}
 			class="group/head sticky z-10 flex shrink-0 border-r border-b bg-background"
-			style="width: {widthOf(column)}px; left: {SELECT}px"
+			style="width: {widths.of(column)}px; left: {SELECT}px"
 		>
 			{@render headInner(column, false)}
 		</div>
@@ -791,7 +781,7 @@
 			value={column.id}
 			data-th={column.id}
 			aria-sort={ariaSort}
-			style="width: {widthOf(column)}px"
+			style="width: {widths.of(column)}px"
 			class={cn(
 				// Isolated, so its grip and resizer stay under the pinned header when it scrolls below.
 				'group/head relative isolate flex shrink-0 border-r border-b bg-background last:border-r-0',
@@ -813,7 +803,7 @@
 				<div
 					role="presentation"
 					class="sticky left-0 z-10 shrink-0 border-r bg-background"
-					style:width="{SELECT + widthOf(columns[0])}px"
+					style:width="{SELECT + widths.of(columns[0])}px"
 				></div>
 				{#each bandsOf(moving) as band (band.columns[0].id)}
 					<div
@@ -823,7 +813,7 @@
 							'flex shrink-0 items-center justify-center truncate',
 							band.name && 'border-r border-b font-medium text-foreground last:border-r-0'
 						)}
-						style:width="{band.columns.reduce((sum, c) => sum + widthOf(c), 0)}px"
+						style:width="{band.columns.reduce((sum, c) => sum + widths.of(c), 0)}px"
 					>
 						{band.name}
 					</div>
@@ -853,10 +843,11 @@
 	class={cn(
 		// No scroll anchoring: the spacer above the lines changes as you scroll, and the browser would
 		// add its height to the position again.
+		'[--hover:color-mix(in_oklab,var(--foreground)_3%,var(--background))] [--picked:color-mix(in_oklab,var(--primary)_4%,var(--background))]',
 		'relative isolate max-h-[80svh] min-h-0 flex-1 [scrollbar-width:thin] overflow-auto rounded-md border text-[13px] outline-none [overflow-anchor:none] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none data-drag-selecting:[&_*]:cursor-ns-resize',
 		className
 	)}
-	style:scroll-padding="{head + levels * row - 2}px 0 {row - 2}px {SELECT + widthOf(columns[0])}px"
+	style:scroll-padding="{covered.top - 2}px 0 {row - 2}px {SELECT + widths.of(columns[0])}px"
 	{...restProps}
 	onscroll={scrolled}
 	onpaste={pasted}
@@ -864,159 +855,173 @@
 	<p id="{uid}-move" class="sr-only">
 		Press Space to pick up the column, the arrow keys to move it, and Space again to drop it.
 	</p>
-	<!-- The longest figure of each column, measured here for its width. -->
-	<div class="invisible absolute h-0 overflow-hidden font-semibold tabular-nums" aria-hidden="true">
-		{#each longest as { id, text } (id)}
-			<span class="absolute whitespace-nowrap" bind:offsetWidth={measured[id]}>{text}</span>
-		{/each}
-	</div>
-	<CellGrid
-		rows={lines.length}
-		pinned={1}
-		pageSize={10}
-		order={columns.slice(1).map((c) => c.id)}
-		onOrderChange={(ids) => grid.reorder(ids)}
-		label={(id: string) => columns.find((c) => c.id === id)?.header}
-		onBoundsChange={(next: CellBounds | null) => (grid.bounds = next)}
-		cellText={(cell: GridCell) => grid.text(lines[cell.row], columns[cell.col])}
-		reveal={(cell: GridCell) => jumping || reveal(cell.row)}
-		onActiveChange={(cell: GridCell | null) => (active = cell)}
-		{controller}
-		tree={levels > 0}
-		aria-label={ariaLabel}
-		aria-rowcount={lines.length + 1 + (banded ? 1 : 0) + (totals ? 1 : 0)}
-		aria-colcount={columns.length + 1}
-		style="width: {width}px"
-		class="flex min-h-full min-w-full flex-col"
-	>
-		{#snippet children(state)}
-			<!-- While a column is dragged, its cells go with it. -->
-			{@const across = [columns[0], ...columnsFor(state.order)]}
-			{@render header(state.order, state.grabbed)}
-			<!-- The sections you are in, while their own bars are scrolled away. A copy for the eye:
+	<!-- Nothing to draw while the columns are still to come. -->
+	{#if columns.length}
+		<!-- The longest figure of each column, measured here for its width. -->
+		<div
+			class="invisible absolute h-0 overflow-hidden font-semibold tabular-nums"
+			aria-hidden="true"
+		>
+			{#each widths.longest as { id, text } (id)}
+				<span class="absolute whitespace-nowrap" bind:offsetWidth={widths.measured[id]}>
+					{text}
+				</span>
+			{/each}
+		</div>
+		<CellGrid
+			rows={lines.length}
+			pinned={1}
+			pageSize={10}
+			order={columns.slice(1).map((c) => c.id)}
+			onOrderChange={(ids) => grid.reorder(ids)}
+			label={(id: string) => grid.column(id)?.header}
+			onBoundsChange={(next: CellBounds | null) => (grid.bounds = next)}
+			cellText={(cell: GridCell) => grid.text(lines[cell.row], columns[cell.col])}
+			reveal={(cell: GridCell) => reveal(cell.row)}
+			onActiveChange={(cell: GridCell | null) => (active = cell)}
+			{controller}
+			tree={levels > 0}
+			aria-label={ariaLabel}
+			aria-rowcount={lines.length + headRows + (totals ? 1 : 0)}
+			aria-colcount={columns.length + 1}
+			style="width: {SELECT + widths.total}px"
+			class="flex min-h-full min-w-full flex-col"
+		>
+			{#snippet children(state)}
+				<!-- While a column is dragged, its cells go with it. -->
+				{@const across = [columns[0], ...columnsFor(state.order)]}
+				{@render header(state.order, state.grabbed)}
+				<!-- The sections you are in, while their own bars are scrolled away. A copy for the eye:
 		     the real bars keep the keyboard and the screen reader. -->
-			<div class="sticky z-20 h-0" style:top="{head}px" aria-hidden="true">
-				{#each stuck as bar (bar.group.depth)}
-					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-					<div
-						class="absolute inset-x-0 flex cursor-pointer font-medium"
-						style="top: {bar.group.depth * row}px; height: {row}px; z-index: {levels -
-							bar.group.depth}; transform: translateY({bar.push}px)"
-						onclick={(event) => fromControl(event, null) || toggleStuck(bar)}
-					>
+				<div class="sticky z-20 h-0" style:top="{head}px" aria-hidden="true">
+					{#each stuck as bar (bar.group.depth)}
+						{@const group = bar.group}
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 						<div
-							class={cn(
-								'sticky left-0 z-10 grid shrink-0 place-content-center border-b',
-								barFill(bar.group)
-							)}
-							style:width="{SELECT}px"
+							class="absolute inset-x-0 flex cursor-pointer font-medium"
+							style="top: {group.depth * row}px; height: {row}px; z-index: {levels -
+								group.depth}; transform: translateY({bar.push}px)"
+							onclick={(event) => fromControl(event, null) || toggleStuck(bar)}
 						>
-							{@render pick(bar.group.rows, bar.group.label)}
-						</div>
-						{#each across as column, c (column.id)}
 							<div
 								class={cn(
-									'flex shrink-0 items-center gap-1.5 border-b px-2 whitespace-nowrap',
-									barFill(bar.group),
-									c === 0 && 'sticky z-10'
+									'sticky left-0 z-10 grid shrink-0 place-content-center border-b',
+									barFill(group)
 								)}
-								style="width: {widthOf(column)}px{c === 0
-									? `; left: ${SELECT}px; padding-left: ${8 + bar.group.depth * 18}px`
-									: ''}"
+								style:width="{SELECT}px"
 							>
-								{#if c === 0}{@render barTitle(bar.group, () => toggleStuck(bar))}
-								{:else}{@render barCell(bar.group, column)}{/if}
+								{@render pick(group.rows, group.label)}
 							</div>
-						{/each}
-					</div>
-				{/each}
-			</div>
-
-			<!-- Lines -->
-			{#if lines.length === 0}
-				<div role="row">
-					<div role="gridcell" class="sticky left-0 w-fit px-4 py-10">
-						{#if empty}{@render empty()}
-						{:else if grid.narrowed}
-							<p class="font-medium">No {grid.noun.many} match</p>
-							<p class="text-muted-foreground">Change the search or the filters to see some.</p>
-							<Button variant="outline" size="sm" class="mt-3" onclick={() => grid.showAll()}>
-								Clear both
-							</Button>
-						{:else}
-							<p class="font-medium">No {grid.noun.many} yet</p>
-						{/if}
-					</div>
-				</div>
-			{/if}
-			{#if rowMenu}
-				<ContextMenu.Root
-					onOpenChangeComplete={(open) => {
-						if (!open) menuRows = [];
-					}}
-				>
-					<ContextMenu.Trigger>
-						<div
-							role="presentation"
-							class="contents"
-							oncontextmenucapture={aimMenu}
-							onkeydowncapture={menuKey}
-						>
-							{@render rowLines(across)}
-						</div>
-					</ContextMenu.Trigger>
-					<ContextMenu.Content
-						class="min-w-48"
-						onCloseAutoFocus={(event) => {
-							event.preventDefault();
-							refocus();
-						}}
-					>
-						{#if menuRows.length}{@render rowMenu(menuRows)}{/if}
-					</ContextMenu.Content>
-				</ContextMenu.Root>
-			{:else}
-				{@render rowLines(across)}
-			{/if}
-			{#if virtual.bottom > 0}
-				<div aria-hidden="true" class="shrink-0" style:height="{virtual.bottom}px"></div>
-			{/if}
-
-			{#if totals}
-				<!-- Every row that shows, added up. Held at the bottom even when the rows end above it. -->
-				<div
-					role="row"
-					aria-rowindex={lines.length + 2 + (banded ? 1 : 0)}
-					class="sticky bottom-0 z-30 mt-auto flex shrink-0 bg-background font-semibold"
-					style:height="{row}px"
-				>
-					<div
-						role="gridcell"
-						class="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-t border-r bg-background px-2"
-						style="width: {SELECT + widthOf(columns[0])}px; padding-left: {SELECT + 8}px"
-					>
-						Total
-						<span class="font-normal text-muted-foreground tabular-nums">
-							{grid.filtered.length}
-						</span>
-					</div>
-					{#each across.slice(1) as column (column.id)}
-						<div
-							role="gridcell"
-							class="flex shrink-0 items-center border-t border-r px-2 last:border-r-0"
-							style:width="{widthOf(column)}px"
-						>
-							{#if column.total}{@render figure(grid.all, column)}{/if}
+							{#each across as column, c (column.id)}
+								<div
+									class={cn(
+										'flex shrink-0 items-center gap-1.5 border-b px-2 whitespace-nowrap',
+										barFill(group),
+										c === 0 && 'sticky z-10'
+									)}
+									style="width: {widths.of(column)}px{c === 0
+										? `; left: ${SELECT}px; padding-left: ${8 + group.depth * 18}px`
+										: ''}"
+								>
+									{#if c === 0}{@render barTitle(group, () => toggleStuck(bar))}
+									{:else}{@render barCell(group, column)}{/if}
+								</div>
+							{/each}
 						</div>
 					{/each}
 				</div>
-			{/if}
-		{/snippet}
-	</CellGrid>
+
+				<!-- Lines -->
+				{#if lines.length === 0}
+					<div role="row">
+						<div role="gridcell" class="sticky left-0 w-fit px-4 py-10">
+							{#if empty}{@render empty()}
+							{:else if grid.narrowed}
+								<p class="font-medium">No {grid.noun.many} match</p>
+								<p class="text-muted-foreground">Change the search or the filters to see some.</p>
+								<Button
+									variant="outline"
+									size="sm"
+									class="mt-3"
+									onclick={() => grid.clearFilters()}
+								>
+									Clear both
+								</Button>
+							{:else}
+								<p class="font-medium">No {grid.noun.many} yet</p>
+							{/if}
+						</div>
+					</div>
+				{/if}
+				{#if rowMenu}
+					<ContextMenu.Root
+						onOpenChangeComplete={(open) => {
+							if (!open) menuRows = [];
+						}}
+					>
+						<ContextMenu.Trigger>
+							<div
+								role="presentation"
+								class="contents"
+								oncontextmenucapture={aimMenu}
+								onkeydowncapture={(event) => menuKey(event, '[data-kind=row]')}
+							>
+								{@render rowLines(across)}
+							</div>
+						</ContextMenu.Trigger>
+						<ContextMenu.Content
+							class="min-w-48"
+							onCloseAutoFocus={(event) => {
+								event.preventDefault();
+								refocus();
+							}}
+						>
+							{#if menuRows.length}{@render rowMenu(menuRows)}{/if}
+						</ContextMenu.Content>
+					</ContextMenu.Root>
+				{:else}
+					{@render rowLines(across)}
+				{/if}
+				{#if virtual.bottom > 0}
+					<div aria-hidden="true" class="shrink-0" style:height="{virtual.bottom}px"></div>
+				{/if}
+
+				{#if totals}
+					<!-- Every row that shows, added up. Held at the bottom even when the rows end above it. -->
+					<div
+						role="row"
+						aria-rowindex={lines.length + 1 + headRows}
+						class="sticky bottom-0 z-30 mt-auto flex shrink-0 bg-background font-semibold"
+						style:height="{row}px"
+					>
+						<div
+							role="gridcell"
+							class="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-t border-r bg-background px-2"
+							style="width: {SELECT + widths.of(columns[0])}px; padding-left: {SELECT + 8}px"
+						>
+							Total
+							<span class="font-normal text-muted-foreground tabular-nums">
+								{grid.filtered.length.toLocaleString('en-US')}
+							</span>
+						</div>
+						{#each across.slice(1) as column (column.id)}
+							<div
+								role="gridcell"
+								class="flex shrink-0 items-center border-t border-r px-2 last:border-r-0"
+								style:width="{widths.of(column)}px"
+							>
+								{#if column.total}{@render figure(grid.all, column)}{/if}
+							</div>
+						{/each}
+					</div>
+				{/if}
+			{/snippet}
+		</CellGrid>
+	{/if}
 </div>
 
 <CellPicker
-	anchor={picking?.anchor ?? null}
+	open={picking}
 	column={pickingColumn}
 	value={pickingColumn && pickingRow ? pickingColumn.accessor(pickingRow) : null}
 	onPick={(value) => {
@@ -1024,14 +1029,14 @@
 		const column = pickingColumn;
 		picking = null;
 		if (!at || !column) return;
-		const label = column.options?.find((o) => o.value === value)?.label ?? value;
+		const { rowId, columnId } = at;
 		grid.edit(
-			[{ rowId: at.rowId, columnId: at.columnId, value }],
-			`${column.header} set to ${label}`
+			[{ rowId, columnId, value }],
+			`${column.header} set to ${optionLabel(column, value)}`
 		);
 	}}
 	onClose={() => (picking = null)}
-	onReturn={() => returnTo && follow(returnTo.rowId, returnTo.columnId)}
+	onReturn={follow}
 />
 
 <style>

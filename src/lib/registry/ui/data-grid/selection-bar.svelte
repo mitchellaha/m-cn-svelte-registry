@@ -7,9 +7,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';
-	import Chip from './chip.svelte';
-	import { chipVariant } from './logic.js';
-	import { useDataGrid } from './state.svelte.js';
+	import OptionChip from './option-chip.svelte';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -21,11 +20,14 @@
 		children?: Snippet;
 	} = $props();
 
-	const grid = useDataGrid();
-	const size = $derived(grid.ticked.size);
+	const grid = useGrid();
+	const rows = $derived(grid.selectedRows);
+	const ids = $derived(rows.map(grid.idOf));
+	// Hidden by the search or a filter. They stay ticked, so the bar says how many.
+	const hidden = $derived(rows.length - grid.selectedShown.length);
 </script>
 
-{#if size}
+{#if rows.length}
 	<div
 		bind:this={ref}
 		role="toolbar"
@@ -38,10 +40,8 @@
 		{...restProps}
 	>
 		<span class="px-2 text-xs whitespace-nowrap tabular-nums">
-			{size.toLocaleString('en-US')} selected{#if grid.selectedHidden}<span
-					class="text-muted-foreground"
-				>
-					, {grid.selectedHidden.toLocaleString('en-US')} hidden
+			{rows.length.toLocaleString('en-US')} selected{#if hidden}<span class="text-muted-foreground">
+					, {hidden.toLocaleString('en-US')} hidden
 				</span>{/if}
 		</span>
 		{#each grid.settable as column (column.id)}
@@ -55,20 +55,8 @@
 					<DropdownMenu.Group>
 						<DropdownMenu.Label>Set {column.header.toLowerCase()} to</DropdownMenu.Label>
 						{#each column.options ?? [] as option (option.value)}
-							<DropdownMenu.Item
-								onSelect={() =>
-									grid.setAll(
-										[...grid.ticked],
-										column.id,
-										option.value,
-										option.label ?? option.value
-									)}
-							>
-								<Chip
-									variant={chipVariant(column)}
-									label={option.label ?? option.value}
-									tone={option.tone}
-								/>
+							<DropdownMenu.Item onSelect={() => grid.setAll(ids, column.id, option.value)}>
+								<OptionChip {column} {option} />
 							</DropdownMenu.Item>
 						{/each}
 					</DropdownMenu.Group>
@@ -83,8 +71,8 @@
 				aria-label="Remove selected {grid.noun.many}"
 				title="Remove"
 				onclick={() => {
-					grid.remove([...grid.ticked]);
-					grid.table?.refocus();
+					grid.remove(ids);
+					grid.refocus();
 				}}
 			>
 				<TrashIcon />
@@ -98,7 +86,7 @@
 			onclick={() => {
 				grid.selection = [];
 				// The bar goes away, and the focus with it.
-				grid.table?.refocus();
+				grid.refocus();
 			}}
 		>
 			<XIcon />

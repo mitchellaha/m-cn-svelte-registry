@@ -22,13 +22,6 @@ export type GridColumn<T> = {
 	icon?: Component<{ class?: string }>;
 	/** Pixels. Defaults to 150. The user can drag it wider or narrower (see `widths`). */
 	width?: number;
-	/**
-	 * Record Table only; a Data Grid shares the spare width out between its columns.
-	 * Takes the width left over when the columns are narrower than the table, so no blank space
-	 * shows at the right. Give it to the column with long, varying text (a description, a list of
-	 * tags). The first such column that shows grows; once the user resizes it, it keeps that width.
-	 */
-	grow?: boolean;
 	/** Pixels: the narrowest the user can drag it. Defaults to 60. */
 	minWidth?: number;
 	/**
@@ -56,24 +49,22 @@ export type GridColumn<T> = {
 	headerAddon?: Snippet;
 	/** Extra items at the end of the column menu. Use `DropdownMenu.Item`. */
 	menuItems?: Snippet;
-	/** Record Table: the footer figure this column starts with. The user can change it from the footer. */
-	aggregate?: Aggregate;
 	/** Choices of a tag or person column, with the dot colour of each tag. */
 	options?: ColumnOption[];
 	/** Formats numbers in cells and in the footer. Defaults by type. */
 	format?: (value: number) => string;
 	/** ISO 4217 code of a currency column. Defaults to USD. */
 	currency?: string;
-	/** Data Grid: the header band it sits under. Neighbours with the same one share it. */
+	/** The header band it sits under. Neighbours with the same one share it. */
 	band?: string;
-	/** Data Grid: rows can be sectioned by this column. */
+	/** Rows can be sectioned by this column. */
 	groupable?: boolean;
-	/** Data Grid: what a section and the last line show for it. */
+	/** What a section and the last line show for it. */
 	total?: ColumnTotal<T>;
-	/** Data Grid: a few words for a section, where there is no figure to add up. */
+	/** A few words for a section, where there is no figure to add up. */
 	summary?: (rows: T[]) => string;
 	/**
-	 * Data Grid: the row with a new value for this column. Defaults to setting the key named by `id`.
+	 * The row with a new value for this column. Defaults to setting the key named by `id`.
 	 * Use it when the value lives elsewhere in the row, or brings others with it.
 	 */
 	write?: (row: T, value: CellValue) => T;
@@ -128,12 +119,6 @@ export type ColumnFilter = {
 
 export type CellRef = { rowId: string; columnId: string };
 
-/** What a row menu applies to: the row under the pointer, or the whole selection when it is part of it. */
-export type RowMenuTarget = { rowId: string; rowIds: string[]; columnId: string | null };
-
-/** Keyed `${rowId}:${columnId}`. Shows a dot while saving and a check mark once saved. */
-export type CellStatus = Record<string, 'saving' | 'saved' | undefined>;
-
 /** A named way to look at the rows. Picking one sets sort, filters and columns, and the density if it names one. The search text stays. */
 export type GridView = {
 	id: string;
@@ -143,10 +128,10 @@ export type GridView = {
 	hidden?: string[];
 	order?: string[];
 	density?: Density;
-	/** Data Grid: ids of the columns the rows are sectioned by, outermost first. */
+	/** Ids of the columns the rows are sectioned by, outermost first. */
 	grouping?: string[];
-	/** Data Grid: how deep the sections open. 1 is the outermost only. Unset, all are open. */
+	/** How deep the sections open. 1 is the outermost only. Unset, all are open. */
 	level?: number;
-	/** Data Grid: order the sections by the sorted figure too. */
+	/** Order the sections by the sorted figure too. */
 	sortGroups?: boolean;
 };

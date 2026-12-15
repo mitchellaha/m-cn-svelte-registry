@@ -4,7 +4,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { WithElementRef } from '#lib/utils.js';
 	import type { Density } from './data-grid.js';
-	import type { DataGridState, GridChange } from './state.svelte.js';
+	import type { DataGridApi, GridChange } from './state.svelte.js';
 	import type { ColumnFilter, GridColumn, SortState } from './types.js';
 
 	export type DataGridProps<T> = WithElementRef<
@@ -53,7 +53,7 @@
 		 * it from here. Return false to refuse it.
 		 */
 		onChange?: (change: GridChange<T>) => boolean | void;
-		children?: Snippet<[DataGridState<T>]>;
+		children?: Snippet<[DataGridApi<T>]>;
 	};
 </script>
 
@@ -214,4 +214,10 @@
 	{@render children?.(grid)}
 </div>
 
-<FilterPopup />
+<FilterPopup
+	bind:open={grid.filtering}
+	bind:filters={grid.filters}
+	{columns}
+	{rows}
+	searched={grid.searched}
+/>

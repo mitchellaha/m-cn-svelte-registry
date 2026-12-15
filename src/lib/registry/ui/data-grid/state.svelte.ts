@@ -1,26 +1,26 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are built and read in one pass */
 import type { CellBounds } from '@ui-sdk/core';
 import { createContext, untrack } from 'svelte';
-import type { Density } from './data-grid.js';
+import { ROW_HEIGHT, type Density } from './data-grid.js';
 import {
 	cellText,
+	figuresOf,
 	filterRows,
 	formatNumber,
+	fullOrder,
+	isEmpty,
 	isLive,
-	searchRows,
+	isNumeric,
+	openedFilter,
+	optionLabel,
+	reorderShown,
 	sortRows,
 	toCsv,
 	totalOf,
-	viewMatches
+	viewMatches,
+	type OpenFilter
 } from './logic.js';
-import type {
-	CellValue,
-	ColumnFilter,
-	FilterOperator,
-	GridColumn,
-	GridView,
-	SortState
-} from './types.js';
+import type { CellValue, CellRef, ColumnFilter, GridColumn, GridView, SortState } from './types.js';
 
 /** A section: the rows that hold one value, or the ones inside another section that do. */
 export type GridGroup<T> = {
@@ -39,11 +39,11 @@ export type GridGroup<T> = {
 	within: Record<string, string>;
 };
 
+type RowLine<T> = { kind: 'row'; key: string; row: T };
+
 /** One line of the table. */
 export type GridLine<T> =
-	| GridGroup<T>
-	| { kind: 'row'; key: string; depth: number; row: T }
-	| { kind: 'subtotal'; key: string; depth: number; group: GridGroup<T> };
+	GridGroup<T> | RowLine<T> | { kind: 'subtotal'; key: string; depth: number; group: GridGroup<T> };
 
 export type CellEdit = { rowId: string; columnId: string; value: CellValue };
 
@@ -61,17 +61,13 @@ export type GridChange<T> = {
 };
 
 /** The block of cells that is selected, and its sum when every one is a figure that adds up. */
-export type CellBlock = { cells: number; sum?: string; average?: string };
+export type CellBlock = { cells: number; figures?: { sum: string; average: string } };
 
 /** What the Table does for the parts around it. */
 export type TableHandle<T> = {
-	/** Scrolls a section to the top. */
 	jump: (key: string) => void;
-	/** Adds a row and opens its first cell. */
 	add: (group: GridGroup<T> | null) => void;
-	/** Puts the focus on a cell, by its row. */
-	focus: (rowId: string, columnId: string) => void;
-	/** Gives the focus back to the cell that had it last, for a control that goes away when used. */
+	focus: (cell: CellRef) => void;
 	refocus: () => void;
 };
 
@@ -102,9 +98,12 @@ export type GridSource<T> = {
 	readonly onChange: ((change: GridChange<T>) => boolean | void) | undefined;
 };
 
+/** Which sections are open: to a depth, but for the ones opened or closed by hand. `for` is the grouping it was for, so another one starts from its own default. */
+type Opened = { for: string; depth: number; toggled: Record<string, boolean> };
+
 const NONE: ReadonlySet<string> = new Set();
 
-/** What the parts inside `DataGrid.Root` share. Also passed to its `children`, for parts of your own. */
+/** What the parts inside `DataGrid.Root` share. Parts of your own get `DataGridApi`. */
 export class DataGridState<T> {
 	readonly #source: GridSource<T>;
 
@@ -175,25 +174,26 @@ export class DataGridState<T> {
 		this.#first = null;
 		this.#source.sort = sort;
 	}
+	// A saved view may name a column that is gone.
+	readonly #grouping = $derived.by(() => this.#source.grouping.filter((id) => this.column(id)));
 	/** Ids of the columns the rows are sectioned by, outermost first. */
 	get grouping() {
-		return this.#source.grouping;
+		return this.#grouping;
 	}
 	set grouping(ids) {
 		this.#source.grouping = ids;
 	}
 
 	// ── Columns ──────────────────────────────────────────────────────────────
+	readonly #byId = $derived.by(() => new Map(this.columns.map((c) => [c.id, c])));
+	column = (id: string | undefined) => (id === undefined ? undefined : this.#byId.get(id));
+
+	readonly #order = $derived.by(() => fullOrder(this.columns, this.#source.order));
 	/** Every column in display order. The first is fixed; one that `order` leaves out comes last. */
-	readonly arranged = $derived.by(() => {
-		const [title, ...rest] = this.columns;
-		const order = this.#source.order ?? [];
-		const place = (c: GridColumn<T>) => {
-			const at = order.indexOf(c.id);
-			return at < 0 ? order.length : at;
-		};
-		return [title, ...rest.toSorted((a, b) => place(a) - place(b))];
-	});
+	readonly arranged = $derived.by(() => [
+		...this.columns.slice(0, 1),
+		...this.#order.flatMap((id) => this.column(id) ?? [])
+	]);
 
 	/**
 	 * The columns that show. A section's bar already says what it is by, so that column stays only
@@ -208,10 +208,7 @@ export class DataGridState<T> {
 
 	/** A new order for the columns that show. Hidden ones keep their place. */
 	reorder(ids: string[]) {
-		const queue = [...ids];
-		this.#source.order = this.arranged
-			.slice(1)
-			.map((c) => (ids.includes(c.id) ? (queue.shift() ?? c.id) : c.id));
+		this.#source.order = reorderShown(this.#order, ids);
 	}
 
 	/** For `DisplayMenu`: the columns it lists, and the ids of those that show. */
@@ -230,17 +227,44 @@ export class DataGridState<T> {
 	}
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
+	// A new row nobody has named yet. It shows, but it is not among your rows until it has a name.
+	#draft = $state.raw<T | null>(null);
 	// A row just added, held first until the next sort, so it does not jump while you fill it in.
 	#first = $state<string | null>(null);
 
+	isDraft = (row: T) => row === this.#draft;
+	/** The row with an id, the new one included. */
+	rowOf = (id: string | undefined) => {
+		if (this.#draft !== null && this.idOf(this.#draft) === id) return this.#draft;
+		return this.rows.find((r) => this.idOf(r) === id);
+	};
+
+	/** A search is on: every section is open, to show each match. */
+	get searching() {
+		return this.query.trim() !== '';
+	}
 	readonly narrowed = $derived.by(
-		() => this.query.trim() !== '' || this.filters.some((f) => isLive(f))
+		() => this.searching || this.filters.some((f) => this.column(f.columnId) && isLive(f))
 	);
-	readonly searched = $derived.by(() => searchRows(this.rows, this.columns, this.query));
+	// What each row says, once for a whole search: formatting it again for every key typed is slow.
+	readonly #texts = $derived.by(() =>
+		this.rows.map((row) =>
+			this.columns
+				.map((c) => cellText(c, row))
+				.join('\n')
+				.toLowerCase()
+		)
+	);
+	readonly searched = $derived.by(() => {
+		if (!this.searching) return this.rows;
+		const needle = this.query.trim().toLowerCase();
+		return this.rows.filter((_, i) => this.#texts[i].includes(needle));
+	});
 	/** The rows the search and the filters let through. */
 	readonly filtered = $derived.by(() => filterRows(this.searched, this.columns, this.filters));
 	readonly sorted = $derived.by(() => {
 		const rows = sortRows(this.filtered, this.columns, this.sort);
+		if (this.#draft !== null) return [this.#draft, ...rows];
 		const first = this.#first === null ? undefined : rows.find((r) => this.idOf(r) === this.#first);
 		return first ? [first, ...rows.filter((r) => r !== first)] : rows;
 	});
@@ -265,7 +289,7 @@ export class DataGridState<T> {
 	}
 
 	#split(rows: T[], depth: number, path: string, around: Record<string, string>): GridGroup<T>[] {
-		const column = this.columns.find((c) => c.id === this.grouping[depth]);
+		const column = this.column(this.grouping[depth]);
 		if (!column) return [];
 		const buckets = new Map<string, T[]>();
 		// With options there is a section for each, so there is always somewhere to move a row to.
@@ -281,7 +305,7 @@ export class DataGridState<T> {
 			const key = `${path}${column.id}:${value}`;
 			const label = members.length
 				? cellText(column, members[0]) || 'None'
-				: (column.options?.find((o) => o.value === value)?.label ?? value);
+				: optionLabel(column, value);
 			const within = { ...around, [column.id]: value };
 			const group = this.#group(key, depth, column, value, label, members, within);
 			group.children = this.#split(members, depth + 1, `${key}/`, within);
@@ -290,41 +314,43 @@ export class DataGridState<T> {
 		return this.#orderGroups(groups, column);
 	}
 
-	// By the sorted figure when asked to; else by the order of the options of a tag, or by name.
+	// By the sorted figure when asked to; else tags in the order of their options, dates and numbers
+	// by value and the rest by name. The one without a value comes last.
 	#orderGroups(groups: GridGroup<T>[], column: GridColumn<T>) {
-		const by =
-			this.sortGroups && this.sort && this.columns.find((c) => c.id === this.sort?.columnId);
-		if (by && by.total) {
+		const by = this.sortGroups ? this.column(this.sort?.columnId) : undefined;
+		if (by?.total) {
 			const sign = this.sort?.direction === 'desc' ? -1 : 1;
 			return groups.sort((a, b) => sign * ((a.totals[by.id] ?? 0) - (b.totals[by.id] ?? 0)));
 		}
-		const place = (g: GridGroup<T>) => {
-			const at = column.type === 'tag' ? column.options?.findIndex((o) => o.value === g.value) : 0;
-			return at === undefined || at < 0 ? Infinity : at;
-		};
-		return groups.sort(
-			(a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)) || a.label.localeCompare(b.label)
-		);
+		const sorted = (groups: GridGroup<T>[], key: (g: GridGroup<T>) => CellValue) =>
+			sortRows(
+				groups,
+				[{ id: 'key', header: '', type: column.type, accessor: (g) => (g.value ? key(g) : null) }],
+				{ columnId: 'key', direction: 'asc' }
+			);
+		const { options } = column;
+		if (!options && (isNumeric(column) || column.type === 'date'))
+			return sorted(groups, (g) => column.accessor(g.rows[0]));
+		const named = sorted(groups, (g) => g.label);
+		if (!options || column.type !== 'tag') return named;
+		const place = (g: GridGroup<T>) => options.findIndex((o) => o.value === g.value);
+		return sorted(named, (g) => (place(g) < 0 ? options.length : place(g)));
 	}
 
 	/** The keys of the sections a row sits in, outermost first. */
 	#pathOf(row: T) {
 		let path = '';
 		return this.grouping.map((id) => {
-			const column = this.columns.find((c) => c.id === id);
-			const key = `${path}${id}:${String(column?.accessor(row) ?? '')}`;
+			const key = `${path}${id}:${String(this.column(id)?.accessor(row) ?? '')}`;
 			path = `${key}/`;
 			return key;
 		});
 	}
 
 	// ── Opening and closing ──────────────────────────────────────────────────
-	// Kept with the grouping it was for, so another grouping starts from its own default.
-	#opened = $state.raw<{ for: string; depth: number; toggled: Record<string, boolean> } | null>(
-		null
-	);
+	#opened = $state.raw<Opened | null>(null);
 	readonly #view = $derived.by(() => this.grouping.join('/'));
-	readonly #open = $derived.by(() =>
+	readonly #open = $derived.by((): Opened =>
 		this.#opened?.for === this.#view
 			? this.#opened
 			: {
@@ -334,19 +360,17 @@ export class DataGridState<T> {
 				}
 	);
 
-	// A search has to show every match, so it opens every section.
 	isOpen = (group: GridGroup<T>) =>
-		this.query.trim() !== '' ||
-		((this.#open.toggled as Record<string, boolean>)[group.key] ?? group.depth < this.#open.depth);
+		this.searching || (this.#open.toggled[group.key] ?? group.depth < this.#open.depth);
 
 	toggle = (group: GridGroup<T>, open = !this.isOpen(group)) => {
-		if (this.query.trim()) return;
+		if (this.searching) return;
 		this.#opened = { ...this.#open, toggled: { ...this.#open.toggled, [group.key]: open } };
 	};
 
 	/** 1 shows the outermost sections only. 0 when some were opened or closed by hand. */
 	get level() {
-		if (this.query.trim()) return this.grouping.length + 1;
+		if (this.searching) return this.grouping.length + 1;
 		return Object.keys(this.#open.toggled).length ? 0 : this.#open.depth + 1;
 	}
 	set level(level: number) {
@@ -354,34 +378,45 @@ export class DataGridState<T> {
 	}
 
 	/** The props of `DepthMenu`. */
-	get depth() {
+	get depthMenu() {
 		return {
 			levelCount: this.grouping.length + 1,
 			level: this.level,
 			onLevelChange: (level: number) => (this.level = level),
-			disabled: this.query.trim() !== ''
+			disabled: this.searching
 		};
 	}
 
 	// ── Lines ────────────────────────────────────────────────────────────────
+	// One line per row for as long as the row is the same, so an edit only draws the rows it changed.
+	readonly #rowLines = new WeakMap<object, RowLine<T>>();
+	#lineOf(row: T): RowLine<T> {
+		const key = this.idOf(row);
+		const known = this.#rowLines.get(row as object);
+		if (known?.key === key) return known;
+		const line: RowLine<T> = { kind: 'row', key, row };
+		this.#rowLines.set(row as object, line);
+		return line;
+	}
+
 	/** Every line of the table in order: sections, the rows of the open ones, and subtotals. */
 	readonly lines = $derived.by(() => {
 		const out: GridLine<T>[] = [];
-		const add = (rows: T[], depth: number) => {
-			for (const row of rows) out.push({ kind: 'row', key: this.idOf(row), depth, row });
+		const add = (rows: T[]) => {
+			for (const row of rows) out.push(this.#lineOf(row));
 		};
 		const walk = (groups: GridGroup<T>[]) => {
 			for (const group of groups) {
 				out.push(group);
 				if (!this.isOpen(group)) continue;
 				if (group.children.length) walk(group.children);
-				else add(group.rows, group.depth + 1);
+				else add(group.rows);
 				if (this.subtotals && group.rows.length)
 					out.push({ kind: 'subtotal', key: `${group.key}#`, depth: group.depth, group });
 			}
 		};
 		if (this.grouping.length) walk(this.groups);
-		else add(this.sorted, 0);
+		else add(this.sorted);
 		return out;
 	});
 
@@ -405,8 +440,6 @@ export class DataGridState<T> {
 	// ── Changing rows ────────────────────────────────────────────────────────
 	#past = $state.raw<Step<T>[]>([]);
 	#future = $state.raw<Step<T>[]>([]);
-	// A new row nobody has named yet. It is on screen, but not a change until it has a name.
-	#draft = $state<string | null>(null);
 
 	/** What just happened, in a few words. */
 	note = $state('');
@@ -434,8 +467,7 @@ export class DataGridState<T> {
 	}
 
 	#write(row: T, { columnId, value }: CellEdit): T {
-		const column = this.columns.find((c) => c.id === columnId);
-		return column?.write?.(row, value) ?? { ...row, [columnId]: value };
+		return this.column(columnId)?.write?.(row, value) ?? { ...row, [columnId]: value };
 	}
 
 	/** Sets cells, as one step to undo. */
@@ -443,6 +475,9 @@ export class DataGridState<T> {
 		edits: CellEdit[],
 		note = `Changed ${edits.length === 1 ? '1 cell' : `${edits.length} cells`}`
 	) {
+		const draft = this.#draft;
+		if (draft !== null && edits.some((e) => e.rowId === this.idOf(draft)))
+			return this.#fill(draft, edits);
 		const patches = new Map<string, Patch<T>>();
 		const wanted = new Set(edits.map((e) => e.rowId));
 		this.rows.forEach((row, at) => {
@@ -452,24 +487,22 @@ export class DataGridState<T> {
 		for (const edit of edits) {
 			const patch = patches.get(edit.rowId);
 			if (!patch?.after) continue;
+			const now = this.column(edit.columnId)?.accessor(patch.after);
+			// The value it has already, as when you pick the same option again.
+			if (Object.is(now, edit.value) || (isEmpty(now) && isEmpty(edit.value))) continue;
 			patch.after = this.#write(patch.after, edit);
 			patch.edits.push(edit);
 		}
-		// Naming a new row is what adds it.
-		const draft = this.#draft === null ? undefined : patches.get(this.#draft);
-		if (draft?.after && patches.size === 1) {
-			const name = cellText(this.columns[0], draft.after);
-			if (!name) return this.#put([draft]);
-			this.#draft = null;
-			this.#put([draft]);
-			const step = { note: `Added ${name}`, reason: 'add' as const };
-			const add = { ...step, patches: [{ ...draft, before: null, edits: [] }] };
-			// Refused: it goes away again.
-			if (!this.#take(add, true))
-				this.#source.rows = this.rows.filter((r) => this.idOf(r) !== edits[0].rowId);
-			return;
-		}
-		if (patches.size) this.#take({ note, reason: 'edit', patches: [...patches.values()] });
+		const changed = [...patches.values()].filter((p) => p.edits.length);
+		this.#take({ note, reason: 'edit', patches: changed });
+	}
+
+	// Naming a new row is what adds it.
+	#fill(draft: T, edits: CellEdit[]) {
+		const row = edits.reduce((r, e) => this.#write(r, e), draft);
+		const name = cellText(this.columns[0], row);
+		this.#draft = name ? null : row;
+		if (name) this.insert([row], undefined, `Added ${name}`);
 	}
 
 	/** The columns `setAll` is for: editable, from a list. */
@@ -478,7 +511,8 @@ export class DataGridState<T> {
 	}
 
 	/** Sets one column of several rows, such as the status of the ticked ones. */
-	setAll(ids: string[], columnId: string, value: CellValue, label = String(value ?? 'empty')) {
+	setAll(ids: string[], columnId: string, value: CellValue) {
+		const label = optionLabel(this.column(columnId) ?? {}, value) || 'empty';
 		this.edit(
 			ids.map((rowId) => ({ rowId, columnId, value })),
 			`${this.count(ids.length)} set to ${label}`
@@ -497,14 +531,15 @@ export class DataGridState<T> {
 		const patches = this.rows.flatMap((row, at) =>
 			gone.has(this.idOf(row)) ? [{ before: row, after: null, at, edits: [] }] : []
 		);
-		this.#take({ note: `Removed ${this.count(patches.length)}`, reason: 'remove', patches });
-		this.selection = this.selection.filter((id) => !gone.has(id));
+		const note = `Removed ${this.count(patches.length)}`;
+		if (this.#take({ note, reason: 'remove', patches }))
+			this.selection = this.selection.filter((id) => !gone.has(id));
 	}
 
 	undo() {
 		const step = this.#past.at(-1);
 		if (!step) return;
-		if (!this.#send(this.#reverse(step), 'undo', `Undid: ${step.note}`)) return;
+		if (!this.#send(this.#rebase(this.#reverse(step)), 'undo', `Undid: ${step.note}`)) return;
 		this.#past = this.#past.slice(0, -1);
 		this.#future = [...this.#future, step];
 	}
@@ -512,7 +547,7 @@ export class DataGridState<T> {
 	redo() {
 		const step = this.#future.at(-1);
 		if (!step) return;
-		if (!this.#send(step, 'redo', step.note)) return;
+		if (!this.#send(this.#rebase(step.patches), 'redo', step.note)) return;
 		this.#future = this.#future.slice(0, -1);
 		this.#past = [...this.#past, step];
 	}
@@ -524,52 +559,70 @@ export class DataGridState<T> {
 		const id = this.idOf(row);
 		this.#first = id;
 		// Open every section it sits in, which may be more than the one you added it to.
-		const toggled = { ...this.#open.toggled } as Record<string, boolean>;
+		const toggled = { ...this.#open.toggled };
 		this.#pathOf(row).forEach((key, depth) => {
 			if (!(toggled[key] ?? depth < this.#open.depth)) toggled[key] = true;
 		});
 		this.#opened = { ...this.#open, toggled };
 		// A title that cannot be typed is there already, so the row counts at once.
-		if (!this.columns[0].editable) this.insert([row]);
-		else {
-			this.#draft = id;
-			this.#source.rows = [row, ...this.rows];
-		}
+		if (this.columns[0].editable) this.#draft = row;
+		else this.insert([row]);
 		return id;
 	}
 
 	/** Takes back a new row that was never named. */
 	dropDraft(id: string) {
-		if (this.#draft !== id) return false;
+		if (this.#draft === null || this.idOf(this.#draft) !== id) return false;
 		this.#draft = null;
-		this.#first = null;
-		this.#source.rows = this.rows.filter((r) => this.idOf(r) !== id);
 		return true;
 	}
 
-	#take(step: Step<T>, placed = false) {
-		if (!step.patches.length || !this.#send(step, step.reason, step.note, placed)) return false;
+	#take(step: Step<T>) {
+		if (!step.patches.length || !this.#send(step.patches, step.reason, step.note)) return false;
 		this.#past = [...this.#past, step];
 		this.#future = [];
 		return true;
 	}
 
-	#reverse(step: Step<T>): Step<T> {
-		const patches = step.patches.map((p) => ({
+	#reverse(step: Step<T>): Patch<T>[] {
+		return step.patches.map((p) => ({
 			before: p.after,
 			after: p.before,
 			at: p.at,
 			edits: p.edits.map((e): CellEdit => {
-				const column = this.columns.find((c) => c.id === e.columnId);
+				const column = this.column(e.columnId);
 				return { ...e, value: column && p.before ? column.accessor(p.before) : null };
 			})
 		}));
-		return { ...step, patches };
+	}
+
+	// An older step, as it goes onto the rows there are now. A row may have changed since, from a save
+	// or another person: then only the cells move. Or it may be gone, or back after a reload.
+	#rebase(patches: Patch<T>[]): Patch<T>[] {
+		const idIn = (p: Patch<T>) => this.idOf((p.before ?? p.after) as T);
+		const wanted = new Set(patches.map(idIn));
+		const now = new Map<string, T>();
+		for (const row of this.rows) {
+			const id = this.idOf(row);
+			if (wanted.has(id)) now.set(id, row);
+		}
+		return patches.flatMap((p) => {
+			const row = now.get(idIn(p));
+			if (!p.before) return row ? [] : [p];
+			if (!row) return [];
+			if (!p.after) return [{ ...p, before: row }];
+			if (row === p.before) return [p];
+			return [{ ...p, before: row, after: p.edits.reduce<T>((r, e) => this.#write(r, e), row) }];
+		});
 	}
 
 	/** Asks, then writes. False when the change was refused. */
-	#send(step: Step<T>, reason: GridChange<T>['reason'], note: string, placed = false) {
-		const { patches } = step;
+	#send(patches: Patch<T>[], reason: GridChange<T>['reason'], note: string) {
+		if (!patches.length) {
+			// Every row of an older step is gone, or back already.
+			this.note = 'Nothing left to change';
+			return true;
+		}
 		const ok = this.#source.onChange?.({
 			reason,
 			note,
@@ -579,29 +632,25 @@ export class DataGridState<T> {
 			removed: patches.flatMap((p) => (p.before && !p.after ? [p.before] : []))
 		});
 		if (ok === false) return false;
-		if (!placed) this.#put(patches);
+		this.#put(patches);
 		this.note = note;
 		this.#mark(patches);
 		return true;
 	}
 
 	#put(patches: Patch<T>[]) {
-		const edited = new Map<string, Patch<T>>();
+		const edited = new Map<string, T>();
 		const gone = new Set<string>();
 		const added: Patch<T>[] = [];
 		for (const p of patches) {
 			if (!p.before) added.push(p);
-			else if (p.after) edited.set(this.idOf(p.before), p);
+			else if (p.after) edited.set(this.idOf(p.before), p.after);
 			else gone.add(this.idOf(p.before));
 		}
 		const rows = this.rows.flatMap((row) => {
 			const id = this.idOf(row);
 			if (gone.has(id)) return [];
-			const p = edited.get(id);
-			if (!p) return [row];
-			// The row may have changed since, from a save or another person: then only the cells move.
-			if (row === p.before && p.after) return [p.after];
-			return [p.edits.reduce((r, e) => this.#write(r, e), row)];
+			return [edited.get(id) ?? row];
 		});
 		for (const p of added.toSorted((a, b) => a.at - b.at))
 			if (p.after) rows.splice(Math.min(p.at, rows.length), 0, p.after);
@@ -651,18 +700,18 @@ export class DataGridState<T> {
 	set selection(ids) {
 		this.#source.selection = ids;
 	}
-	get selectedRows() {
-		return this.rows.filter((r) => this.ticked.has(this.idOf(r)));
+	/** The ticked rows. A ticked id whose row is gone does not count. */
+	readonly selectedRows = $derived.by(() => this.#tickedOf(this.rows));
+	/** The ones among them that the search and the filters let through. */
+	readonly selectedShown = $derived.by(() => this.#tickedOf(this.filtered));
+	#tickedOf(rows: T[]) {
+		return this.ticked.size ? rows.filter((r) => this.ticked.has(this.idOf(r))) : [];
 	}
-	/** Ticked rows the search or the filters hide. They stay ticked. */
-	readonly selectedHidden = $derived.by(
-		() => this.ticked.size - this.filtered.filter((r) => this.ticked.has(this.idOf(r))).length
-	);
 
 	picked(rows: T[]): boolean | 'some' {
-		let n = 0;
-		for (const row of rows) if (this.ticked.has(this.idOf(row))) n++;
-		return n === 0 ? false : n === rows.length || 'some';
+		if (!this.ticked.size || !rows.length) return false;
+		const first = this.ticked.has(this.idOf(rows[0]));
+		return rows.every((row) => this.ticked.has(this.idOf(row)) === first) ? first : 'some';
 	}
 
 	pick(rows: T[], on = this.picked(rows) !== true) {
@@ -671,68 +720,47 @@ export class DataGridState<T> {
 		this.selection = on ? [...rest, ...ids] : rest;
 	}
 
-	// ── The filter popup ─────────────────────────────────────────────────────
-	filtering = $state.raw<{
-		columnId: string;
-		filterId?: string;
-		initial?: { operator: FilterOperator; value: string };
-		/** What it opens under. */
-		anchor: Element | null;
-		/** What gets the focus back. */
-		opener: HTMLElement | null;
-		opened: number;
-	} | null>(null);
+	// ── Filters ──────────────────────────────────────────────────────────────
+	/** The filter in the popup. */
+	filtering = $state.raw<OpenFilter | null>(null);
 
+	/** Opens a column's filter under `opener`, or the filter with an id. `start` replaces its value. */
 	openFilter(
 		columnId: string,
 		opener: HTMLElement | null,
 		filterId?: string,
-		start?: { operator: FilterOperator; value: string }
+		start?: OpenFilter['initial']
 	) {
-		const saved = this.filters.find((f) =>
-			filterId ? f.id === filterId : f.columnId === columnId
-		);
-		this.filtering = {
-			columnId,
-			filterId: saved?.id,
-			initial: start ?? (saved?.columnId === columnId ? saved : undefined),
-			anchor: opener?.closest('[data-th]') ?? opener,
-			opener,
-			opened: Date.now()
-		};
-	}
-
-	/** Keeps one filter per column. One with no value takes the column's filter away. */
-	applyFilter(operator: FilterOperator, value: string) {
-		if (!this.filtering) return;
-		const { columnId, filterId } = this.filtering;
-		this.filtering = null;
-		const rest = this.filters.filter((f) => f.id !== filterId && f.columnId !== columnId);
-		this.filters = isLive({ operator, value })
-			? [...rest, { id: filterId ?? `f-${columnId}`, columnId, operator, value }]
-			: rest;
+		this.filtering = openedFilter(this.filters, columnId, opener, filterId, start);
 	}
 
 	/** Takes the search and every filter away. */
-	showAll() {
+	clearFilters() {
 		this.query = '';
 		this.filters = [];
 	}
 
 	// ── Views ────────────────────────────────────────────────────────────────
 	/** How the grid is set up now, to keep under a name. */
-	get setup(): Omit<GridView, 'id' | 'name'> {
+	get setup() {
 		const { grouping, level, sort, sortGroups, filters, hidden } = this;
-		const order = this.arranged.slice(1).map((c) => c.id);
-		return { grouping, level: level || undefined, sort, sortGroups, filters, hidden, order };
+		return {
+			grouping,
+			level: level || undefined,
+			sort,
+			sortGroups,
+			filters,
+			hidden,
+			order: this.#order
+		} satisfies Omit<GridView, 'id' | 'name'>;
 	}
 
-	show(view: GridView) {
+	/** Sets the grid up as a view says. */
+	applyView(view: GridView) {
 		this.query = '';
 		this.grouping = view.grouping ?? [];
-		this.#opened = view.level
-			? { for: (view.grouping ?? []).join('/'), depth: view.level - 1, toggled: {} }
-			: null;
+		this.#opened = null;
+		if (view.level) this.level = view.level;
 		this.sort = view.sort ?? null;
 		this.sortGroups = view.sortGroups ?? false;
 		this.filters = view.filters ?? [];
@@ -743,17 +771,13 @@ export class DataGridState<T> {
 
 	/** Whether the grid still shows what a view says. Opening and closing sections does not count. */
 	matches(view: GridView) {
-		const natural = this.columns.slice(1).map((c) => c.id);
-		const now = { ...this.setup, density: this.density };
 		return viewMatches(
-			{ ...view, order: view.order ?? natural },
 			{
-				...now,
-				sort: this.sort,
-				filters: this.filters,
-				hidden: this.hidden,
-				order: now.order ?? natural
-			}
+				...view,
+				grouping: view.grouping?.filter((id) => this.column(id)),
+				order: fullOrder(this.columns, view.order)
+			},
+			{ ...this.setup, density: this.density }
 		);
 	}
 
@@ -762,20 +786,28 @@ export class DataGridState<T> {
 	table = $state.raw<TableHandle<T> | null>(null);
 	scrollTop = $state(0);
 	get rowHeight() {
-		return this.density === 'compact' ? 28 : 32;
+		return ROW_HEIGHT[this.density];
 	}
+
+	/** Scrolls a section to the top. */
+	jump = (key: string) => this.table?.jump(key);
+	/** Adds a row, in a section or on its own, and opens its title to type. Needs `createRow`. */
+	add = (group: GridGroup<T> | null = null) => this.table?.add(group);
+	/** Puts the focus on a cell, by its row. */
+	focus = (cell: CellRef) => this.table?.focus(cell);
+	/** Gives the focus back to the cell that had it last, for a control that goes away when used. */
+	refocus = () => this.table?.refocus();
 
 	// A short last section cannot scroll to the top, so a jump holds its name until the next scroll.
 	jumped = $state.raw<{ key: string; top: number } | null>(null);
 	/** Key of the outermost section at the top of the view. */
-	readonly here = $derived.by(
-		() =>
-			this.jumped?.key ??
-			this.bars.findLast(
-				(b) => b.group.depth === 0 && b.index * this.rowHeight <= this.scrollTop + 1
-			)?.group.key ??
-			null
-	);
+	readonly here = $derived.by(() => {
+		const held = this.bars.find((b) => b.group.key === this.jumped?.key);
+		const top = this.bars.findLast(
+			(b) => b.group.depth === 0 && b.index * this.rowHeight <= this.scrollTop + 1
+		);
+		return (held ?? top)?.group.key ?? null;
+	});
 
 	bounds = $state.raw<CellBounds | null>(null);
 	readonly block = $derived.by((): CellBlock | null => {
@@ -790,22 +822,36 @@ export class DataGridState<T> {
 		if (cells < 2) return null;
 		// Rates do not add up.
 		if (!across.every((c) => c.total === 'sum')) return { cells };
-		const sum = across.reduce((n, c) => n + (totalOf(c, rows) ?? 0), 0);
-		return {
-			cells,
-			sum: formatNumber(across[0], sum),
-			average: formatNumber(across[0], sum / cells)
-		};
+		const { numbers, sum } = figuresOf(across.flatMap((c) => rows.map(c.accessor)));
+		if (!numbers) return { cells };
+		const show = (n: number) => formatNumber(across[0], n);
+		return { cells, figures: { sum: show(sum), average: show(sum / numbers) } };
 	});
 
 	// ── Export ───────────────────────────────────────────────────────────────
-	/** The rows that match as CSV, in the order on screen, closed sections included. */
+	/** The rows that match as CSV, in the order on screen, closed sections included and hidden columns not. */
 	csv() {
 		const inOrder = (groups: GridGroup<T>[]): T[] =>
 			groups.flatMap((g) => (g.children.length ? inOrder(g.children) : g.rows));
-		return toCsv(this.grouping.length ? inOrder(this.groups) : this.sorted, this.arranged);
+		const columns = this.arranged.filter((c, i) => i === 0 || !this.hidden.includes(c.id));
+		return toCsv(this.grouping.length ? inOrder(this.groups) : this.sorted, columns);
 	}
 }
+
+/** What `children` of Root gets, and `useDataGrid()` returns: the grid without what only its own parts need. */
+export type DataGridApi<T> = Omit<
+	DataGridState<T>,
+	| 'table'
+	| 'scrollTop'
+	| 'jumped'
+	| 'bounds'
+	| 'dragged'
+	| 'changed'
+	| 'filtering'
+	| 'draft'
+	| 'dropDraft'
+	| 'isDraft'
+>;
 
 // The class is generic and a context is not: each part gets the type of its own rows back.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -814,5 +860,8 @@ const [get, set] = createContext<DataGridState<any>>();
 export const setDataGrid = <T>(grid: DataGridState<T>) =>
 	untrack(() => set(grid)) as DataGridState<T>;
 
+/** For the kit's own parts. */
+export const useGrid = <T>() => get() as DataGridState<T>;
+
 /** The grid around a part of your own. */
-export const useDataGrid = <T>() => get() as DataGridState<T>;
+export const useDataGrid = <T>(): DataGridApi<T> => useGrid<T>();

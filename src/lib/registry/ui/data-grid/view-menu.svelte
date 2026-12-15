@@ -13,7 +13,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { cn } from '#lib/utils.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 	import type { GridView } from './types.js';
 
 	let {
@@ -29,7 +29,7 @@
 		value?: string;
 	} = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 	const uid = $props.id();
 	const view = $derived(views.find((v) => v.id === value) ?? views.at(0));
 	const edited = $derived(!!view && !grid.matches(view));
@@ -39,7 +39,7 @@
 
 	function pick(next: GridView) {
 		value = next.id;
-		grid.show(next);
+		grid.applyView(next);
 	}
 
 	function save() {
@@ -95,7 +95,7 @@
 			>
 				<SaveIcon />Save changes
 			</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={() => grid.show(view)}>
+			<DropdownMenu.Item onSelect={() => grid.applyView(view)}>
 				<RotateCcwIcon />Discard changes
 			</DropdownMenu.Item>
 		{/if}

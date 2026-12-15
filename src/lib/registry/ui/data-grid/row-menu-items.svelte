@@ -3,9 +3,9 @@
 	import type { Snippet } from 'svelte';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
-	import Chip from './chip.svelte';
-	import { cellText, chipVariant } from './logic.js';
-	import { useDataGrid } from './state.svelte.js';
+	import OptionChip from './option-chip.svelte';
+	import { cellText } from './logic.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		rows,
@@ -17,7 +17,7 @@
 		children?: Snippet;
 	} = $props();
 
-	const grid = useDataGrid<T>();
+	const grid = useGrid<T>();
 	const ids = $derived(rows.map(grid.idOf));
 </script>
 
@@ -32,14 +32,8 @@
 			<ContextMenu.SubTrigger>Set {column.header.toLowerCase()}</ContextMenu.SubTrigger>
 			<ContextMenu.SubContent class="min-w-40">
 				{#each column.options ?? [] as option (option.value)}
-					<ContextMenu.Item
-						onSelect={() => grid.setAll(ids, column.id, option.value, option.label ?? option.value)}
-					>
-						<Chip
-							variant={chipVariant(column)}
-							label={option.label ?? option.value}
-							tone={option.tone}
-						/>
+					<ContextMenu.Item onSelect={() => grid.setAll(ids, column.id, option.value)}>
+						<OptionChip {column} {option} />
 					</ContextMenu.Item>
 				{/each}
 			</ContextMenu.SubContent>

@@ -11,13 +11,12 @@
 
 {#if chip && group.column}
 	<!-- The chip's own gray would vanish on a bar. -->
-	<span class="contents [&>span]:bg-transparent [&>span]:px-0">
-		<Chip
-			variant={chipVariant(group.column)}
-			label={group.label}
-			tone={optionOf(group.column, group.value)?.tone}
-		/>
-	</span>
+	<Chip
+		variant={chipVariant(group.column)}
+		label={group.label}
+		tone={optionOf(group.column, group.value)?.tone}
+		class="bg-transparent px-0"
+	/>
 {:else}
 	<span class="truncate">{group.label}</span>
 {/if}

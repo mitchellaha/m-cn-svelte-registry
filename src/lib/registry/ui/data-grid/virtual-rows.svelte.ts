@@ -2,6 +2,7 @@
 // Rows stay in normal flow with spacers for the ones left out, so the sticky header, the pinned
 // column and the footer keep working.
 import { createVirtualizer, type VirtualItem } from '@ui-sdk/core';
+import { untrack } from 'svelte';
 
 // Before the viewport is measured (on the server and during hydration) the virtualizer
 // has no rows. These first rows are drawn then, so the prerendered page is not empty.
@@ -23,12 +24,15 @@ export function createVirtualRows(options: {
 		}
 	});
 
+	// Their own deriveds, so an edit that leaves the count alone does not work every position out again.
+	const count = $derived(options.count());
+	const height = $derived(options.rowHeight());
+
 	let measured = $state.raw<VirtualItem[] | null>(null);
 	let size = $state(0);
 
 	const first = $derived.by(() => {
-		const height = options.rowHeight();
-		return Array.from({ length: Math.min(options.count(), FIRST_ROWS) }, (_, index) => ({
+		return Array.from({ length: Math.min(count, FIRST_ROWS) }, (_, index) => ({
 			index,
 			key: String(index),
 			start: index * height,
@@ -36,15 +40,27 @@ export function createVirtualRows(options: {
 		}));
 	});
 	// No measured rows while there are rows means "not measured yet".
-	const pending = $derived(!measured || (measured.length === 0 && options.count() > 0));
-	const items = $derived(pending ? first : (measured ?? []));
+	const pending = $derived(!measured || (measured.length === 0 && count > 0));
+	const items = $derived(
+		(pending ? first : (measured ?? [])).map((item, i, all) => {
+			const before = all[i - 1];
+			// The space of the rows left out above this one. The row kept for focus can sit far from the rest.
+			return { ...item, gap: item.start - (before ? before.start + before.size : 0) };
+		})
+	);
 
 	// The row count or the row height changed: positions are worked out again.
 	$effect(() => {
-		options.count();
-		options.rowHeight();
-		virtual.reset();
-		virtual.refresh();
+		void count;
+		void height;
+		untrack(() => virtual.reset());
+	});
+	// The row to keep changed: the rows drawn change with it.
+	$effect(() => {
+		void options.keep();
+		untrack(() => {
+			if (measured) measured = virtual.items();
+		});
 	});
 
 	return {
@@ -63,8 +79,9 @@ export function createVirtualRows(options: {
 				size = virtual.size();
 			};
 			const unsubscribe = virtual.subscribe(read);
-			const disconnect = virtual.connect(el);
-			read();
+			// Untracked: connecting again for each change would listen and measure anew.
+			const disconnect = untrack(() => virtual.connect(el));
+			untrack(read);
 			return () => {
 				disconnect();
 				unsubscribe();

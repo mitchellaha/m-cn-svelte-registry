@@ -105,13 +105,12 @@
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
 	import {
 		Cell,
 		CellGrid,
-		caretKeys,
+		CellEditor,
 		CellPicker,
 		keepCellFocus,
 		CellGridCell,
@@ -124,27 +123,31 @@
 		createCellGridController,
 		createDragSelect,
 		createVirtualRows,
+		downloadCsv,
+		editorOf,
 		editText,
 		FilterChips,
-		FilterEditor,
+		FilterPopup,
 		filterRows,
 		fromControl,
-		inputAttrs,
-		inputKind,
+		fullOrder,
+		menuKey,
+		moveBy,
+		openedFilter,
+		type OpenFilter,
+		reorderShown,
+		ROW_HEIGHT,
 		isEmpty,
-		isLive,
-		isNumeric,
 		minWidthOf,
 		parseEdit,
 		searchRows,
 		sortRows,
-		textEditable,
 		toCsv,
 		viewMatches
 	} from '$lib/registry/ui/data-grid/index.js';
 	import RecordAggregates from './record-aggregates.svelte';
 	import RecordToolbar from './record-toolbar.svelte';
-	import type { FilterOperator, RecordColumn } from './types.js';
+	import type { RecordColumn } from './types.js';
 
 	let {
 		ref = $bindable(null),
@@ -210,13 +213,8 @@
 	// ── Columns ──────────────────────────────────────────────────────────────
 	const pinned = $derived(data.columns.at(0));
 	const byId = $derived(new Map(data.columns.map((c) => [c.id, c])));
-	// Ids named in `order` first, then any it leaves out, so a new column still shows.
-	const orderOf = (ids: string[] = []) =>
-		[...new Set([...ids, ...data.columns.map((c) => c.id)])].filter(
-			(id) => byId.has(id) && id !== pinned?.id
-		);
-	const fullOrder = $derived(orderOf(order));
-	const movableIds = $derived(fullOrder.filter((id) => !hidden.includes(id)));
+	const allIds = $derived(fullOrder(data.columns, order));
+	const movableIds = $derived(allIds.filter((id) => !hidden.includes(id)));
 	const columnsFor = (ids: string[]) => [
 		...(pinned ? [pinned] : []),
 		...ids.flatMap((id) => byId.get(id) ?? [])
@@ -248,30 +246,19 @@
 		widths = Object.fromEntries(Object.entries(widths).filter(([id]) => id !== column.id));
 	}
 
-	// A new order for the columns that show; hidden ones keep their place.
-	function reorder(next: string[]) {
-		const queue = [...next];
-		order = fullOrder.map((id) => (hidden.includes(id) ? id : (queue.shift() ?? id)));
-	}
+	const reorder = (next: string[]) => (order = reorderShown(allIds, next));
 
 	function headerAction(
 		column: RecordColumn<T>,
 		action: HeaderAction,
 		trigger: HTMLElement | null
 	) {
-		const i = movableIds.indexOf(column.id);
 		if (action === 'asc' || action === 'desc') sort = { columnId: column.id, direction: action };
 		else if (action === 'clear-sort') sort = null;
 		else if (action === 'hide') hidden = [...hidden, column.id];
 		else if (action === 'filter') {
 			requestFilter(column.id, trigger);
-		} else if (i >= 0) {
-			const to = action === 'left' ? i - 1 : i + 1;
-			if (to < 0 || to >= movableIds.length) return;
-			const next = movableIds.filter((id) => id !== column.id);
-			next.splice(to, 0, column.id);
-			reorder(next);
-		}
+		} else reorder(moveBy(movableIds, column.id, action === 'left' ? -1 : 1));
 	}
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
@@ -292,7 +279,7 @@
 		return share;
 	});
 	const headRows = $derived(headerExtra ? 2 : 1);
-	const rowHeight = $derived(density === 'compact' ? 28 : 32);
+	const rowHeight = $derived(ROW_HEIGHT[density]);
 
 	let viewport = $state<HTMLElement | null>(null);
 	let active = $state<GridCell | null>(null);
@@ -382,8 +369,6 @@
 	let picking = $state<{ rowId: string; columnId: string; anchor: HTMLElement } | null>(null);
 	const pickingColumn = $derived(picking ? byId.get(picking.columnId) : undefined);
 	const pickingRow = $derived(picking && rows.find((r) => getRowId(r) === picking?.rowId));
-	// The cell that gets focus back when a picker or the filter popup closes.
-	let returnTo: CellRef | null = null;
 
 	/** Puts the ring on a cell by its record: an edit may have sorted the row somewhere else. */
 	async function focusRef(ref: CellRef) {
@@ -412,14 +397,11 @@
 	) {
 		const rowId = getRowId(row);
 		if (!column.editable) return onCellOpen?.(rowId, column.id);
-		if (column.type === 'boolean') {
-			onCellCommit?.(rowId, column.id, column.accessor(row) !== true);
-		} else if (column.options || column.type === 'date') {
-			returnTo = { rowId, columnId: column.id };
-			picking = { rowId, columnId: column.id, anchor: cell };
-		} else {
-			editing = { rowId, columnId: column.id, text: typed ?? editText(column, row) };
-		}
+		const ref = { rowId, columnId: column.id };
+		const editor = editorOf(column);
+		if (editor === 'switch') onCellCommit?.(rowId, column.id, column.accessor(row) !== true);
+		else if (editor === 'text') editing = { ...ref, text: typed ?? editText(column, row) };
+		else picking = { ...ref, anchor: cell };
 	}
 
 	/** `to` is the column the focus goes to, in the same record. */
@@ -432,7 +414,7 @@
 		if (commit && column && row && edit.text !== editText(column, row)) {
 			const value = parseEdit(column, edit.text);
 			// Text that is not a number leaves a numeric cell as it was.
-			if (value !== null || !edit.text.trim()) onCellCommit?.(edit.rowId, edit.columnId, value);
+			if (value !== undefined) onCellCommit?.(edit.rowId, edit.columnId, value);
 		}
 		if (to) focusRef({ rowId: edit.rowId, columnId: to });
 	}
@@ -451,21 +433,13 @@
 		} else if (event.key === ' ' && plain && !event.shiftKey) {
 			// Space ticks the row, as its checkbox would. On an editable yes/no cell it flips the value.
 			event.preventDefault();
-			if (column.editable && column.type === 'boolean') startEdit(row, column, cell, at);
+			if (editorOf(column) === 'switch') startEdit(row, column, cell, at);
 			else toggleRow(getRowId(row));
 		} else if ((event.key === 'Backspace' || event.key === 'Delete') && column.editable) {
 			event.preventDefault();
-			// The same value as clearing the cell in its editor.
-			const cleared =
-				column.type === 'boolean' ? false : column.options ? null : parseEdit(column, '');
-			onCellCommit?.(getRowId(row), column.id, cleared);
-		} else if (
-			event.key.length === 1 &&
-			plain &&
-			column.editable &&
-			!column.options &&
-			textEditable(column.type)
-		) {
+			const value = editorOf(column) === 'switch' ? false : (parseEdit(column, '') ?? null);
+			onCellCommit?.(getRowId(row), column.id, value);
+		} else if (event.key.length === 1 && plain && editorOf(column) === 'text') {
 			event.preventDefault();
 			startEdit(row, column, cell, at, event.key);
 		}
@@ -481,9 +455,6 @@
 	}
 
 	function editorKeydown(event: KeyboardEvent, at: GridCell) {
-		// Keys typed in the editor do not reach the grid.
-		event.stopPropagation();
-		if (caretKeys(event)) return;
 		if (event.key === 'Tab') {
 			event.preventDefault();
 			const col = Math.max(0, Math.min(at.col + (event.shiftKey ? -1 : 1), visible.length - 1));
@@ -494,96 +465,15 @@
 		}
 	}
 
-	function focusEditor(input: HTMLInputElement) {
-		input.focus();
-		input.setSelectionRange(input.value.length, input.value.length);
-	}
-
 	// ── Filters ──────────────────────────────────────────────────────────────
-	// The open filter popup. `filterId` names the filter that Apply replaces; `initial` is what the
-	// editor starts from, read once when it opens; `switched` marks a filter moved to another
-	// column or operator, which an empty Apply leaves as it was; `opened` keys the editor.
-	type FilterStart = { operator: FilterOperator; value: string };
-	let filtering = $state.raw<{
-		columnId: string;
-		filterId?: string;
-		initial?: FilterStart;
-		switched: boolean;
-		anchor: Element | null;
-		opened: number;
-	} | null>(null);
-	// Gets focus back when the filter popup closes: a column's menu button or a chip's segment.
-	let filterOpener: HTMLElement | null = null;
-	let filterContent = $state<HTMLElement | null>(null);
-	const filteringColumn = $derived(filtering ? byId.get(filtering.columnId) : undefined);
+	let filtering = $state.raw<OpenFilter | null>(null);
 
 	// The parent may take a column's filter over; otherwise the popup opens, on the column's own
 	// filter if it has one, so Apply edits it instead of adding a second.
 	function requestFilter(columnId: string, opener: HTMLElement | null) {
 		if (onColumnFilter?.(columnId)) return;
-		openFilter(columnId, opener, filters.find((f) => f.columnId === columnId)?.id);
+		filtering = openedFilter(filters, columnId, opener);
 	}
-
-	/** `start` replaces the saved value, for a filter switched to another column or operator. */
-	function openFilter(
-		columnId: string,
-		opener: HTMLElement | null,
-		filterId?: string,
-		start?: FilterStart
-	) {
-		returnTo = null;
-		filterOpener = opener;
-		const saved = filters.find((f) => f.id === filterId);
-		filtering = {
-			columnId,
-			filterId,
-			initial: start ?? (saved?.columnId === columnId ? saved : undefined),
-			switched: !!start,
-			// Under a column, the popup lines up with the whole header cell.
-			anchor: opener?.closest('[data-th]') ?? opener,
-			opened: Date.now()
-		};
-	}
-
-	// Apply writes the filter and closes. One with no value is not kept, so applying an empty pick
-	// or empty text removes it, and the chip bar never shows an empty filter.
-	function applyFilter(operator: FilterOperator, value: string) {
-		if (!filtering) return;
-		const { columnId, filterId, switched } = filtering;
-		filtering = null;
-		const existing = filters.find((f) => f.id === filterId);
-		if (!isLive({ operator, value })) {
-			if (existing && !switched) filters = filters.filter((f) => f.id !== existing.id);
-			return;
-		}
-		const next = {
-			id: existing?.id ?? `f-${columnId}-${Date.now().toString(36)}`,
-			columnId,
-			operator,
-			value
-		};
-		// One filter per column: a filter moved onto a column replaces the one already there.
-		const kept = filters.filter((f) => f.id === next.id || f.columnId !== columnId);
-		filters = existing ? kept.map((f) => (f.id === existing.id ? next : f)) : [...kept, next];
-	}
-
-	function clearFilter() {
-		const id = filtering?.filterId;
-		if (id) filters = filters.filter((f) => f.id !== id);
-		filtering = null;
-	}
-
-	// What the list in the editor counts: the rows every other filter lets through, leaving out
-	// this column's and the one Apply replaces.
-	const facetRows = $derived(
-		filtering
-			? filterRows(
-					searched,
-					data.columns,
-					filters.filter((f) => f.columnId !== filtering?.columnId && f.id !== filtering?.filterId)
-				)
-			: []
-	);
 
 	// ── Views and export ─────────────────────────────────────────────────────
 	function pickView(next: RecordView) {
@@ -600,23 +490,12 @@
 	const edited = $derived(
 		!!picked &&
 			!viewMatches(
-				{ ...picked, order: orderOf(picked.order) },
-				{ sort, filters, hidden, order: fullOrder, density }
+				{ ...picked, order: fullOrder(data.columns, picked.order) },
+				{ sort, filters, hidden, order: allIds, density }
 			)
 	);
 
-	function exportCsv() {
-		// The mark at the start makes a spreadsheet read the file as UTF-8.
-		const url = URL.createObjectURL(
-			new Blob(['\uFEFF', toCsv(rows, visible)], { type: 'text/csv;charset=utf-8' })
-		);
-		const link = document.createElement('a');
-		link.href = url;
-		link.download = `${exportName}.csv`;
-		link.click();
-		// Some browsers start the download after the click returns.
-		setTimeout(() => URL.revokeObjectURL(url), 1000);
-	}
+	const exportCsv = () => downloadCsv(`${exportName}.csv`, toCsv(rows, visible));
 
 	// ── Row menu ─────────────────────────────────────────────────────────────
 	let menuTarget = $state<RowMenuTarget | null>(null);
@@ -632,23 +511,6 @@
 			columnId: el.closest<HTMLElement>('[data-col]')?.dataset.col ?? null,
 			rowIds: picked.has(rowId) ? rowIds.filter((id) => picked.has(id)) : [rowId]
 		};
-	}
-
-	// Shift+F10 and the menu key open the menu for the focused cell, at the cell.
-	function menuKey(event: KeyboardEvent) {
-		if (!((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
-		const el = event.target as HTMLElement;
-		if (!el.closest('[data-row-id]') || el.closest('input, textarea')) return;
-		event.preventDefault();
-		const box = el.getBoundingClientRect();
-		el.dispatchEvent(
-			new MouseEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: box.left + 8,
-				clientY: box.bottom
-			})
-		);
 	}
 </script>
 
@@ -800,14 +662,11 @@
 			</div>
 		</div>
 	{/if}
-	{#each virtual.items as item, i (rowIds[item.index] ?? item.key)}
+	{#each virtual.items as item (rowIds[item.index] ?? item.key)}
 		{@const r = item.index}
 		{@const row = rows[r]}
-		<!-- The space of the rows not rendered above this one. The row kept for focus can sit far from the rest. -->
-		{@const before = i > 0 ? virtual.items[i - 1] : undefined}
-		{@const gap = item.start - (before ? before.start + before.size : 0)}
-		{#if gap > 0}
-			<div aria-hidden="true" style:height="{gap}px"></div>
+		{#if item.gap > 0}
+			<div aria-hidden="true" style:height="{item.gap}px"></div>
 		{/if}
 		{#if row !== undefined}
 			{@const rowId = rowIds[r]}
@@ -881,27 +740,14 @@
 						{/if}
 
 						{#if edit}
-							<form
-								class="absolute -top-px -left-px z-20 flex h-8.5 w-max max-w-85 min-w-[calc(100%+2px)] cursor-text items-center rounded-sm border border-primary bg-background px-2"
-								onsubmit={(event) => {
-									event.preventDefault();
-									finishEdit(true, column.id);
-								}}
-							>
-								<input
-									bind:value={edit.text}
-									{@attach focusEditor}
-									{...inputAttrs(inputKind(column))}
-									enterkeyhint="done"
-									aria-label="{column.header} for {(pinned && cellText(pinned, row)) || 'new row'}"
-									class={cn(
-										'h-full w-full min-w-30 bg-transparent outline-none pointer-coarse:text-base',
-										isNumeric(column) && 'text-right tabular-nums'
-									)}
-									onkeydown={(event) => editorKeydown(event, at)}
-									onblur={() => finishEdit(true)}
-								/>
-							</form>
+							<CellEditor
+								{column}
+								bind:value={edit.text}
+								aria-label="{column.header} for {(pinned && cellText(pinned, row)) || 'new row'}"
+								onSubmit={() => finishEdit(true, column.id)}
+								onkeydown={(event) => editorKeydown(event, at)}
+								onblur={() => finishEdit(true)}
+							/>
 						{:else if status}
 							<span
 								class="record-save pointer-events-none absolute top-1/2 right-1.5 grid size-3 -translate-y-1/2 place-content-center text-muted-foreground"
@@ -962,7 +808,7 @@
 	{...restProps}
 >
 	<RecordToolbar
-		columns={columnsFor(fullOrder)}
+		columns={columnsFor(allIds)}
 		bind:hidden
 		shownColumns={visible.length}
 		rows={rows.length}
@@ -972,8 +818,7 @@
 		{views}
 		view={edited ? undefined : view}
 		onViewPick={pickView}
-		onViewSave={onViewSave &&
-			(() => onViewSave({ sort, filters, hidden, order: fullOrder, density }))}
+		onViewSave={onViewSave && (() => onViewSave({ sort, filters, hidden, order: allIds, density }))}
 		onExport={exportName === null ? undefined : exportCsv}
 	>
 		{@render toolbar?.()}
@@ -983,14 +828,11 @@
 	</RecordToolbar>
 
 	<FilterChips
-		{filters}
+		bind:filters
 		columns={data.columns}
-		onEdit={(filter, anchor) => openFilter(filter.columnId, anchor, filter.id)}
-		onSwitch={(filter, anchor, columnId, operator) =>
-			openFilter(columnId, anchor, filter.id, { operator, value: '' })}
-		onChange={(next) => (filters = filters.map((f) => (f.id === next.id ? next : f)))}
-		onRemove={(id) => (filters = filters.filter((f) => f.id !== id))}
-		onClear={() => (filters = [])}
+		onOpen={(filter, anchor, columnId, start) =>
+			(filtering = openedFilter(filters, columnId, anchor, filter.id, start))}
+		class="border-b px-2 py-1.5"
 	/>
 
 	<p id="{uid}-move" class="sr-only">
@@ -1039,7 +881,7 @@
 								role="presentation"
 								class="contents"
 								oncontextmenucapture={findMenuTarget}
-								onkeydowncapture={menuKey}
+								onkeydowncapture={(event) => menuKey(event, '[data-row-id]')}
 							>
 								{@render bodyRows(state.order, state.grabbed)}
 							</div>
@@ -1068,7 +910,7 @@
 </DataGrid.Panel>
 
 <CellPicker
-	anchor={picking?.anchor ?? null}
+	open={picking}
 	column={pickingColumn}
 	value={pickingColumn && pickingRow ? pickingColumn.accessor(pickingRow) : null}
 	onPick={(next) => {
@@ -1076,46 +918,16 @@
 		picking = null;
 	}}
 	onClose={() => (picking = null)}
-	onReturn={() => returnTo && focusRef(returnTo)}
+	onReturn={focusRef}
 />
 
-<Popover.Root
-	open={filtering !== null}
-	onOpenChange={(open) => {
-		if (!open) filtering = null;
-	}}
->
-	<Popover.Content
-		bind:ref={filterContent}
-		customAnchor={filtering?.anchor}
-		align="start"
-		class="w-72"
-		onOpenAutoFocus={(event) => {
-			event.preventDefault();
-			filterContent?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
-		}}
-		onCloseAutoFocus={(event) => {
-			event.preventDefault();
-			// Bits remounts the focus scope while the popup opens, which also fires this. Only a real
-			// close hands focus back; otherwise it would pull focus out of the field just opened.
-			if (filtering) return;
-			filterOpener?.focus();
-		}}
-	>
-		{#if filtering && filteringColumn}
-			{#key filtering.opened}
-				<FilterEditor
-					column={filteringColumn}
-					initial={filtering.initial}
-					all={data.rows}
-					rows={facetRows}
-					onApply={applyFilter}
-					onClear={clearFilter}
-				/>
-			{/key}
-		{/if}
-	</Popover.Content>
-</Popover.Root>
+<FilterPopup
+	bind:open={filtering}
+	bind:filters
+	columns={data.columns}
+	rows={data.rows}
+	{searched}
+/>
 
 <style>
 	/* Saving: a dot that only shows after 150ms, so a fast save shows the check mark alone. */

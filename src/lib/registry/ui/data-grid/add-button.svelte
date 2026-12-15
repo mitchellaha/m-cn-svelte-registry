@@ -4,7 +4,7 @@
 	import { mergeProps } from 'bits-ui';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -14,7 +14,7 @@
 		...restProps
 	}: ComponentProps<typeof Button> = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 </script>
 
 <!-- A search or a filter could hide the new row at once. -->
@@ -24,7 +24,7 @@
 	{size}
 	disabled={disabled || grid.narrowed || !grid.canAdd}
 	title={grid.narrowed ? 'Clear the search and filters first' : undefined}
-	{...mergeProps(restProps as Record<string, unknown>, { onclick: () => grid.table?.add(null) })}
+	{...mergeProps(restProps as Record<string, unknown>, { onclick: () => grid.add() })}
 >
 	{#if children}{@render children()}{:else}
 		<PlusIcon data-icon="inline-start" />

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'svelte';
 import Cell from './cell.svelte';
+import CellEditor from './cell-editor.svelte';
 import CellPicker from './cell-picker.svelte';
 import Chip from './chip.svelte';
 import ColumnHeader, { type HeaderAction } from './column-header.svelte';
@@ -7,6 +8,7 @@ import ColumnResizer from './column-resizer.svelte';
 import FacetList from './facet-list.svelte';
 import FilterChips from './filter-chips.svelte';
 import FilterEditor from './filter-editor.svelte';
+import FilterPopup from './filter-popup.svelte';
 import OptionPicker from './option-picker.svelte';
 import AddButton from './add-button.svelte';
 import ExportButton from './export-button.svelte';
@@ -33,6 +35,7 @@ import Viewport from './viewport.svelte';
 export {
 	DENSITY_ITEMS,
 	GRID_ROW_CLASS,
+	ROW_HEIGHT,
 	GRID_TABLE_DEFAULTS,
 	densityCellClass,
 	pinnedExpanded,
@@ -57,14 +60,13 @@ export type { DisplayMenuColumn, DisplayMenuProps } from './display-menu.svelte'
 export type { DataGridProps } from './root.svelte';
 export type { TableProps as DataGridTableProps } from './table.svelte';
 export {
-	DataGridState,
 	useDataGrid,
+	type DataGridApi,
 	type CellBlock,
 	type CellEdit,
 	type GridChange,
 	type GridGroup,
-	type GridLine,
-	type TableHandle
+	type GridLine
 } from './state.svelte.js';
 
 export type AddButtonProps = ComponentProps<typeof AddButton>;
@@ -102,6 +104,7 @@ export {
 	ViewMenu,
 	//
 	Cell,
+	CellEditor,
 	CellPicker,
 	Chip,
 	ColumnHeader,
@@ -110,6 +113,7 @@ export {
 	FacetList,
 	FilterChips,
 	FilterEditor,
+	FilterPopup,
 	OptionPicker,
 	DensitySelect,
 	DepthMenu,

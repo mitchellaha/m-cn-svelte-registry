@@ -72,7 +72,7 @@
 		<DataGrid.Filters />
 		<DataGrid.Toolbar class="flex-nowrap">
 			<DataGrid.GroupNav />
-			{#if grid.grouping.length}<DataGrid.DepthMenu {...grid.depth} />{/if}
+			{#if grid.grouping.length}<DataGrid.DepthMenu {...grid.depthMenu} />{/if}
 		</DataGrid.Toolbar>
 		<DataGrid.Table aria-label="Stores">
 			{#snippet rowMenu(rows: Store[])}

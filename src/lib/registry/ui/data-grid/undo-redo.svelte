@@ -6,7 +6,7 @@
 	import UndoIcon from '@lucide/svelte/icons/undo-2';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { cn, type WithElementRef } from '#lib/utils.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -14,7 +14,7 @@
 		...restProps
 	}: WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, 'children'>> = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 	let undo = $state<HTMLElement | null>(null);
 	let redo = $state<HTMLElement | null>(null);
 

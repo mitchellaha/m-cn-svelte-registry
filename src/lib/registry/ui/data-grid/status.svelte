@@ -3,7 +3,7 @@
 <script lang="ts">
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { cn, type WithElementRef } from '#lib/utils.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -11,7 +11,7 @@
 		...restProps
 	}: WithElementRef<Omit<HTMLAttributes<HTMLDivElement>, 'children'>> = $props();
 
-	const grid = useDataGrid();
+	const grid = useGrid();
 	const block = $derived(grid.block);
 </script>
 
@@ -33,9 +33,9 @@
 >
 	{#if block}
 		<span class="me-2">{block.cells.toLocaleString('en-US')} cells</span>
-		{#if block.sum}
-			{@render figure('Sum', block.sum)}
-			{@render figure('Average', block.average ?? '')}
+		{#if block.figures}
+			{@render figure('Sum', block.figures.sum)}
+			{@render figure('Average', block.figures.average)}
 		{/if}
 	{:else}
 		{grid.note}

@@ -2,7 +2,6 @@ import type {
 	Aggregate,
 	CellValue,
 	ColumnFilter,
-	ColumnType,
 	FilterOperator,
 	InputKind,
 	GridColumn,
@@ -25,15 +24,48 @@ export const minWidthOf = <T>(column: GridColumn<T>) =>
 export const clampWidth = (px: number, min = MIN_COLUMN_WIDTH) =>
 	Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(min, px)));
 
+/**
+ * The own width to give a column for it to show at `px`, where spare room is shared out in
+ * proportion: widening one leaves less for all. `others` is the own width of the rest together.
+ */
+export const shareFor = (px: number, others: number, room: number) =>
+	others > 0 && px + others < room ? (px * others) / (room - px) : px;
+
+// ── Column order ─────────────────────────────────────────────────────────
+
+/** Ids of every column after the first: the ones `order` names, then any it leaves out, so a new column still shows. */
+export const fullOrder = <T>(columns: GridColumn<T>[], order: string[] = []) => {
+	const ids = columns.slice(1).map((c) => c.id);
+	return [...new Set([...order.filter((id) => ids.includes(id)), ...ids])];
+};
+
+/** The whole order after the columns that show were put in the order `next`. Hidden ones keep their place. */
+export function reorderShown(order: string[], next: string[]) {
+	const queue = [...next];
+	return order.map((id) => (next.includes(id) ? (queue.shift() ?? id) : id));
+}
+
+/** The ids with one moved a place left or right. Unchanged at either end. */
+export function moveBy(ids: string[], id: string, step: -1 | 1) {
+	const at = ids.indexOf(id);
+	return at < 0 || ids[at + step] === undefined
+		? ids
+		: ids.with(at, ids[at + step]).with(at + step, id);
+}
+
 export const isNumeric = <T>(column: Pick<GridColumn<T>, 'type'>) =>
 	column.type === 'number' || column.type === 'currency' || column.type === 'percent';
 
-const percent = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 1 });
+// Marked pure, so an app that takes only the small parts does not ship them.
+const percent = /* @__PURE__ */ new Intl.NumberFormat('en-US', {
+	style: 'percent',
+	minimumFractionDigits: 1
+});
 /** A share as the percent people type and read: 0.4266 is 42.7. */
 const asPercent = (share: number) => Math.round(share * 1000) / 10;
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const number = /* @__PURE__ */ new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 // A fixed zone, so prerendered HTML and the browser print the same day.
-const date = new Intl.DateTimeFormat('en-US', {
+const date = /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
 	month: 'short',
 	day: 'numeric',
 	year: 'numeric',
@@ -70,6 +102,10 @@ export function formatNumber<T>(column: GridColumn<T>, value: number) {
 export const optionOf = <T>(column: Pick<GridColumn<T>, 'options'>, value: CellValue) =>
 	column.options?.find((o) => o.value === value);
 
+/** An option as people read it. A value that is not one of them shows as it is. */
+export const optionLabel = <T>(column: Pick<GridColumn<T>, 'options'>, value: CellValue) =>
+	optionOf(column, value)?.label ?? String(value ?? '');
+
 /** How a column with options shows one: an avatar and a name, or a tag. */
 export const chipVariant = <T>(column: Pick<GridColumn<T>, 'type'>) =>
 	column.type === 'person' ? 'person' : 'tag';
@@ -84,7 +120,7 @@ export function cellText<T>(column: GridColumn<T>, row: T): string {
 		const parsed = new Date(String(value));
 		return Number.isNaN(parsed.getTime()) ? String(value) : date.format(parsed);
 	}
-	return optionOf(column, value)?.label ?? String(value);
+	return optionLabel(column, value);
 }
 
 export function searchRows<T>(rows: T[], columns: GridColumn<T>[], query: string) {
@@ -95,26 +131,42 @@ export function searchRows<T>(rows: T[], columns: GridColumn<T>[], query: string
 	);
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true });
+const collator = /* @__PURE__ */ new Intl.Collator(undefined, { numeric: true });
+
+// One number per row to sort by, worked out once: numbers and days as they are, text by its place
+// among the distinct texts. NaN for an empty cell.
+function sortKeys<T>(rows: T[], column: GridColumn<T>) {
+	const values = rows.map((row) => column.accessor(row));
+	const keys = values.map((value) =>
+		isEmpty(value)
+			? NaN
+			: typeof value === 'string'
+				? column.type === 'date'
+					? Date.parse(value)
+					: NaN
+				: Number(value)
+	);
+	if (values.every((value, i) => isEmpty(value) || !Number.isNaN(keys[i]))) return keys;
+	const texts = [...new Set(values.filter((v) => !isEmpty(v)).map(String))].sort(collator.compare);
+	const places = new Map(texts.map((text, i) => [text, i]));
+	return values.map((value) => (isEmpty(value) ? NaN : (places.get(String(value)) ?? NaN)));
+}
 
 /** Empty cells sort last in both directions. */
 export function sortRows<T>(rows: T[], columns: GridColumn<T>[], sort: SortState) {
 	const column = sort && columns.find((c) => c.id === sort.columnId);
 	if (!sort || !column) return rows;
 	const sign = sort.direction === 'asc' ? 1 : -1;
-	return [...rows].sort((a, b) => {
-		const x = column.accessor(a);
-		const y = column.accessor(b);
-		if (isEmpty(x) || isEmpty(y)) return Number(isEmpty(x)) - Number(isEmpty(y));
-		if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
-		if (typeof x === 'boolean' && typeof y === 'boolean') return (Number(x) - Number(y)) * sign;
-		if (column.type === 'date') {
-			const from = Date.parse(String(x));
-			const to = Date.parse(String(y));
-			if (!Number.isNaN(from) && !Number.isNaN(to)) return (from - to) * sign;
-		}
-		return collator.compare(String(x), String(y)) * sign;
+	const keys = sortKeys(rows, column);
+	const places = rows.map((_, i) => i);
+	places.sort((a, b) => {
+		const x = keys[a];
+		const y = keys[b];
+		if (Number.isNaN(x) || Number.isNaN(y))
+			return Number(Number.isNaN(x)) - Number(Number.isNaN(y));
+		return (x - y) * sign;
 	});
+	return places.map((i) => rows[i]);
 }
 
 export const AGGREGATE_LABELS: Record<Aggregate, string> = {
@@ -142,24 +194,25 @@ const FIGURES: Aggregate[] = [...COUNTS, 'sum', 'avg', 'min', 'max'];
 
 export const aggregatesFor = <T>(column: GridColumn<T>) => (isNumeric(column) ? FIGURES : COUNTS);
 
+/** The numbers among some cells, and how many hold anything at all. */
+export function figuresOf(values: Iterable<CellValue>) {
+	const out = { filled: 0, numbers: 0, sum: 0, min: Infinity, max: -Infinity };
+	for (const value of values) {
+		if (isEmpty(value)) continue;
+		out.filled++;
+		if (typeof value !== 'number' || Number.isNaN(value)) continue;
+		out.numbers++;
+		out.sum += value;
+		if (value < out.min) out.min = value;
+		if (value > out.max) out.max = value;
+	}
+	return out;
+}
+
 export function aggregate<T>(column: GridColumn<T>, rows: T[], kind: Aggregate): string {
 	if (kind === 'none') return '';
 	if (kind === 'count') return number.format(rows.length);
-	let filled = 0;
-	let numbers = 0;
-	let sum = 0;
-	let min = Infinity;
-	let max = -Infinity;
-	for (const row of rows) {
-		const value = column.accessor(row);
-		if (isEmpty(value)) continue;
-		filled++;
-		if (typeof value !== 'number') continue;
-		numbers++;
-		sum += value;
-		if (value < min) min = value;
-		if (value > max) max = value;
-	}
+	const { filled, numbers, sum, min, max } = figuresOf(rows.map(column.accessor));
 	if (kind === 'filled') return number.format(filled);
 	if (kind === 'empty') return number.format(rows.length - filled);
 	if (kind === 'percentFilled')
@@ -169,14 +222,35 @@ export function aggregate<T>(column: GridColumn<T>, rows: T[], kind: Aggregate):
 	return formatNumber(column, result);
 }
 
-/** What an edit hands back: a number for numeric columns (null when cleared or not a number). */
-export function parseEdit<T>(column: GridColumn<T>, text: string): string | number | null {
+/**
+ * The value that typed or pasted text stands for in a column: null when it is empty ('' for plain
+ * text). Undefined when it does not fit, as letters in a number cell do not.
+ */
+export function parseEdit<T>(column: GridColumn<T>, text: string): CellValue {
 	const trimmed = text.trim();
+	if (column.type === 'boolean') {
+		if (/^(true|yes|1)$/i.test(trimmed)) return true;
+		return /^(false|no|0|)$/i.test(trimmed) ? false : undefined;
+	}
+	if (column.options) {
+		if (!trimmed) return null;
+		const wanted = trimmed.toLowerCase();
+		return column.options.find((o) => [o.value, o.label].some((v) => v?.toLowerCase() === wanted))
+			?.value;
+	}
+	if (column.type === 'date') {
+		if (!trimmed) return null;
+		// `Date` reads a day in almost anything, "Store 5" included, so ask for a whole date.
+		return /\d{4}|\d+[/.-]\d+[/.-]\d+/.test(trimmed) ? dayOf(trimmed) || undefined : undefined;
+	}
 	if (!isNumeric(column)) return trimmed;
+	if (!trimmed) return null;
 	// Letters alone would be stripped to nothing, which Number() reads as 0.
-	if (!/\d/.test(trimmed)) return null;
-	const parsed = Number(trimmed.replace(/[^0-9.eE+-]/g, ''));
-	if (Number.isNaN(parsed)) return null;
+	if (!/\d/.test(trimmed)) return undefined;
+	// A spreadsheet may write a negative number in brackets.
+	const sign = /^\(.*\)$/.test(trimmed) ? -1 : 1;
+	const parsed = sign * Number(trimmed.replace(/\u2212/g, '-').replace(/[^0-9.eE+-]/g, ''));
+	if (Number.isNaN(parsed)) return undefined;
 	return column.type === 'percent' ? parsed / 100 : parsed;
 }
 
@@ -189,13 +263,19 @@ export function editText<T>(column: GridColumn<T>, row: T) {
 
 // ── Editing input ────────────────────────────────────────────────────────
 
-/** Types a text editor opens for. Booleans toggle, dates open a calendar and columns with options a picker. */
-export const textEditable = (type: ColumnType) =>
-	type === 'text' ||
-	type === 'number' ||
-	type === 'currency' ||
-	type === 'percent' ||
-	type === 'domain';
+/** What opens to edit a cell: an input, a list of the options, a calendar, or nothing but a flip. Null when it cannot be edited. */
+export const editorOf = <T>(
+	column: Pick<GridColumn<T>, 'type' | 'editable' | 'options'>
+): 'text' | 'list' | 'calendar' | 'switch' | null =>
+	!column.editable
+		? null
+		: column.type === 'boolean'
+			? 'switch'
+			: column.options
+				? 'list'
+				: column.type === 'date'
+					? 'calendar'
+					: 'text';
 
 export const inputKind = <T>(column: Pick<GridColumn<T>, 'type' | 'inputType'>): InputKind =>
 	column.inputType ?? (column.type === 'domain' ? 'url' : isNumeric(column) ? 'decimal' : 'text');
@@ -223,6 +303,26 @@ export function fromControl(event: Event, cell: Element | null | undefined) {
 	return !!control && control !== cell && (!cell || cell.contains(control));
 }
 
+/**
+ * Shift+F10 and the menu key, which a browser does not send to a cell: opens the right-click menu
+ * at the cell. `row` is the selector of a row that has one.
+ */
+export function menuKey(event: KeyboardEvent, row: string) {
+	if (!((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')) return;
+	const el = event.target as HTMLElement;
+	if (!el.closest(row) || el.closest('input, textarea')) return;
+	event.preventDefault();
+	const { left, bottom } = el.getBoundingClientRect();
+	el.dispatchEvent(
+		new MouseEvent('contextmenu', {
+			bubbles: true,
+			cancelable: true,
+			clientX: left + 8,
+			clientY: bottom
+		})
+	);
+}
+
 // ── Export ───────────────────────────────────────────────────────────────
 
 /** The rows as CSV: numbers and dates as stored, options by their label. */
@@ -244,6 +344,18 @@ export function toCsv<T>(rows: T[], columns: GridColumn<T>[]) {
 		columns.map((c) => quote(c.header)).join(','),
 		...rows.map((row) => columns.map((c) => field(c, row)).join(','))
 	].join('\r\n');
+}
+
+/** Saves text as a CSV file. */
+export function downloadCsv(filename: string, text: string) {
+	// The mark at the start makes a spreadsheet read the file as UTF-8.
+	const url = URL.createObjectURL(new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' }));
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = filename;
+	link.click();
+	// Some browsers start the download after the click returns.
+	setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ── Views ────────────────────────────────────────────────────────────────
@@ -528,46 +640,54 @@ export function dateBounds(
 
 export const parseNumber = (text: string) => Number(text.replace(/[\s,]/g, ''));
 
-export function matches<T>(row: T, column: GridColumn<T>, filter: ColumnFilter) {
-	const raw = column.accessor(row);
-	// A percent is filtered by the number people read: 42 for 42%.
-	const value = column.type === 'percent' && typeof raw === 'number' ? asPercent(raw) : raw;
-	const blank = isEmpty(value);
-	if (filter.operator === 'empty') return blank;
-	if (filter.operator === 'notEmpty') return !blank;
-	if (filter.operator === 'isTrue') return value === true;
-	if (filter.operator === 'isFalse') return value !== true;
-	if (LIST_OPERATORS.has(filter.operator)) {
-		const picked = listOf(filter.value).map((v) => v.toLowerCase());
-		if (!picked.length) return true;
-		const held = cellValues(column, row).some((v) => picked.includes(v));
-		return filter.operator === 'anyOf' ? held : !held;
+/** The test a filter puts to each row, with its value read once. Null while it still waits for one. */
+function filterTest<T>(column: GridColumn<T>, filter: ColumnFilter): ((row: T) => boolean) | null {
+	const { operator } = filter;
+	if (!isLive(filter)) return null;
+	const read = column.accessor;
+	if (operator === 'empty') return (row) => isEmpty(read(row));
+	if (operator === 'notEmpty') return (row) => !isEmpty(read(row));
+	if (operator === 'isTrue') return (row) => read(row) === true;
+	if (operator === 'isFalse') return (row) => read(row) !== true;
+	if (DATE_OPERATORS.has(operator)) {
+		const bounds = dateBounds(operator, filter.value);
+		if (!bounds) return null;
+		const { from, to } = bounds;
+		return (row) => {
+			const day = dayOf(read(row));
+			return !!day && (!from || day >= from) && (!to || day <= to);
+		};
+	}
+	if (LIST_OPERATORS.has(operator)) {
+		const picked = new Set(listOf(filter.value).map((v) => v.toLowerCase()));
+		return (row) => cellValues(column, row).some((v) => picked.has(v)) === (operator === 'anyOf');
 	}
 	const needle = filter.value.trim().toLowerCase();
-	if (!needle) return true;
-	if (filter.operator === 'range') {
-		const { min, max } = rangeOf(needle);
-		if (min === undefined && max === undefined) return true;
-		if (typeof value !== 'number') return false;
-		return (min === undefined || value >= min) && (max === undefined || value <= max);
-	}
-	if (NUMERIC_OPERATORS.has(filter.operator)) {
+	if (NUMERIC_OPERATORS.has(operator)) {
 		const n = parseNumber(needle);
-		if (Number.isNaN(n)) return true;
-		if (typeof value !== 'number') return false;
-		if (filter.operator === 'gt') return value > n;
-		if (filter.operator === 'lt') return value < n;
-		if (filter.operator === 'gte') return value >= n;
-		if (filter.operator === 'lte') return value <= n;
-		return value === n;
+		if (operator !== 'range' && Number.isNaN(n)) return null;
+		const { min = -Infinity, max = Infinity } = rangeOf(needle);
+		return (row) => {
+			const raw = read(row);
+			if (typeof raw !== 'number') return false;
+			// A percent is filtered by the number people read: 42 for 42%.
+			const value = column.type === 'percent' ? asPercent(raw) : raw;
+			if (operator === 'range') return value >= min && value <= max;
+			if (operator === 'gt') return value > n;
+			if (operator === 'lt') return value < n;
+			if (operator === 'gte') return value >= n;
+			if (operator === 'lte') return value <= n;
+			return value === n;
+		};
 	}
-	const text = blank ? '' : String(value).toLowerCase();
-	if (filter.operator === 'is') return cellValues(column, row).includes(needle) || text === needle;
-	if (filter.operator === 'isNot')
-		return !cellValues(column, row).includes(needle) && text !== needle;
+	const stored = (row: T) => String(read(row) ?? '').toLowerCase();
+	if (operator === 'is' || operator === 'isNot')
+		return (row) =>
+			(cellValues(column, row).includes(needle) || stored(row) === needle) === (operator === 'is');
 	// Also what the cell shows: a date reads "Mar 1, 2027" but is stored as 2027-03-01.
-	const found = text.includes(needle) || cellText(column, row).toLowerCase().includes(needle);
-	return found !== (filter.operator === 'notContains');
+	return (row) =>
+		(stored(row).includes(needle) || cellText(column, row).toLowerCase().includes(needle)) ===
+		(operator !== 'notContains');
 }
 
 /** Whether a filter narrows the rows yet: a valueless operator, or one with its value set. */
@@ -585,23 +705,57 @@ export function isLive(filter: Pick<ColumnFilter, 'operator' | 'value'>) {
 
 /** A filter that still waits for its value does not narrow the rows. */
 export function filterRows<T>(rows: T[], columns: GridColumn<T>[], filters: ColumnFilter[]) {
-	const live = filters.flatMap((filter) => {
+	const tests = filters.flatMap((filter) => {
 		const column = columns.find((c) => c.id === filter.columnId);
-		if (!column) return [];
-		if (DATE_OPERATORS.has(filter.operator)) {
-			const bounds = dateBounds(filter.operator, filter.value);
-			if (!bounds) return [];
-			return [
-				(row: T) => {
-					const day = dayOf(column.accessor(row));
-					return !!day && (!bounds.from || day >= bounds.from) && (!bounds.to || day <= bounds.to);
-				}
-			];
-		}
-		return isLive(filter) ? [(row: T) => matches(row, column, filter)] : [];
+		return (column && filterTest(column, filter)) ?? [];
 	});
-	if (!live.length) return rows;
-	return rows.filter((row) => live.every((test) => test(row)));
+	return tests.length ? rows.filter((row) => tests.every((test) => test(row))) : rows;
+}
+
+/** A filter open in the popup. */
+export type OpenFilter = {
+	columnId: string;
+	/** The filter it replaces. */
+	filterId?: string;
+	/** What the form starts from. */
+	initial?: { operator: FilterOperator; value: string };
+	/** It was moved to another column or operator, so one with no value leaves the old one as it was. */
+	switched: boolean;
+	/** What it opens under, and what gets the focus back. */
+	opener: HTMLElement | null;
+};
+
+/** Opens a filter: the one named, or the column's own, so it is edited and not added twice. `start` replaces its value. */
+export function openedFilter(
+	filters: ColumnFilter[],
+	columnId: string,
+	opener: HTMLElement | null,
+	filterId?: string,
+	start?: OpenFilter['initial']
+): OpenFilter {
+	const saved = filters.find((f) => (filterId ? f.id === filterId : f.columnId === columnId));
+	const initial = start ?? (saved?.columnId === columnId ? saved : undefined);
+	return { columnId, filterId: saved?.id, initial, switched: !!start, opener };
+}
+
+/** The filters with the open one applied. One per column; one left without a value goes away. */
+export function applyFilter(
+	filters: ColumnFilter[],
+	{ columnId, filterId, switched }: OpenFilter,
+	operator: FilterOperator,
+	value: string
+) {
+	if (!isLive({ operator, value }))
+		return switched ? filters : filters.filter((f) => f.id !== filterId);
+	const next = {
+		id: filterId ?? `f-${columnId}-${Date.now().toString(36)}`,
+		columnId,
+		operator,
+		value
+	};
+	// A filter moved onto a column replaces the one already there, and keeps its own place.
+	const kept = filters.filter((f) => f.id === next.id || f.columnId !== columnId);
+	return filterId ? kept.map((f) => (f.id === filterId ? next : f)) : [...kept, next];
 }
 
 /** The value as a filter chip shows it: an option's label, a day or a period in words. '' while a range is not complete. */
@@ -614,7 +768,7 @@ export function filterValueLabel<T>(column: GridColumn<T>, value: string) {
 		if (isDay(a)) return formatDay(a);
 	}
 	if (value.startsWith('[')) {
-		const names = listOf(value).map((v) => optionOf(column, v)?.label ?? v);
+		const names = listOf(value).map((v) => optionLabel(column, v));
 		return names.length > 2
 			? `${names.slice(0, 2).join(', ')} +${names.length - 2}`
 			: names.join(', ');
@@ -622,16 +776,15 @@ export function filterValueLabel<T>(column: GridColumn<T>, value: string) {
 	if (isNumeric(column)) {
 		if (value.includes('..')) {
 			const { min, max } = rangeOf(value);
-			const show = shown;
-			if (min !== undefined && max !== undefined) return `${show(min)} and ${show(max)}`;
-			if (min !== undefined) return show(min);
-			if (max !== undefined) return show(max);
+			if (min !== undefined && max !== undefined) return `${shown(min)} and ${shown(max)}`;
+			if (min !== undefined) return shown(min);
+			if (max !== undefined) return shown(max);
 			return '';
 		}
 		const n = parseNumber(value);
 		return Number.isNaN(n) ? value : shown(n);
 	}
-	return optionOf(column, value)?.label ?? value;
+	return optionLabel(column, value);
 }
 
 /**
@@ -662,17 +815,24 @@ export function caretKeys(event: KeyboardEvent): boolean {
 
 // ── Totals ───────────────────────────────────────────────────────────────
 
-/** What a group of rows shows for a column: the sum, or the two sums divided. Null without a `total`, or when there is nothing to divide by. */
-export function totalOf<T>(column: GridColumn<T>, rows: T[]): number | null {
-	const { total } = column;
+/**
+ * What a group of rows shows for a column: the sum, or the two sums divided. A row with either side
+ * of a rate blank is left out of both. Null when there is nothing to add up or to divide by.
+ */
+export function totalOf<T>({ total, accessor }: GridColumn<T>, rows: T[]): number | null {
 	if (!total) return null;
-	if (total === 'sum')
-		return rows.reduce((sum, row) => sum + (Number(column.accessor(row)) || 0), 0);
+	if (total === 'sum') {
+		const { numbers, sum } = figuresOf(rows.map(accessor));
+		return numbers ? sum : null;
+	}
 	let of = 0;
 	let per = 0;
 	for (const row of rows) {
-		of += total.of(row) ?? 0;
-		per += total.per(row) ?? 0;
+		const a = total.of(row) ?? NaN;
+		const b = total.per(row) ?? NaN;
+		if (Number.isNaN(a) || Number.isNaN(b)) continue;
+		of += a;
+		per += b;
 	}
 	return per ? of / per : null;
 }

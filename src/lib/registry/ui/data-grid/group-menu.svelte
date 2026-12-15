@@ -7,7 +7,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
-	import { useDataGrid } from './state.svelte.js';
+	import { useGrid } from './state.svelte.js';
 
 	let {
 		ref = $bindable(null),
@@ -17,10 +17,8 @@
 		...restProps
 	}: ComponentProps<typeof Button> = $props();
 
-	const grid = useDataGrid();
-	const label = $derived(
-		grid.grouping.map((id) => grid.columns.find((c) => c.id === id)?.header ?? id).join(', then ')
-	);
+	const grid = useGrid();
+	const label = $derived(grid.grouping.map((id) => grid.column(id)?.header ?? id).join(', then '));
 </script>
 
 <ButtonGroup.Root>

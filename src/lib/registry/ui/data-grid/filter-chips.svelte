@@ -1,6 +1,8 @@
 <script lang="ts" generics="T">
+	import type { HTMLFieldsetAttributes } from 'svelte/elements';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { cn, type WithElementRef } from '#lib/utils.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as ButtonGroup from '#lib/components/ui/button-group/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
@@ -28,30 +30,28 @@
 	 * popup, and a row ends in remove, not a menu.
 	 */
 	let {
-		filters,
+		ref = $bindable(null),
+		class: className,
+		filters = $bindable(),
 		columns,
-		onEdit,
-		onSwitch,
-		onChange,
-		onRemove,
-		onClear
-	}: {
+		onOpen,
+		...restProps
+	}: WithElementRef<Omit<HTMLFieldsetAttributes, 'children'>, HTMLFieldSetElement> & {
+		/** Bindable: a chip changes or removes its filter. */
 		filters: ColumnFilter[];
 		columns: GridColumn<T>[];
-		/** Open the filter as it is. */
-		onEdit: (filter: ColumnFilter, anchor: HTMLElement) => void;
-		/** Open the filter on another column or operator, with no value yet. */
-		onSwitch: (
+		/** Open the form of a filter: as it is, or with `start` on another column or operator with no value yet. */
+		onOpen: (
 			filter: ColumnFilter,
 			anchor: HTMLElement,
 			columnId: string,
-			operator: FilterOperator
+			start?: { operator: FilterOperator; value: string }
 		) => void;
-		/** Replace the filter, for a change that needs no new value. */
-		onChange: (filter: ColumnFilter) => void;
-		onRemove: (id: string) => void;
-		onClear: () => void;
 	} = $props();
+
+	const replace = (next: ColumnFilter) => {
+		filters = filters.map((f) => (f.id === next.id ? next : f));
+	};
 
 	const groups: Record<string, HTMLElement | null> = $state({});
 	// The filter popup takes focus, so it waits until the menu has closed and given focus back.
@@ -66,18 +66,20 @@
 	function switchColumn(filter: ColumnFilter, column: GridColumn<T>) {
 		if (column.id === filter.columnId) return;
 		const anchor = groups[filter.id];
-		if (anchor) next = () => onSwitch(filter, anchor, column.id, operatorsFor(column)[0]);
+		if (anchor)
+			next = () =>
+				onOpen(filter, anchor, column.id, { operator: operatorsFor(column)[0], value: '' });
 	}
 
 	function switchOperator(filter: ColumnFilter, operator: FilterOperator) {
 		if (operator === shownOperator(filter)) return;
-		if (VALUELESS.has(operator)) return onChange({ ...filter, operator, value: '' });
+		if (VALUELESS.has(operator)) return replace({ ...filter, operator, value: '' });
 		const anchor = groups[filter.id];
 		if (!anchor) return;
 		// "between" on a range that reads "at least": the same filter, so open it to set the other end.
-		if (operator === filter.operator) next = () => onEdit(filter, anchor);
-		else if (keepsValue(filter.operator, operator)) onChange({ ...filter, operator });
-		else next = () => onSwitch(filter, anchor, filter.columnId, operator);
+		if (operator === filter.operator) next = () => onOpen(filter, anchor, filter.columnId);
+		else if (keepsValue(filter.operator, operator)) replace({ ...filter, operator });
+		else next = () => onOpen(filter, anchor, filter.columnId, { operator, value: '' });
 	}
 
 	// Tag and person columns show their picks as chips, two at most.
@@ -87,7 +89,10 @@
 
 {#if filters.length}
 	<fieldset
-		class="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 border-b px-2 py-1.5 text-xs"
+		bind:this={ref}
+		data-slot="data-grid-filter-chips"
+		class={cn('flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 text-xs', className)}
+		{...restProps}
 	>
 		<legend class="sr-only">Active filters</legend>
 		{#each filters as filter (filter.id)}
@@ -152,7 +157,7 @@
 								variant="outline"
 								class="min-w-0 gap-1"
 								aria-label="Edit {column.header} filter value"
-								onclick={(event) => onEdit(filter, event.currentTarget)}
+								onclick={(event) => onOpen(filter, event.currentTarget, filter.columnId)}
 							>
 								{#if chipped(column, filter)}
 									{@const picked = listOf(filter.value)}
@@ -180,7 +185,9 @@
 							size="icon"
 							class="text-muted-foreground"
 							aria-label="Remove filter {column.header}"
-							onclick={() => onRemove(filter.id)}
+							onclick={() => {
+								filters = filters.filter((f) => f.id !== filter.id);
+							}}
 						>
 							<XIcon />
 						</Button>
@@ -188,6 +195,14 @@
 				</span>
 			{/if}
 		{/each}
-		<Button variant="ghost" class="ml-auto text-muted-foreground" onclick={onClear}>Reset</Button>
+		<Button
+			variant="ghost"
+			class="ml-auto text-muted-foreground"
+			onclick={() => {
+				filters = [];
+			}}
+		>
+			Reset
+		</Button>
 	</fieldset>
 {/if}
