@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import { parseDate, type DateValue } from '@internationalized/date';
+	import { untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Calendar } from '#lib/components/ui/calendar/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -12,6 +13,7 @@
 		PERIODS,
 		chipVariant,
 		dateBounds,
+		facetsFrom,
 		facetsOf,
 		inputAttrs,
 		inputKind,
@@ -26,7 +28,7 @@
 		toList,
 		type Facet
 	} from './logic.js';
-	import type { ColumnFilter, FilterOperator, GridColumn } from './types.js';
+	import type { ColumnFilter, FacetOption, FilterOperator, GridColumn } from './types.js';
 
 	/**
 	 * The form for one column's filter. Nothing filters until Apply filter (or Enter) calls
@@ -38,6 +40,7 @@
 		all,
 		rows,
 		facets: list = facetsOf,
+		loadFacets,
 		onApply,
 		onClear
 	}: {
@@ -49,6 +52,11 @@
 		rows: T[];
 		/** What the list holds, in place of the values and counts of the records. */
 		facets?: (column: GridColumn<T>, all: T[], rows: T[]) => Facet[];
+		/**
+		 * The list from a server, asked when the form opens on a list operator or switches to one.
+		 * Takes the place of `facets`. A failed load shows a Retry.
+		 */
+		loadFacets?: () => Promise<FacetOption[]>;
 		onApply: (operator: FilterOperator, value: string) => void;
 		onClear: () => void;
 	} = $props();
@@ -78,7 +86,43 @@
 		operator = op;
 	}
 
-	const facets = $derived(family === 'list' ? list(column, all, rows) : []);
+	// The server's answer for the list. A response to an older request is dropped.
+	let loaded = $state.raw<{ state: 'loading' | 'error' | 'done'; facets: Facet[] }>({
+		state: 'loading',
+		facets: []
+	});
+	let request = 0;
+	function fetchFacets() {
+		const load = loadFacets;
+		if (!load) return;
+		const mine = ++request;
+		loaded = { state: 'loading', facets: [] };
+		// A loader that throws at once reads as a failed load, with its retry.
+		Promise.resolve()
+			.then(load)
+			.then(
+				(given) => {
+					if (mine === request) loaded = { state: 'done', facets: facetsFrom(column, given) };
+				},
+				() => {
+					if (mine === request) loaded = { state: 'error', facets: [] };
+				}
+			);
+	}
+	// Only the operator family starts a fetch: the loader is read untracked, so a parent that hands
+	// down a new function on each render does not refetch the open list.
+	$effect(() => {
+		if (family !== 'list') return;
+		untrack(fetchFacets);
+		// Closing the form or leaving the list drops the answer still on its way.
+		return () => void request++;
+	});
+
+	const facets = $derived(
+		family !== 'list' ? [] : loadFacets ? loaded.facets : list(column, all, rows)
+	);
+	// While the server's list is not in, the operator takes focus: there is nothing to type in yet.
+	const listWaiting = $derived(family === 'list' && !!loadFacets && loaded.state !== 'done');
 	const variant = $derived(
 		column.type === 'tag' || column.type === 'person' ? chipVariant(column) : 'text'
 	);
@@ -124,7 +168,7 @@
 				size="sm"
 				class="h-6 border-transparent bg-transparent px-1.5 text-muted-foreground shadow-none hover:bg-muted dark:bg-transparent"
 				aria-label="Operator for {column.header}"
-				data-autofocus={family === 'none' || dated ? '' : undefined}
+				data-autofocus={family === 'none' || dated || listWaiting ? '' : undefined}
 			>
 				{OPERATOR_LABELS[operator]}
 			</Select.Trigger>
@@ -136,7 +180,14 @@
 		</Select.Root>
 	</div>
 
-	{#if family === 'list'}
+	{#if listWaiting && loaded.state === 'error'}
+		<p class="flex items-center justify-between gap-2 text-xs text-destructive">
+			Could not load the values.
+			<Button type="button" variant="ghost" size="sm" onclick={fetchFacets}>Retry</Button>
+		</p>
+	{:else if listWaiting}
+		<p class="text-xs text-muted-foreground" aria-live="polite">Loading values…</p>
+	{:else if family === 'list'}
 		<!-- Enter toggles the highlighted value; it must not also submit the form. -->
 		<div
 			role="presentation"

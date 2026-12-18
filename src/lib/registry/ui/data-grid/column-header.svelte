@@ -15,7 +15,7 @@
 	import XIcon from '@lucide/svelte/icons/x';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { cn } from '#lib/utils.js';
-	import { isNumeric } from './logic.js';
+	import { isFilterable, isNumeric, isSortable } from './logic.js';
 	import type { GridColumn, SortState } from './types.js';
 
 	/** What sits in a column header: a grip that moves the column, the menu button, and the column's addon. */
@@ -107,20 +107,25 @@
 		>
 			<DropdownMenu.Group>
 				<DropdownMenu.Label>{column.header}</DropdownMenu.Label>
-				<DropdownMenu.Item onSelect={() => onAction('asc', trigger)}>
-					<ArrowUpIcon />Sort ascending
-				</DropdownMenu.Item>
-				<DropdownMenu.Item onSelect={() => onAction('desc', trigger)}>
-					<ArrowDownIcon />Sort descending
-				</DropdownMenu.Item>
+				{#if isSortable(column)}
+					<DropdownMenu.Item onSelect={() => onAction('asc', trigger)}>
+						<ArrowUpIcon />Sort ascending
+					</DropdownMenu.Item>
+					<DropdownMenu.Item onSelect={() => onAction('desc', trigger)}>
+						<ArrowDownIcon />Sort descending
+					</DropdownMenu.Item>
+				{/if}
+				<!-- Clear sort stays, so a sort a view set on the column can still be taken off. -->
 				{#if sorted}
 					<DropdownMenu.Item onSelect={() => onAction('clear-sort', trigger)}>
 						<XIcon />Clear sort
 					</DropdownMenu.Item>
 				{/if}
-				<DropdownMenu.Item onSelect={() => (filterNext = true)}>
-					<ListFilterIcon />Filter
-				</DropdownMenu.Item>
+				{#if isFilterable(column)}
+					<DropdownMenu.Item onSelect={() => (filterNext = true)}>
+						<ListFilterIcon />Filter
+					</DropdownMenu.Item>
+				{/if}
 				{#if groups}
 					<DropdownMenu.Item onSelect={() => onAction('group', trigger)}>
 						<RowsIcon />Section by {column.header.toLowerCase()}

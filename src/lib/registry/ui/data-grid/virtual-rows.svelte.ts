@@ -71,6 +71,17 @@ export function createVirtualRows(options: {
 			const last = items.at(-1);
 			return pending || !last ? 0 : Math.max(0, size - (last.start + last.size));
 		},
+		/**
+		 * The last row index of the measured window, leaving out the row kept for focus. Null
+		 * before the viewport is measured, when the first rows drawn say nothing of the scroll.
+		 */
+		get last() {
+			if (pending || !measured) return null;
+			const kept = options.keep();
+			for (let i = measured.length - 1; i >= 0; i--)
+				if (measured[i].index !== kept) return measured[i].index;
+			return null;
+		},
 		scrollToIndex: (index: number) => virtual.scrollToIndex(index),
 		/** An attachment for the scrolling element. */
 		connect(el: HTMLElement) {

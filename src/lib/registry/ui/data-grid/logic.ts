@@ -583,7 +583,7 @@ export function facetsOf<T>(column: GridColumn<T>, all: T[], rows: T[]): Facet[]
 	];
 }
 
-/** The list for a column whose values a server sent: its options keep their label and colour. */
+/** The list for a column whose values a server sent: its options keep their label and color. */
 export function facetsFrom<T>(column: GridColumn<T>, given: FacetOption[]): Facet[] {
 	// Lower-cased, as `facetsOf` and a filter compare them.
 	const options = new Map(column.options?.map((o) => [o.value.toLowerCase(), o]));
@@ -873,4 +873,125 @@ export function totalOf<T>({ total, accessor }: GridColumn<T>, rows: T[]): numbe
 		per += b;
 	}
 	return per ? of / per : null;
+}
+
+// ── Column menu ──────────────────────────────────────────────────────────
+
+/** Whether the column's menu offers sorting. */
+export const isSortable = <T>(column: Pick<GridColumn<T>, 'sortable'>) => column.sortable !== false;
+
+/** Whether the column's menu offers "Filter", and the filter chips let a filter switch to it. */
+export const isFilterable = <T>(column: Pick<GridColumn<T>, 'filterable'>) =>
+	column.filterable !== false;
+
+// ── Loading on scroll ────────────────────────────────────────────────────
+
+/** Rows from the end of the loaded rows at which the next page is asked for. */
+export const END_THRESHOLD = 20;
+
+/** Whether more rows remain past the ones loaded. A total not known yet means more may. */
+export const hasMore = (loaded: number, total: number | null) => total === null || loaded < total;
+
+/**
+ * Whether to ask for the next page: the last row in view is within `threshold` of the last row
+ * loaded, more remain, and no load is running. `last` is null before the rows are measured. The
+ * first page is the caller's to load, so no rows asks for nothing.
+ */
+export function endReached(state: {
+	last: number | null;
+	loaded: number;
+	total: number | null;
+	loading: boolean;
+	threshold?: number;
+}) {
+	const { last, loaded, total, loading, threshold = END_THRESHOLD } = state;
+	if (loading || last === null || loaded === 0 || !hasMore(loaded, total)) return false;
+	return last >= loaded - 1 - threshold;
+}
+
+/**
+ * Whether the caller replaced the rows rather than adding to them: the first row is another one,
+ * or there are fewer rows. The viewport then goes back to the top.
+ */
+export function listReplaced(
+	before: { firstId: string | undefined; count: number },
+	now: { firstId: string | undefined; count: number }
+) {
+	if (now.count < before.count) return true;
+	return before.firstId !== undefined && now.firstId !== before.firstId;
+}
+
+// ── Footer and row count (record table) ──────────────────────────────────
+
+/** A column that may narrow its footer choices with `aggregates` (the record table's columns do). */
+type FooterColumn<T> = GridColumn<T> & { aggregate?: Aggregate; aggregates?: Aggregate[] };
+
+/**
+ * The footer choices for a column: its type's, narrowed to its `aggregates` when set ("none" stays,
+ * so a figure can be cleared). An empty `aggregates` offers nothing: no menu.
+ */
+export function footerChoices<T>(column: FooterColumn<T>): Aggregate[] {
+	const base = aggregatesFor(column);
+	const allowed = column.aggregates;
+	if (!allowed) return base;
+	if (allowed.length === 0) return [];
+	return base.filter((a) => a === 'none' || allowed.includes(a));
+}
+
+/**
+ * The figure a column's footer shows: the reader's pick, else the column's `aggregate`, else a
+ * count on the first column; "none" when that is not one of the column's choices.
+ */
+export function footerKind<T>(
+	column: FooterColumn<T>,
+	picked: Aggregate | undefined,
+	first: boolean
+): Aggregate {
+	const kind = picked ?? column.aggregate ?? (first ? 'count' : 'none');
+	return footerChoices(column).includes(kind) ? kind : 'none';
+}
+
+/** A footer cell: the figure it shows and the choices its menu offers (none: no menu). */
+export type FooterCell = { kind: Aggregate; figure: string; options: Aggregate[] };
+
+/**
+ * What a column's footer shows. In server mode a figure over the loaded rows would be wrong, so
+ * only the title column offers one, the count, and it reads the whole list's `total` (nothing
+ * while that is not known). It keeps no menu when its `aggregates` leaves out the count.
+ */
+export function footerCell<T>(
+	column: FooterColumn<T>,
+	rows: T[],
+	picked: Aggregate | undefined,
+	first: boolean,
+	remote?: { total: number | null }
+): FooterCell {
+	if (!remote) {
+		const kind = footerKind(column, picked, first);
+		return { kind, figure: aggregate(column, rows, kind), options: footerChoices(column) };
+	}
+	if (!first || !footerChoices(column).includes('count'))
+		return { kind: 'none', figure: '', options: [] };
+	return {
+		kind: 'count',
+		figure: remote.total === null ? '' : number.format(remote.total),
+		options: ['count']
+	};
+}
+
+/**
+ * The toolbar's row count. Client mode: the rows that show of the rows given. Server mode: the
+ * list's `total` of `all` when known; while `total` is not known, the rows loaded so far with a "+".
+ */
+export function rowCountLabel(
+	shown: number,
+	given: number,
+	remote?: { total: number | null; all?: number | null }
+): string {
+	const noun = (n: number) => (n === 1 ? 'row' : 'rows');
+	if (!remote) return `${shown}/${given} ${noun(given)}`;
+	const { total, all } = remote;
+	if (total === null) return given ? `${number.format(given)}+ rows` : 'Loading rows';
+	if (all === undefined || all === null) return `${number.format(total)} ${noun(total)}`;
+	return `${number.format(total)}/${number.format(all)} ${noun(all)}`;
 }

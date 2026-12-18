@@ -8,6 +8,7 @@
 		CellRef,
 		CellStatus,
 		ColumnFilter,
+		RecordRemote,
 		RecordTableData,
 		RecordView,
 		RowMenuTarget,
@@ -22,6 +23,11 @@
 		getRowId: (row: T) => string;
 		/** Ids of the checked rows. Bindable. */
 		selection?: string[];
+		/**
+		 * Rows can be ticked: the checkbox column, the header's select-all, Space and drag-select.
+		 * Defaults to true. False leaves the column out and turns all three off.
+		 */
+		selectable?: boolean;
 		/** Bindable. */
 		sort?: SortState;
 		/** Ids of the columns that move, in display order. Bindable. Defaults to the order of `data.columns`. */
@@ -90,6 +96,13 @@
 		 * out as a flex column.
 		 */
 		fill?: boolean;
+		/**
+		 * Server mode. `data.rows` is the part of the list loaded so far, searched, filtered and
+		 * sorted by the server, in the order given; the table does none of the three, and `query`,
+		 * `filters` and `sort` report what the reader asked for. The footer counts only the title
+		 * column, from `total`. See `RecordRemote`.
+		 */
+		remote?: RecordRemote;
 		/** Names the grid for screen readers. */
 		'aria-label'?: string;
 	};
@@ -125,12 +138,18 @@
 		createVirtualRows,
 		downloadCsv,
 		editorOf,
+		endReached,
 		editText,
 		FilterChips,
 		FilterPopup,
 		filterRows,
 		fromControl,
 		fullOrder,
+		hasMore,
+		isFilterable,
+		isNumeric,
+		isSortable,
+		listReplaced,
 		menuKey,
 		moveBy,
 		openedFilter,
@@ -154,6 +173,7 @@
 		data,
 		getRowId,
 		selection = $bindable([]),
+		selectable = true,
 		sort = $bindable(null),
 		order = $bindable(),
 		hidden = $bindable([]),
@@ -180,14 +200,18 @@
 		empty,
 		addColumn,
 		fill = false,
+		remote,
 		class: className,
 		'aria-label': ariaLabel = 'Records',
 		...restProps
 	}: RecordTableProps<T> = $props();
 
-	const SELECT_WIDTH = 32;
+	// The checkbox column's width: none when rows cannot be ticked, so nothing is offset by it.
+	const SELECT_WIDTH = $derived(selectable ? 32 : 0);
 	const ADD_WIDTH = 160;
 	const HIDDEN_WIDTH = 52;
+	// Placeholder rows while a server list's first page loads.
+	const SKELETON_ROWS = 12;
 	const uid = $props.id();
 	const controller = createCellGridController();
 
@@ -253,8 +277,9 @@
 		action: HeaderAction,
 		trigger: HTMLElement | null
 	) {
-		if (action === 'asc' || action === 'desc') sort = { columnId: column.id, direction: action };
-		else if (action === 'clear-sort') sort = null;
+		if (action === 'asc' || action === 'desc') {
+			if (isSortable(column)) sort = { columnId: column.id, direction: action };
+		} else if (action === 'clear-sort') sort = null;
 		else if (action === 'hide') hidden = [...hidden, column.id];
 		else if (action === 'filter') {
 			requestFilter(column.id, trigger);
@@ -262,10 +287,13 @@
 	}
 
 	// ── Rows ─────────────────────────────────────────────────────────────────
-	// With no search text, showing or moving a column does not work the rows out again.
-	const searched = $derived(query.trim() ? searchRows(data.rows, visible, query) : data.rows);
-	const filtered = $derived(filterRows(searched, data.columns, filters));
-	const rows = $derived(sortRows(filtered, data.columns, sort));
+	// With no search text, showing or moving a column does not work the rows out again. In server
+	// mode the rows come searched, filtered and sorted, and show as given.
+	const searched = $derived(
+		!remote && query.trim() ? searchRows(data.rows, visible, query) : data.rows
+	);
+	const filtered = $derived(remote ? data.rows : filterRows(searched, data.columns, filters));
+	const rows = $derived(remote ? data.rows : sortRows(filtered, data.columns, sort));
 	const rowIds = $derived(rows.map(getRowId));
 	// Per column, the share of the rows that show which hold a value. Only worked out when the second header row shows.
 	const filled = $derived.by(() => {
@@ -322,6 +350,57 @@
 			onActiveCellChange?.(at);
 		}
 	}
+	// ── Server mode: loading more, and a list replaced ─────────────────────────
+	const more = $derived(!!remote && hasMore(rows.length, remote.total));
+	// A new first page (a new sort, filter or search) starts at the top; rows added at the end
+	// leave the scroll where it is. The caller's `list` says which list the rows belong to; without
+	// it, a new first row or fewer rows counts as a new list.
+	let listed: { firstId: string | undefined; count: number } = { firstId: undefined, count: 0 };
+	let listName: string | undefined;
+	// Between a jump to the top and the scroll event that follows it, the virtualizer still reads
+	// the old offset: the new rows look scrolled to their end. No page is asked for until then.
+	let settling = $state(false);
+	function toTop() {
+		if (!viewport || viewport.scrollTop === 0) return;
+		settling = true;
+		viewport.addEventListener('scroll', () => (settling = false), { once: true });
+		viewport.scrollTo({ top: 0 });
+	}
+	// Declared before the effect below, so a list replaced in this update holds its `onEnd`.
+	$effect(() => {
+		if (!remote) return;
+		const name = remote.list;
+		const now = { firstId: rowIds[0], count: rowIds.length };
+		untrack(() => {
+			if (name !== undefined) {
+				if (name === null) return;
+				if (listName !== undefined && name !== listName) toTop();
+				listName = name;
+			} else if (listReplaced(listed, now)) toTop();
+			listed = now;
+		});
+	});
+	// The page last asked for, by first row, row count and last row in view: a load that brings no
+	// rows is not asked again until the reader scrolls, so a failing load does not loop.
+	let asked = '';
+	$effect(() => {
+		if (!remote?.onEnd || settling) return;
+		const last = virtual.last;
+		const loaded = rows.length;
+		const loading = !!remote.loading || !!remote.loadingMore;
+		if (!endReached({ last, loaded, total: remote.total, loading })) return;
+		const key = `${rowIds[0]}:${loaded}:${last}`;
+		if (key === asked) return;
+		asked = key;
+		const onEnd = remote.onEnd;
+		// Declined: ask again on the next change rather than waiting for the reader to scroll.
+		untrack(() => {
+			if (onEnd() === false) asked = '';
+		});
+	});
+	// The page last asked for, by first row, row count and last row in view: a load that brings no
+	// rows is not asked again until the reader scrolls, so a failing load does not loop.
+
 	// `activeCell` was set from outside.
 	$effect(() => {
 		void activeCell;
@@ -434,7 +513,7 @@
 			// Space ticks the row, as its checkbox would. On an editable yes/no cell it flips the value.
 			event.preventDefault();
 			if (editorOf(column) === 'switch') startEdit(row, column, cell, at);
-			else toggleRow(getRowId(row));
+			else if (selectable) toggleRow(getRowId(row));
 		} else if ((event.key === 'Backspace' || event.key === 'Delete') && column.editable) {
 			event.preventDefault();
 			const value = editorOf(column) === 'switch' ? false : (parseEdit(column, '') ?? null);
@@ -471,6 +550,8 @@
 	// The parent may take a column's filter over; otherwise the popup opens, on the column's own
 	// filter if it has one, so Apply edits it instead of adding a second.
 	function requestFilter(columnId: string, opener: HTMLElement | null) {
+		const column = byId.get(columnId);
+		if (column && !isFilterable(column)) return;
 		if (onColumnFilter?.(columnId)) return;
 		filtering = openedFilter(filters, columnId, opener);
 	}
@@ -528,19 +609,21 @@
 	{@const columns = columnsFor(order)}
 	<div role="rowgroup" class="sticky top-0 z-30 font-medium text-muted-foreground">
 		<div role="row" aria-rowindex={1} class="flex h-8">
-			<div
-				role="columnheader"
-				class={cn(LINE, 'sticky left-0 z-10 grid place-content-center')}
-				style:width="{SELECT_WIDTH}px"
-			>
-				<Checkbox
-					checked={allSelected}
-					indeterminate={someSelected && !allSelected}
-					onCheckedChange={toggleAll}
-					aria-label="Select all"
-					class="size-3.5"
-				/>
-			</div>
+			{#if selectable}
+				<div
+					role="columnheader"
+					class={cn(LINE, 'sticky left-0 z-10 grid place-content-center')}
+					style:width="{SELECT_WIDTH}px"
+				>
+					<Checkbox
+						checked={allSelected}
+						indeterminate={someSelected && !allSelected}
+						onCheckedChange={toggleAll}
+						aria-label="Select all"
+						class="size-3.5"
+					/>
+				</div>
+			{/if}
 			{#each columns as column, c (column.id)}
 				{@const sorted = sort?.columnId === column.id ? sort.direction : undefined}
 				{@const ariaSort = sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -629,11 +712,13 @@
 		</div>
 		{#if headerExtra}
 			<div role="row" aria-rowindex={2} class="flex h-6 text-[11.5px] font-normal">
-				<div
-					role="presentation"
-					class={cn(LINE, 'sticky left-0 z-10')}
-					style:width="{SELECT_WIDTH}px"
-				></div>
+				{#if selectable}
+					<div
+						role="presentation"
+						class={cn(LINE, 'sticky left-0 z-10')}
+						style:width="{SELECT_WIDTH}px"
+					></div>
+				{/if}
 				{#each columns as column, c (column.id)}
 					<div
 						role="columnheader"
@@ -655,12 +740,39 @@
 
 {#snippet bodyRows(order: string[], grabbed: string | null)}
 	{@const columns = columnsFor(order)}
-	{#if rows.length === 0}
+	{#if rows.length === 0 && !remote?.loading}
 		<div class="h-40 border-b px-4 py-6">
 			<div class="sticky left-4 w-fit max-w-105">
 				{#if empty}{@render empty()}{:else}<p class="font-medium">No rows</p>{/if}
 			</div>
 		</div>
+	{:else if rows.length === 0}
+		<!-- The first page on its way: rows of the real size under the real header, so nothing
+		     moves when it lands. Bars show after 300ms, as a pending column's do. -->
+		{#each { length: SKELETON_ROWS }, r (r)}
+			<div aria-hidden="true" class="flex" style:height="{rowHeight}px">
+				{#if selectable}
+					<div class={cn(LINE, 'sticky left-0 z-10')} style:width="{SELECT_WIDTH}px"></div>
+				{/if}
+				{#each columns as column, c (column.id)}
+					<div
+						class={cn(LINE, 'flex items-center px-2', c === 0 && 'sticky z-10')}
+						style="width: {widthOf(column)}px{c === 0 ? `; left: ${SELECT_WIDTH}px` : ''}"
+					>
+						<span
+							class={cn(
+								'record-pending h-3 max-w-full shrink-0 rounded-sm bg-foreground/10',
+								c === 0
+									? ['w-32', 'w-24', 'w-28', 'w-20'][r % 4]
+									: ['w-14', 'w-10', 'w-12', 'w-9'][(r + c) % 4],
+								isNumeric(column) && 'ml-auto'
+							)}
+						></span>
+					</div>
+				{/each}
+				<div role="presentation" class={cn(LINE, 'min-w-0 flex-1 border-r-0')}></div>
+			</div>
+		{/each}
 	{/if}
 	{#each virtual.items as item (rowIds[item.index] ?? item.key)}
 		{@const r = item.index}
@@ -678,28 +790,30 @@
 				data-ctx={menuTarget?.rowIds.includes(rowId) ? '' : undefined}
 				data-open={openRowId === rowId ? '' : undefined}
 				aria-rowindex={r + 1 + headRows}
-				aria-selected={checked}
+				aria-selected={selectable ? checked : undefined}
 				class="group/row flex"
 				style:height="{rowHeight}px"
 			>
-				<div
-					role="presentation"
-					class={cn(
-						BODY,
-						'sticky left-0 z-10 grid touch-pan-y place-content-center',
-						'group-data-ctx/row:shadow-[inset_2px_0_0_var(--muted-foreground)]'
-					)}
-					style:width="{SELECT_WIDTH}px"
-					onpointerdown={(event) => dragSelect.pointerdown(event, r)}
-				>
-					<Checkbox
-						{checked}
-						onCheckedChange={() => toggleRow(rowId)}
-						tabindex={-1}
-						aria-label="Select row {r + 1}"
-						class="size-3.5"
-					/>
-				</div>
+				{#if selectable}
+					<div
+						role="presentation"
+						class={cn(
+							BODY,
+							'sticky left-0 z-10 grid touch-pan-y place-content-center',
+							'group-data-ctx/row:shadow-[inset_2px_0_0_var(--muted-foreground)]'
+						)}
+						style:width="{SELECT_WIDTH}px"
+						onpointerdown={(event) => dragSelect.pointerdown(event, r)}
+					>
+						<Checkbox
+							{checked}
+							onCheckedChange={() => toggleRow(rowId)}
+							tabindex={-1}
+							aria-label="Select row {r + 1}"
+							class="size-3.5"
+						/>
+					</div>
+				{/if}
 				{#each columns as column, c (column.id)}
 					{@const at = { row: r, col: c }}
 					{@const edit =
@@ -711,7 +825,7 @@
 						col={c}
 						data-col={column.id}
 						data-editing={edit ? '' : undefined}
-						aria-colindex={c + 2}
+						aria-colindex={c + (selectable ? 2 : 1)}
 						style="width: {widthOf(column)}px{c === 0 ? `; left: ${SELECT_WIDTH}px` : ''}"
 						class={cn(
 							CELL,
@@ -735,6 +849,16 @@
 							<span class={TITLE_CHIP}>
 								<Cell {column} {row} />
 							</span>
+						{:else if column.pending}
+							<span
+								aria-hidden="true"
+								class={cn(
+									'record-pending h-3 shrink-0 rounded-sm bg-foreground/10',
+									// Values differ in length; a column of equal bars reads as a pattern.
+									['w-14', 'w-10', 'w-12', 'w-9'][r % 4],
+									isNumeric(column) && 'ml-auto'
+								)}
+							></span>
 						{:else}
 							<Cell {column} {row} />
 						{/if}
@@ -782,13 +906,27 @@
 	{#if virtual.bottom > 0}
 		<div aria-hidden="true" style:height="{virtual.bottom}px"></div>
 	{/if}
+	{#if more && rows.length}
+		<!-- Held while more rows remain, so the text coming and going moves nothing. Hidden from
+		     screen readers, which hear the status outside the grid instead of a row with no record. -->
+		<div aria-hidden="true" class="flex" style:height="{rowHeight}px">
+			<div
+				class="sticky flex items-center px-2 text-muted-foreground"
+				style:left="{SELECT_WIDTH}px"
+			>
+				{remote?.loadingMore ? 'Loading more' : ''}
+			</div>
+		</div>
+	{/if}
 	{#if footer}
 		<div role="row" class="flex" style:height="{rowHeight}px">
-			<div
-				role="presentation"
-				class={cn(LINE, 'sticky left-0 z-10 border-b-0')}
-				style:width="{SELECT_WIDTH}px"
-			></div>
+			{#if selectable}
+				<div
+					role="presentation"
+					class={cn(LINE, 'sticky left-0 z-10 border-b-0')}
+					style:width="{SELECT_WIDTH}px"
+				></div>
+			{/if}
 			<div
 				role="gridcell"
 				class={cn(LINE, 'sticky z-10 flex items-center border-b-0')}
@@ -814,12 +952,13 @@
 		rows={rows.length}
 		totalRows={data.rows.length}
 		selected={selection.length}
+		{remote}
 		bind:query
 		{views}
 		view={edited ? undefined : view}
 		onViewPick={pickView}
 		onViewSave={onViewSave && (() => onViewSave({ sort, filters, hidden, order: allIds, density }))}
-		onExport={exportName === null ? undefined : exportCsv}
+		onExport={remote?.onExport ?? (exportName === null ? undefined : exportCsv)}
 	>
 		{@render toolbar?.()}
 		{#snippet end()}
@@ -835,6 +974,9 @@
 		class="border-b px-2 py-1.5"
 	/>
 
+	{#if remote}
+		<p role="status" class="sr-only">{remote.loadingMore ? 'Loading more rows' : ''}</p>
+	{/if}
 	<p id="{uid}-move" class="sr-only">
 		Press Space or Enter to pick up the column. Use the arrow keys to move it, Space to drop it and
 		Escape to cancel.
@@ -846,7 +988,10 @@
 		{@attach virtual.connect}
 		class={cn(
 			'isolate [scrollbar-width:thin] overflow-auto text-[13px] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none',
-			fill ? 'min-h-0 flex-initial' : 'max-h-128'
+			fill ? 'min-h-0 flex-initial' : 'max-h-128',
+			// Server mode: rows are appended above the "Loading more" row. With scroll anchoring the
+			// browser would hold that row in place, keep the view at the end and ask for page after page.
+			remote && '[overflow-anchor:none]'
 		)}
 		style:scroll-padding="{headerExtra ? 56 : 32}px 0 32px {SELECT_WIDTH + pinnedWidth}px"
 	>
@@ -862,10 +1007,16 @@
 			label={(key: string) => byId.get(key)?.header}
 			{controller}
 			aria-label={ariaLabel}
-			aria-rowcount={rows.length + headRows}
-			aria-colcount={visible.length + 1}
+			aria-rowcount={remote
+				? remote.total === null
+					? -1
+					: remote.total + headRows
+				: rows.length + headRows}
+			aria-colcount={visible.length + (selectable ? 1 : 0)}
+			aria-busy={remote?.loading || undefined}
+			data-loading={remote?.loading && rows.length ? '' : undefined}
 			style="width: {width}px"
-			class="min-w-full"
+			class="record-rows min-w-full"
 		>
 			{#snippet children(state)}
 				{@render headerRows(state.order, state.grabbed)}
@@ -905,6 +1056,7 @@
 			selectWidth={SELECT_WIDTH}
 			{trailingWidth}
 			cellClass={LINE}
+			{remote}
 		/>
 	</div>
 </DataGrid.Panel>
@@ -927,6 +1079,7 @@
 	columns={data.columns}
 	rows={data.rows}
 	{searched}
+	loadFacets={remote?.facets}
 />
 
 <style>
@@ -959,9 +1112,27 @@
 			opacity: 0;
 		}
 	}
+	/* A value still loading: a bar that shows only after 300ms, so a fast load shows the values
+	   alone, then breathes like the saving dot. */
+	.record-pending {
+		animation:
+			record-save-in 150ms ease-out 300ms both,
+			record-save-pulse 800ms ease-in-out 450ms infinite alternate;
+	}
+	/* A new list on its way: the last list's rows stay, dimmed once the wait is noticeable, as the
+	   Data Grid's do. The transition lives on the dimmed state only, so the answer lands at once
+	   instead of fading in. The header and pending bars stay as they are. */
+	:global(.record-rows[data-loading])
+		:global([data-slot='cell-grid-cell']:not(:has(.record-pending))) {
+		opacity: 0.6;
+		transition: opacity 150ms ease-out 300ms;
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.record-save[data-state='saving']::before {
 			animation: record-save-in 150ms ease-out 150ms both;
+		}
+		.record-pending {
+			animation: record-save-in 150ms ease-out 300ms both;
 		}
 	}
 </style>

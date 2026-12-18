@@ -1,5 +1,5 @@
 // The column, filter and view types are the Data Grid's. They keep their names here.
-import type { Aggregate, GridColumn } from '$lib/registry/ui/data-grid/index.js';
+import type { Aggregate, FacetOption, GridColumn } from '$lib/registry/ui/data-grid/index.js';
 
 export type {
 	Aggregate,
@@ -8,6 +8,7 @@ export type {
 	ColumnFilter,
 	ColumnOption,
 	ColumnType,
+	FacetOption,
 	FilterOperator,
 	GridView as RecordView,
 	InputKind,
@@ -27,6 +28,17 @@ export type RecordColumn<T> = Omit<
 	grow?: boolean;
 	/** The footer figure this column starts with. The user can change it from the footer. */
 	aggregate?: Aggregate;
+	/**
+	 * The figures the footer menu offers for this column, out of those its type allows ("none" is
+	 * always offered with them). Omitted: all of them. An empty list: no footer menu and no figure.
+	 */
+	aggregates?: Aggregate[];
+	/**
+	 * The column's values are on their way (a column just added to a server list): its cells show a
+	 * bar the size of a value in place of one. The bar shows after 300ms, so a fast load never
+	 * flashes it.
+	 */
+	pending?: boolean;
 };
 
 /** A saving dot or a saved check mark per cell, by `rowId:columnId`. */
@@ -38,4 +50,46 @@ export type RowMenuTarget = { rowId: string; rowIds: string[]; columnId: string 
 export type RecordTableData<T> = {
 	rows: T[];
 	columns: RecordColumn<T>[];
+};
+
+/**
+ * Server mode: you hold only the rows loaded so far of a list the server searched, filtered and
+ * sorted. The table does none of those three; it reports what the reader asked for through
+ * `query`, `filters` and `sort`, and you load rows to match. You load the first page; when you
+ * replace the rows (a new first row, or fewer rows), the table scrolls back to the top.
+ */
+export type RecordRemote = {
+	/** Rows in the whole list as searched and filtered. Null while not known yet. */
+	total: number | null;
+	/** Rows in the list before search and filters, when you know it (the toolbar's "x of y"). */
+	all?: number | null;
+	/**
+	 * A new list (the first page, or a new sort, filter or search) is on its way. The rows on screen
+	 * stay, dimmed after 300ms; with none yet, placeholder rows show under the header.
+	 */
+	loading?: boolean;
+	/** The next page is on its way. A "Loading more" row shows under the last row. */
+	loadingMore?: boolean;
+	/**
+	 * Called when the reader scrolls near the last loaded row while more remain (`total` null, or
+	 * more than the rows loaded). Append the next page to `data.rows`. Not called while `loading` or
+	 * `loadingMore` is true; called again after a load if the end still shows. A load that adds no
+	 * rows is not asked again until the reader scrolls. Return false when you cannot load now: the
+	 * table asks again on its next change instead of waiting for a scroll.
+	 */
+	onEnd?: () => boolean | void | Promise<void>;
+	/**
+	 * Names the list the rows on screen belong to (its search, filters and sort): when it changes,
+	 * the table scrolls back to the top. Null while the rows on screen are still the last list's.
+	 * Absent: a new first row, or fewer rows, counts as a new list.
+	 */
+	list?: string | null;
+	/**
+	 * The values a column's filter lists, with a count each, asked when its filter opens on a list.
+	 * Leaving that column's own filter out of the counts is yours to do. Absent: the list is built
+	 * from the loaded rows.
+	 */
+	facets?: (columnId: string) => Promise<FacetOption[]>;
+	/** Export was pressed. Takes the place of the CSV of the loaded rows: export the whole list. */
+	onExport?: () => void;
 };

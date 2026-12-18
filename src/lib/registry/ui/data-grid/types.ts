@@ -35,6 +35,10 @@ export type GridColumn<T> = {
 	 * each one: "is any of" matches a row holding at least one picked value. Implies `facet`.
 	 */
 	values?: (row: T) => string[];
+	/** Defaults to true. False leaves the sort items out of the column menu. */
+	sortable?: boolean;
+	/** Defaults to true. False leaves "Filter" out of the column menu and the column out of the filter chips' column list. */
+	filterable?: boolean;
 	/** A click, Enter, F2 or typing opens the cell. A boolean toggles; a column with `options` opens a picker. */
 	editable?: boolean;
 	/** The keyboard a phone shows while editing. Defaults by type. */
@@ -49,13 +53,13 @@ export type GridColumn<T> = {
 	headerAddon?: Snippet;
 	/** Extra items at the end of the column menu. Use `DropdownMenu.Item`. */
 	menuItems?: Snippet;
-	/** Choices of a tag or person column, with the dot colour of each tag. */
+	/** Choices of a tag or person column, with the dot color of each tag. */
 	options?: ColumnOption[];
 	/** Formats numbers in cells and in the footer. Defaults by type. */
 	format?: (value: number) => string;
 	/** ISO 4217 code of a currency column. Defaults to USD. */
 	currency?: string;
-	/** The header band it sits under. Neighbours with the same one share it. */
+	/** The header band it sits under. Neighbors with the same one share it. */
 	band?: string;
 	/** Rows can be sectioned by this column. */
 	groupable?: boolean;

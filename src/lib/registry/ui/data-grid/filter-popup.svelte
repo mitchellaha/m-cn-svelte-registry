@@ -3,7 +3,7 @@
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import FilterEditor from './filter-editor.svelte';
 	import { applyFilter, filterRows, type Facet, type OpenFilter } from './logic.js';
-	import type { ColumnFilter, GridColumn } from './types.js';
+	import type { ColumnFilter, FacetOption, GridColumn } from './types.js';
 
 	let {
 		open = $bindable(),
@@ -11,7 +11,8 @@
 		columns,
 		rows,
 		searched,
-		facets
+		facets,
+		loadFacets
 	}: {
 		/** The filter in the form. Null closes it. Bindable. */
 		open: OpenFilter | null;
@@ -23,6 +24,8 @@
 		searched: T[];
 		/** What a column's list holds, in place of the values and counts of the rows. */
 		facets?: (column: GridColumn<T>, all: T[], rows: T[]) => Facet[];
+		/** A column's list from a server, asked when its form opens on a list. Takes the place of `facets`. */
+		loadFacets?: (columnId: string) => Promise<FacetOption[]>;
 	} = $props();
 
 	let content = $state<HTMLElement | null>(null);
@@ -32,7 +35,7 @@
 	const column = $derived(columns.find((c) => c.id === open?.columnId));
 	// The rows every other filter lets through.
 	const counted = $derived(
-		open
+		open && !loadFacets
 			? filterRows(
 					searched,
 					columns,
@@ -75,6 +78,7 @@
 					all={rows}
 					rows={counted}
 					{facets}
+					loadFacets={loadFacets && (() => loadFacets(column.id))}
 					onApply={(operator, value) => {
 						if (open) filters = applyFilter(filters, open, operator, value);
 						open = null;

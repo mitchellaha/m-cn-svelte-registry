@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	/** Page numbers to show: the ends, the current page and its neighbours, gaps as null. */
+	/** Page numbers to show: the ends, the current page and its neighbors, gaps as null. */
 	export function pageWindow(pageIndex: number, pageCount: number): (number | null)[] {
 		if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i);
 		const keep = [0, pageCount - 1, pageIndex - 1, pageIndex, pageIndex + 1];

@@ -1,4 +1,4 @@
-// The grid's behaviour, on @ui-sdk/core: one tab stop with arrow keys, a block of cells
+// The grid's behavior, on @ui-sdk/core: one tab stop with arrow keys, a block of cells
 // (drag, Shift+arrows, copy) and column reorder from a grip, by drag or keyboard.
 import {
 	byCell,
@@ -62,10 +62,10 @@ function columnMessage({ type, label, count, position, total }: ReorderMessage, 
 		return `${name} picked up, ${of}. Use the arrow keys to move, Space to drop, Escape to cancel.`;
 	if (type === 'move') return `${name}, ${of}.`;
 	if (type === 'drop') return `${name} dropped in ${of}.`;
-	return `Move cancelled. ${name} is back in column ${at}.`;
+	return `Move canceled. ${name} is back in column ${at}.`;
 }
 
-// Marked pure, so an app that only takes the kit's small parts does not ship the grid behaviour.
+// Marked pure, so an app that only takes the kit's small parts does not ship the grid behavior.
 export const cellGrid = /* @__PURE__ */ definePrimitive({
 	name: 'cell-grid',
 	options: {

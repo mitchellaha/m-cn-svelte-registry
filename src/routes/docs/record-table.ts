@@ -1,6 +1,7 @@
 import Columns from '../demos/record-table/columns.svelte';
 import Editing from '../demos/record-table/editing.svelte';
 import Filters from '../demos/record-table/filters.svelte';
+import Remote from '../demos/record-table/remote.svelte';
 import Slots from '../demos/record-table/slots.svelte';
 import Views from '../demos/record-table/views.svelte';
 import type { ItemDocs } from './types.js';
@@ -69,7 +70,8 @@ const docs: ItemDocs = {
 				'Pick any of or none of the values, with a count per value',
 				'Numbers: between, at least, at most',
 				'Dates: a day, a range, or a period like the next 30 days',
-				'Search box; sort and filter from each column menu'
+				'Search box; sort and filter from each column menu',
+				'Turn sort or filter off per column with `sortable` and `filterable`'
 			]
 		},
 		{
@@ -89,7 +91,19 @@ const docs: ItemDocs = {
 				'Select a block by drag or Shift+arrows; copy as tab-separated text',
 				'Row checkboxes you can drag across',
 				'Right-click (or Shift+F10) row menu',
-				'Virtualized rows'
+				'Virtualized rows',
+				'`selectable={false}` leaves the checkboxes out'
+			]
+		},
+		{
+			title: 'Rows from a server',
+			items: [
+				'`remote`: the server searches, filters and sorts; the table shows the rows as given',
+				'The next page loads as you scroll near the end',
+				'Placeholder rows under the real header while the first page loads',
+				'The last rows stay, dimmed, while a new list loads',
+				'A column whose values are on their way shows placeholder bars (`pending`)',
+				'Filter lists and Export from your server'
 			]
 		},
 		{
@@ -142,6 +156,14 @@ const docs: ItemDocs = {
 				'`toolbar` adds buttons after the search box, `headerExtra` draws a second header row (here `RecordFill`), `footer` adds a last row and `empty` shows when there are no rows.',
 			component: Slots,
 			file: `${DIR}/slots.svelte`
+		},
+		{
+			id: 'remote',
+			title: 'Rows from a server',
+			description:
+				'Pass `remote` and load the rows yourself: the first page when `query`, `filters` or `sort` change, the next one from `onEnd`. `loading` dims the rows (placeholder rows before the first page), `loadingMore` shows under the last row. Filter lists and Export come from your server too. Add forecast shows a `pending` column; it is neither `sortable` nor `filterable`, and its `aggregates` is empty.',
+			component: Remote,
+			file: `${DIR}/remote.svelte`
 		}
 	],
 	api: [
@@ -159,6 +181,19 @@ const docs: ItemDocs = {
 					name: 'onCellCommit',
 					type: '(rowId, columnId, value) => void',
 					description: 'An edit was made. Write it into your rows.'
+				},
+				{
+					name: 'selectable',
+					type: 'boolean',
+					default: 'true',
+					description:
+						'Rows can be ticked. False leaves the checkbox column, select-all, Space and drag-select out.'
+				},
+				{
+					name: 'remote',
+					type: 'RecordRemote',
+					description:
+						'Rows from a server: `data.rows` is what is loaded so far, already searched, filtered and sorted. See RecordRemote.'
 				},
 				{
 					name: 'selection',
@@ -309,6 +344,28 @@ const docs: ItemDocs = {
 				},
 				{ name: 'aggregate', type: 'Aggregate', description: 'The footer figure it starts with.' },
 				{
+					name: 'aggregates',
+					type: 'Aggregate[]',
+					description: 'The footer choices offered. Empty: no footer menu.'
+				},
+				{
+					name: 'sortable',
+					type: 'boolean',
+					default: 'true',
+					description: 'False leaves sorting out of the column menu.'
+				},
+				{
+					name: 'filterable',
+					type: 'boolean',
+					default: 'true',
+					description: 'False leaves Filter out of the column menu and the chips.'
+				},
+				{
+					name: 'pending',
+					type: 'boolean',
+					description: 'Its values are on their way: placeholder bars in its cells.'
+				},
+				{
 					name: 'icon',
 					type: 'Component<{ class?: string }>',
 					description: 'Before the header text and in menus.'
@@ -333,6 +390,54 @@ const docs: ItemDocs = {
 				{ name: 'cell', type: 'Snippet<[T]>', description: 'Your own cell content.' },
 				{ name: 'headerAddon', type: 'Snippet', description: 'After the header button.' },
 				{ name: 'menuItems', type: 'Snippet', description: 'Extra column menu items.' }
+			]
+		},
+		{
+			title: 'RecordRemote',
+			rows: [
+				{
+					name: 'total',
+					type: 'number | null',
+					description: 'Rows in the whole list as searched and filtered. Null while not known.'
+				},
+				{
+					name: 'all',
+					type: 'number | null',
+					description: 'Rows before search and filters, for the "x of y" count.'
+				},
+				{
+					name: 'loading',
+					type: 'boolean',
+					description:
+						'A new list is on its way. Rows dim after 300ms; with none, placeholder rows show.'
+				},
+				{
+					name: 'loadingMore',
+					type: 'boolean',
+					description: 'The next page is on its way.'
+				},
+				{
+					name: 'onEnd',
+					type: '() => boolean | void | Promise<void>',
+					description:
+						'Scrolled near the end while more remain: append the next page. Return false when you cannot load now.'
+				},
+				{
+					name: 'list',
+					type: 'string | null',
+					description:
+						'Names the list the rows belong to; a new one scrolls to the top. Null while the old rows show.'
+				},
+				{
+					name: 'facets',
+					type: '(columnId) => Promise<FacetOption[]>',
+					description: 'A filter list from the server, asked when the filter opens.'
+				},
+				{
+					name: 'onExport',
+					type: '() => void',
+					description: 'Export was pressed: export the whole list.'
+				}
 			]
 		}
 	]

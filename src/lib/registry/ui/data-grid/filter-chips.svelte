@@ -12,6 +12,7 @@
 		VALUELESS,
 		chipVariant,
 		filterValueLabel,
+		isFilterable,
 		keepsValue,
 		listOf,
 		operatorLabel,
@@ -119,7 +120,8 @@
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="max-h-80 w-44">
 								<DropdownMenu.Label>Column</DropdownMenu.Label>
-								{#each columns as option (option.id)}
+								<!-- The filter's own column stays listed, even one a view filtered that is not filterable. -->
+								{#each columns.filter((o) => o.id === column.id || isFilterable(o)) as option (option.id)}
 									<DropdownMenu.Item onSelect={() => switchColumn(filter, option)}>
 										{#if option.icon}<option.icon />{/if}
 										{option.header}

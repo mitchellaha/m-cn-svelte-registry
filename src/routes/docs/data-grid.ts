@@ -365,6 +365,18 @@ const docs: ItemDocs = {
 				{ name: 'accessor', type: '(row: T) => CellValue', description: "The column's value." },
 				{ name: 'editable', type: 'boolean', description: 'A click or typing changes it.' },
 				{
+					name: 'sortable',
+					type: 'boolean',
+					default: 'true',
+					description: 'False leaves sorting out of the column menu.'
+				},
+				{
+					name: 'filterable',
+					type: 'boolean',
+					default: 'true',
+					description: 'False leaves Filter out of the column menu and the chips.'
+				},
+				{
 					name: 'write',
 					type: '(row: T, value: CellValue) => T',
 					description: 'The row with a new value, when it is not simply the key named by `id`.'

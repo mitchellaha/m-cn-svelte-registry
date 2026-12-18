@@ -54,7 +54,9 @@
 		minWidthOf,
 		moveBy,
 		optionLabel,
-		parseEdit
+		parseEdit,
+		isFilterable,
+		isSortable
 	} from './logic.js';
 	import { useGrid, type GridGroup, type GridLine } from './state.svelte.js';
 	import type { CellRef, GridColumn } from './types.js';
@@ -101,7 +103,7 @@
 			)
 	});
 
-	// Runs of neighbours with one band. A column moved out of its band shows the name again over it.
+	// Runs of neighbors with one band. A column moved out of its band shows the name again over it.
 	const bandsOf = (list: GridColumn<T>[]) => {
 		const out: { name: string; columns: GridColumn<T>[] }[] = [];
 		for (const c of list) {
@@ -273,10 +275,12 @@
 	// ── The header ───────────────────────────────────────────────────────────
 	function headerAction(column: GridColumn<T>, action: HeaderAction, trigger: HTMLElement | null) {
 		const { id } = column;
-		if (action === 'asc' || action === 'desc') grid.sort = { columnId: id, direction: action };
-		else if (action === 'clear-sort') grid.sort = null;
-		else if (action === 'filter') grid.openFilter(id, trigger);
-		else if (action === 'group') grid.grouping = [id, ...grid.grouping.slice(1)];
+		if (action === 'asc' || action === 'desc') {
+			if (isSortable(column)) grid.sort = { columnId: id, direction: action };
+		} else if (action === 'clear-sort') grid.sort = null;
+		else if (action === 'filter') {
+			if (isFilterable(column)) grid.openFilter(id, trigger);
+		} else if (action === 'group') grid.grouping = [id, ...grid.grouping.slice(1)];
 		else if (action === 'hide') grid.hidden = [...grid.hidden, id];
 		else {
 			const ids = columns.slice(1).map((c) => c.id);
@@ -845,8 +849,9 @@
 		// No scroll anchoring: the spacer above the lines changes as you scroll, and the browser would
 		// add its height to the position again.
 		'[--hover:color-mix(in_oklab,var(--foreground)_3%,var(--background))] [--picked:color-mix(in_oklab,var(--primary)_4%,var(--background))]',
-		// The rows of the last fetch stay while the next one runs, dimmed.
-		'transition-opacity data-loading:opacity-60 motion-reduce:transition-none',
+		// The rows of the last fetch stay while the next one runs, dimmed once the wait is noticeable
+		// (300ms, so a fast fetch flashes nothing), and back at once when it answers.
+		'data-loading:opacity-60 data-loading:transition-opacity data-loading:delay-300 motion-reduce:transition-none',
 		'relative isolate max-h-[80svh] min-h-0 flex-1 [scrollbar-width:thin] overflow-auto rounded-md border text-[13px] outline-none [overflow-anchor:none] data-drag-selecting:cursor-ns-resize data-drag-selecting:select-none data-drag-selecting:[&_*]:cursor-ns-resize',
 		className
 	)}

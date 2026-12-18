@@ -6,7 +6,8 @@
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
-	import type { RecordColumn, RecordView } from './types.js';
+	import { rowCountLabel } from '$lib/registry/ui/data-grid/index.js';
+	import type { RecordColumn, RecordRemote, RecordView } from './types.js';
 
 	/**
 	 * The bar above the grid: views, the column count (a menu that shows and hides columns), the
@@ -19,6 +20,7 @@
 		rows,
 		totalRows,
 		selected,
+		remote,
 		query = $bindable(''),
 		views,
 		view,
@@ -36,6 +38,8 @@
 		rows: number;
 		totalRows: number;
 		selected: number;
+		/** Server mode: the count reads these totals instead of `rows` and `totalRows`. */
+		remote?: Pick<RecordRemote, 'total' | 'all'>;
 		query?: string;
 		views?: RecordView[];
 		view?: string;
@@ -103,8 +107,7 @@
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 	<span class="text-muted-foreground tabular-nums" aria-live="polite">
-		{rows}/{totalRows}
-		{totalRows === 1 ? 'row' : 'rows'}{#if selected}
+		{rowCountLabel(rows, totalRows, remote)}{#if selected}
 			· {selected} selected{/if}
 	</span>
 
