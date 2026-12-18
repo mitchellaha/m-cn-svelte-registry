@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
+	import XIcon from '@lucide/svelte/icons/x';
 	import RecordTable from '$lib/registry/blocks/record-table/record-table.svelte';
 	import { accountColumns } from '$lib/registry/blocks/record-table/record-table-data.js';
 	import type {
@@ -88,7 +88,8 @@
 		accessor: (r) => r.forecast ?? null,
 		sortable: false,
 		filterable: false,
-		aggregates: []
+		aggregates: [],
+		group: 'From the server'
 	};
 	const columns = $derived<RecordColumn<ServerAccount>[]>(
 		forecast ? [...accountColumns, { ...forecastColumn, pending: !shownForecast }] : accountColumns
@@ -115,9 +116,28 @@
 	}}
 	aria-label="Accounts, loaded as you scroll"
 >
-	{#snippet toolbar()}
-		<Button variant="outline" size="sm" onclick={() => (forecast = !forecast)}>
-			{forecast ? 'Remove forecast' : 'Add forecast'}
-		</Button>
+	{#snippet columnsAside()}
+		<p class="font-medium text-muted-foreground">Add a column</p>
+		<button
+			type="button"
+			class="mt-1.5 flex w-full flex-col items-start rounded-sm px-1.5 py-1 text-left outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
+			disabled={forecast}
+			onclick={() => (forecast = true)}
+		>
+			<span>Forecast</span>
+			<span class="text-muted-foreground">Worked out by the server, per account</span>
+		</button>
+	{/snippet}
+	{#snippet columnAction(column)}
+		{#if column.id === 'forecast'}
+			<button
+				type="button"
+				class="rounded-sm p-0.5 text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+				aria-label="Remove {column.header}"
+				onclick={() => (forecast = false)}
+			>
+				<XIcon class="size-3.5" />
+			</button>
+		{/if}
 	{/snippet}
 </RecordTable>

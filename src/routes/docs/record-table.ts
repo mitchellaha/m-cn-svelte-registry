@@ -110,7 +110,8 @@ const docs: ItemDocs = {
 			title: 'Toolbar',
 			items: [
 				'Saved views; the picker reads "Custom view" once you change it',
-				'Column count that opens a show and hide list, and a row count',
+				'Columns popover: show and hide columns, grouped by `group`, with an optional pane beside the list (`columnsAside`) and an action per column (`columnAction`)',
+				'The footer counts the rows; screen readers hear the count from the toolbar',
 				'Density',
 				'CSV export of what shows'
 			]
@@ -161,7 +162,7 @@ const docs: ItemDocs = {
 			id: 'remote',
 			title: 'Rows from a server',
 			description:
-				'Pass `remote` and load the rows yourself: the first page when `query`, `filters` or `sort` change, the next one from `onEnd`. `loading` dims the rows (placeholder rows before the first page), `loadingMore` shows under the last row. Filter lists and Export come from your server too. Add forecast shows a `pending` column; it is neither `sortable` nor `filterable`, and its `aggregates` is empty.',
+				'Pass `remote` and load the rows yourself: the first page when `query`, `filters` or `sort` change, the next one from `onEnd`. `loading` dims the rows (placeholder rows before the first page), `loadingMore` shows under the last row. Filter lists and Export come from your server too. Columns adds a Forecast column from its side pane (`columnsAside`); it shows as `pending` while it loads, is neither `sortable` nor `filterable`, has no footer figures and comes out with its X (`columnAction`).',
 			component: Remote,
 			file: `${DIR}/remote.svelte`
 		}
@@ -268,7 +269,18 @@ const docs: ItemDocs = {
 					type: 'Snippet<[RowMenuTarget]>',
 					description: 'Right-click menu items. Use `ContextMenu.Item`.'
 				},
-				{ name: 'toolbar', type: 'Snippet', description: 'After the search box.' },
+				{ name: 'toolbar', type: 'Snippet', description: 'After the search box and Columns.' },
+				{
+					name: 'columnsAside',
+					type: 'Snippet',
+					description:
+						'A second pane in the Columns popover, beside the list: a catalog of columns to add, say.'
+				},
+				{
+					name: 'columnAction',
+					type: 'Snippet<[RecordColumn]>',
+					description: "After a column's name in the Columns list, like a remove button."
+				},
 				{
 					name: 'headerExtra',
 					type: 'Snippet<[{ columnId; filled }]>',
@@ -341,6 +353,11 @@ const docs: ItemDocs = {
 					name: 'values',
 					type: '(row: T) => string[]',
 					description: 'Separate values of a multi-value cell. Implies `facet`.'
+				},
+				{
+					name: 'group',
+					type: 'string',
+					description: 'Lists the column under this heading in the Columns popover.'
 				},
 				{ name: 'aggregate', type: 'Aggregate', description: 'The footer figure it starts with.' },
 				{

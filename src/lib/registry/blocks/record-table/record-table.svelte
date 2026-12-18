@@ -8,6 +8,7 @@
 		CellRef,
 		CellStatus,
 		ColumnFilter,
+		RecordColumn,
 		RecordRemote,
 		RecordTableData,
 		RecordView,
@@ -77,8 +78,15 @@
 		cellStatus?: CellStatus;
 		/** Items of the right-click menu (also Shift+F10). Use `ContextMenu.Item`. */
 		rowMenu?: Snippet<[RowMenuTarget]>;
-		/** Sits in the bar above the grid, after the search box. */
+		/** Sits in the bar above the grid, after the search box and Columns. */
 		toolbar?: Snippet;
+		/** After a column's name in the Columns popover's list, like a button that removes it. */
+		columnAction?: Snippet<[RecordColumn<T>]>;
+		/**
+		 * A second pane in the Columns popover, beside the list of columns: a catalog of columns to
+		 * add, say. Without it the popover is the list alone. Below 640px the two stack.
+		 */
+		columnsAside?: Snippet;
 		/**
 		 * A second header row. `filled` is how much of the column holds a value (0 to 1, over the
 		 * rows that show), which `RecordFill` draws as a bar.
@@ -111,13 +119,11 @@
 <script lang="ts" generics="T">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import type { GridCell } from '@ui-sdk/core';
 	import { tick, untrack } from 'svelte';
 	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { cn } from '#lib/utils.js';
 	import * as DataGrid from '$lib/registry/ui/data-grid/index.js';
 	import {
@@ -166,7 +172,6 @@
 	} from '$lib/registry/ui/data-grid/index.js';
 	import RecordAggregates from './record-aggregates.svelte';
 	import RecordToolbar from './record-toolbar.svelte';
-	import type { RecordColumn } from './types.js';
 
 	let {
 		ref = $bindable(null),
@@ -195,6 +200,8 @@
 		cellStatus,
 		rowMenu,
 		toolbar,
+		columnAction,
+		columnsAside,
 		headerExtra,
 		footer,
 		empty,
@@ -209,7 +216,6 @@
 	// The checkbox column's width: none when rows cannot be ticked, so nothing is offset by it.
 	const SELECT_WIDTH = $derived(selectable ? 32 : 0);
 	const ADD_WIDTH = 160;
-	const HIDDEN_WIDTH = 52;
 	// Placeholder rows while a server list's first page loads.
 	const SKELETON_ROWS = 12;
 	const uid = $props.id();
@@ -244,10 +250,7 @@
 		...ids.flatMap((id) => byId.get(id) ?? [])
 	];
 	const visible = $derived(columnsFor(movableIds));
-	const hiddenColumns = $derived(data.columns.filter((c) => c !== pinned && hidden.includes(c.id)));
-	const trailingWidth = $derived(
-		(addColumn ? ADD_WIDTH : 0) + (hiddenColumns.length ? HIDDEN_WIDTH : 0)
-	);
+	const trailingWidth = $derived(addColumn ? ADD_WIDTH : 0);
 	// A column's width before growing: what the user dragged it to, else its own.
 	const baseWidth = (column: RecordColumn<T>) =>
 		Math.max(minWidthOf(column), widths[column.id] ?? columnWidth(column));
@@ -679,33 +682,6 @@
 					style:width="{trailingWidth}px"
 				>
 					{@render addColumn?.()}
-					{#if hiddenColumns.length}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger
-								class={cn(
-									'ml-auto flex h-full items-center gap-1 px-2 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:bg-muted',
-									addColumn && 'border-l'
-								)}
-								aria-label="Hidden columns ({hiddenColumns.length})"
-							>
-								<EyeOffIcon class="size-3.5" />{hiddenColumns.length}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" sideOffset={2} class="min-w-48">
-								<DropdownMenu.Group>
-									<DropdownMenu.Label>Hidden columns ({hiddenColumns.length})</DropdownMenu.Label>
-									{#each hiddenColumns as column (column.id)}
-										<DropdownMenu.Item
-											onSelect={() => (hidden = hidden.filter((id) => id !== column.id))}
-										>
-											{#if column.icon}<column.icon />{/if}
-											{column.header}
-											<span class="ml-auto pl-3 text-muted-foreground">Show</span>
-										</DropdownMenu.Item>
-									{/each}
-								</DropdownMenu.Group>
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					{/if}
 				</div>
 			{/if}
 			<div role="presentation" class={cn(LINE, 'min-w-0 flex-1 border-r-0')}></div>
@@ -959,6 +935,8 @@
 		onViewPick={pickView}
 		onViewSave={onViewSave && (() => onViewSave({ sort, filters, hidden, order: allIds, density }))}
 		onExport={remote?.onExport ?? (exportName === null ? undefined : exportCsv)}
+		{columnAction}
+		{columnsAside}
 	>
 		{@render toolbar?.()}
 		{#snippet end()}

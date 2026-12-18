@@ -26,6 +26,8 @@ export type RecordColumn<T> = Omit<
 	 * tags). The first such column that shows grows; once the user resizes it, it keeps that width.
 	 */
 	grow?: boolean;
+	/** Lists the column under this heading in the Columns popover, after the columns with none. */
+	group?: string;
 	/** The footer figure this column starts with. The user can change it from the footer. */
 	aggregate?: Aggregate;
 	/**
